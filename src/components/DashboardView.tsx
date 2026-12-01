@@ -237,7 +237,7 @@ export function DashboardView({
             aria-pressed={activeTrack === 'CPNS'}
             onClick={() => onSelectTrack('CPNS')}
           >
-            <span>Tes CPNS</span>
+            <span>CPNS</span>
             <span className="segmented-count">{cpnsQuestionCount}</span>
           </button>
           <button
@@ -246,17 +246,17 @@ export function DashboardView({
             aria-pressed={activeTrack === 'TOEFL'}
             onClick={() => onSelectTrack('TOEFL')}
           >
-            <span>Tes TOEFL</span>
+            <span>TOEFL</span>
             <span className="segmented-count">{allToeflQuestions.length}</span>
           </button>
         </div>
 
         <button
           type="button"
-          className="btn btn-ghost btn-sm"
+          className="btn btn-ghost btn-sm track-bar-cta"
           onClick={() => onGoMaterials(activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL')}
         >
-          Buka Materi Sering Keluar (36)
+          Materi Sering Keluar (36)
         </button>
       </div>
 

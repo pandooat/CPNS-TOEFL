@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
-import { BankView } from './components/BankView';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { DashboardView } from './components/DashboardView';
-import { ExamView } from './components/ExamView';
-import { ImportView } from './components/ImportView';
-import { MaterialsView } from './components/MaterialsView';
-import { MnemonicHubView } from './components/MnemonicHubView';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { TOEFL_STARTER_QUESTIONS } from './data/toeflQuestions';
+
+const BankView = lazy(() => import('./components/BankView').then((m) => ({ default: m.BankView })));
+const ExamView = lazy(() => import('./components/ExamView').then((m) => ({ default: m.ExamView })));
+const ImportView = lazy(() => import('./components/ImportView').then((m) => ({ default: m.ImportView })));
+const MaterialsView = lazy(() =>
+  import('./components/MaterialsView').then((m) => ({ default: m.MaterialsView }))
+);
+const MnemonicHubView = lazy(() =>
+  import('./components/MnemonicHubView').then((m) => ({ default: m.MnemonicHubView }))
+);
 import type {
   AppView,
   ExamLaunchConfig,
@@ -112,6 +117,13 @@ export function App() {
       />
 
       <main className="main-container">
+        <Suspense
+          fallback={
+            <div className="state-box" role="status" aria-live="polite">
+              <p style={{ fontWeight: 500 }}>Memuat halaman...</p>
+            </div>
+          }
+        >
         {activeView === 'dashboard' && (
           <DashboardView
             activeTrack={activeTrack}
@@ -175,6 +187,7 @@ export function App() {
             onStartExam={handleStartExam}
           />
         )}
+        </Suspense>
       </main>
 
       <footer className="footer-bar">
