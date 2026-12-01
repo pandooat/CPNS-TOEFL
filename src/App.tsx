@@ -72,6 +72,7 @@ export function App() {
   );
   const [sessions, setSessions] = useState<ExamSessionResult[]>(() => loadSavedSessions());
   const [activeExam, setActiveExam] = useState<ExamLaunchConfig | null>(null);
+  const [isExamRunning, setIsExamRunning] = useState(false);
 
   // Google Auth + Neon Cloud Sync state
   const [user, setUser] = useState<CloudUser | null>(null);
@@ -267,6 +268,7 @@ export function App() {
         toeflCount={toeflCount}
         sessionsCount={sessions.length}
         hasActiveExam={Boolean(activeExam)}
+        hideMobileBottomNav={activeView === 'exam' && isExamRunning}
         user={user}
         syncState={syncState}
         onOpenLogin={() => setAuthModalOpen(true)}
@@ -363,6 +365,7 @@ export function App() {
             onStartExam={handleStartExam}
             onCompleteSession={handleCompleteSession}
             onExitToDashboard={() => setActiveView('dashboard')}
+            onRunningChange={setIsExamRunning}
           />
         )}
 

@@ -28,6 +28,7 @@ interface ExamViewProps {
   onStartExam: (config: ExamLaunchConfig) => void;
   onCompleteSession: (result: ExamSessionResult) => void;
   onExitToDashboard: () => void;
+  onRunningChange?: (running: boolean) => void;
 }
 
 function renderClozePrompt(prompt: string, revealed: boolean): string {
@@ -46,6 +47,7 @@ export function ExamView({
   onStartExam,
   onCompleteSession,
   onExitToDashboard,
+  onRunningChange,
 }: ExamViewProps) {
   const questions = useMemo(() => {
     if (!activeConfig) return [];
@@ -77,10 +79,15 @@ export function ExamView({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [navPinned, setNavPinned] = useState(false);
+  const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged'>('all');
+  const [showRationaleInput, setShowRationaleInput] = useState(false);
   const [completedResult, setCompletedResult] = useState<ExamSessionResult | null>(null);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'flagged'>('all');
   const [reviewCategory, setReviewCategory] = useState<'ALL' | ExamCategory>('ALL');
   const [reviewLevel, setReviewLevel] = useState<'ALL' | CognitiveLevel>('ALL');
+  const navTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // TOEFL Listening Web Speech API audio engine state
   const [audioPlays, setAudioPlays] = useState<Record<string, number>>({});
@@ -164,9 +171,27 @@ export function ExamView({
   useEffect(() => {
     stopAudio();
     setShowTranscript(false);
+    setShowRationaleInput(false);
   }, [currentIndex, stopAudio]);
 
   useEffect(() => () => stopAudio(), [stopAudio]);
+
+  // Notify parent when active exam is running so global mobile bottom nav yields to Exam Dock
+  const isLiveExam = Boolean(activeConfig && questions.length > 0 && !completedResult);
+  useEffect(() => {
+    onRunningChange?.(isLiveExam);
+    return () => onRunningChange?.(false);
+  }, [isLiveExam, onRunningChange]);
+
+  // Lock background scroll while popup navigator overlay is open (not when pinned inline)
+  useEffect(() => {
+    if (!navOpen || navPinned) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [navOpen, navPinned]);
 
   // Reset state whenever a new exam config starts
   useEffect(() => {
@@ -177,10 +202,13 @@ export function ExamView({
     setRevealedIds({});
     setAudioPlays({});
     setShowTranscript(false);
+    setShowRationaleInput(false);
     setSecondsLeft(activeConfig.durationMin * 60);
     setElapsedSec(0);
     setIsPaused(false);
     setConfirmOpen(false);
+    setNavOpen(false);
+    setNavFilter('all');
     setCompletedResult(null);
     setReviewFilter('all');
     setReviewCategory('ALL');
@@ -255,12 +283,18 @@ export function ExamView({
     [currentQuestion]
   );
 
-  // Close confirm modal with Escape + keyboard shortcuts during live exam
+  // Close confirm modal / popup navigator with Escape + keyboard shortcuts during live exam
   useEffect(() => {
     if (!activeConfig || completedResult || !currentQuestion) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (confirmOpen) {
         if (e.key === 'Escape') setConfirmOpen(false);
+        return;
+      }
+      if (navOpen && !navPinned && e.key === 'Escape') {
+        e.preventDefault();
+        setNavOpen(false);
+        navTriggerRef.current?.focus();
         return;
       }
       const target = e.target as HTMLElement | null;
@@ -275,6 +309,14 @@ export function ExamView({
       } else if (e.key.toLowerCase() === 'f') {
         e.preventDefault();
         updateAnswer({ flagged: !currentRecord.flagged });
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        if (navPinned) {
+          setNavPinned(false);
+          setNavOpen(false);
+        } else {
+          setNavOpen((v) => !v);
+        }
       } else if (currentQuestion.type !== 'cloze') {
         const keyMap: Record<string, string> = {
           a: 'A',
@@ -297,7 +339,17 @@ export function ExamView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeConfig, completedResult, confirmOpen, currentQuestion, currentRecord.flagged, questions.length, updateAnswer]);
+  }, [
+    activeConfig,
+    completedResult,
+    confirmOpen,
+    currentQuestion,
+    currentRecord.flagged,
+    navOpen,
+    navPinned,
+    questions.length,
+    updateAnswer,
+  ]);
 
   // Empty state if user navigates to Exam tab directly without picking a preset
   if (!activeConfig || questions.length === 0) {
@@ -850,9 +902,25 @@ export function ExamView({
   const isRevealed = activeConfig.mode === 'active' && Boolean(revealedIds[currentQuestion.id]);
   const liveScore = scoreSingleQuestion(currentQuestion, currentRecord);
   const answeredCount = questions.filter((q) => scoreSingleQuestion(q, answers[q.id]).isAnswered).length;
+  const unansweredCount = questions.length - answeredCount;
   const flaggedCount = Object.values(answers).filter((a) => a.flagged).length;
+  const progressPct = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
+
+  const filteredNavItems = questions
+    .map((q, idx) => {
+      const rec = answers[q.id];
+      const isAns = scoreSingleQuestion(q, rec).isAnswered;
+      const isFlag = Boolean(rec?.flagged);
+      return { q, idx, isAns, isFlag };
+    })
+    .filter((item) => {
+      if (navFilter === 'unanswered') return !item.isAns;
+      if (navFilter === 'flagged') return item.isFlag;
+      return true;
+    });
 
   const requestFinish = () => {
+    setNavOpen(false);
     if (answeredCount < questions.length || flaggedCount > 0) {
       setConfirmOpen(true);
     } else {
@@ -860,75 +928,268 @@ export function ExamView({
     }
   };
 
-  return (
-    <div>
-      {/* Official CAT Examination Strip (design.md Bab 5) */}
-      <div className="exam-strip">
+  const closeOverlayNavigator = () => {
+    setNavOpen(false);
+    navTriggerRef.current?.focus();
+  };
+
+  const toggleNavigator = () => {
+    if (navPinned) {
+      setNavPinned(false);
+      setNavOpen(false);
+    } else {
+      setNavOpen((v) => !v);
+    }
+  };
+
+  const handleJumpToQuestion = (idx: number) => {
+    setCurrentIndex(idx);
+    if (!navPinned) {
+      setNavOpen(false);
+    }
+  };
+
+  const renderNavigatorPanel = (mode: 'pinned' | 'popup') => (
+    <div className="exam-nav-inner">
+      {mode === 'popup' && <div className="exam-sheet-handle" aria-hidden="true" />}
+
+      <div className="exam-nav-header">
         <div>
-          <div className="exam-strip-title">{activeConfig.title}</div>
-          <div className="exam-strip-meta">
-            Mode: {activeConfig.mode === 'cat' ? 'Simulasi Ujian CAT' : 'Belajar + Pembahasan'} ·
-            Terjawab {answeredCount}/{questions.length} · Ragu {flaggedCount}
+          <div className="section-kicker" style={{ marginBottom: '2px' }}>
+            Navigasi CAT BKN
           </div>
+          <h2 className="exam-nav-title">
+            Peta Soal{' '}
+            <span className="mono" style={{ fontSize: '14px', color: 'var(--ink-muted)' }}>
+              ({answeredCount}/{questions.length})
+            </span>
+          </h2>
         </div>
-        <div
-          className={`exam-clock ${secondsLeft <= 300 ? 'urgent warning' : ''}`}
-          aria-live="off"
-          aria-label={`Sisa waktu ${formatDuration(secondsLeft)}`}
-        >
-          {formatDuration(secondsLeft)}
-        </div>
-        <div className="exam-strip-controls">
+
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm exam-pin-btn"
+            onClick={() => {
+              if (navPinned) {
+                setNavPinned(false);
+                setNavOpen(false);
+              } else {
+                setNavPinned(true);
+                setNavOpen(false);
+              }
+            }}
+          >
+            {navPinned ? 'Jadikan Popup' : 'Sematkan'}
+          </button>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => setIsPaused((p) => !p)}
+            onClick={() => {
+              if (mode === 'pinned') {
+                setNavPinned(false);
+              } else {
+                closeOverlayNavigator();
+              }
+            }}
           >
-            {isPaused ? 'Lanjut Timer' : 'Jeda'}
-          </button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={requestFinish}>
-            Selesai Ujian
+            Tutup
           </button>
         </div>
       </div>
 
-      {/* Asymmetric Split-Desk */}
-      <div className="exam-desk">
-        <section className="question-paper" aria-label="Lembar soal aktif">
-          <div className="question-header-row">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span className="question-num">
-                Soal {currentIndex + 1} / {questions.length}
-              </span>
-              <span className="tag">{CATEGORY_META[currentQuestion.category].short}</span>
-              {(() => {
-                const lvl = getEffectiveLevel(currentQuestion);
-                const meta = LEVEL_META[lvl.difficultyLevel];
-                return (
-                  <span className={`tag ${meta.badgeClass}`} title={`${meta.label}: ${meta.description}`}>
-                    {meta.short} · {lvl.bloomCode}
-                  </span>
-                );
-              })()}
-              <span className="tag">
-                {activeConfig.mode === 'active'
-                  ? currentQuestion.patternName ?? currentQuestion.subtopic
-                  : currentQuestion.subtopic}
-              </span>
-              {activeConfig.mode === 'active' && currentQuestion.frYear && (
-                <span className="tag tag-flag">{currentQuestion.frYear}</span>
-              )}
-              {currentQuestion.type === 'tkp_weighted' && (
-                <span className="tag tag-flag">Bobot 1-5</span>
-              )}
+      {/* Status Filter Tabs (Semua / Belum Dijawab / Ragu) */}
+      <div className="exam-nav-filters" role="group" aria-label="Filter status nomor soal">
+        <button
+          type="button"
+          className={`exam-filter-pill ${navFilter === 'all' ? 'active' : ''}`}
+          aria-pressed={navFilter === 'all'}
+          onClick={() => setNavFilter('all')}
+        >
+          Semua ({questions.length})
+        </button>
+        <button
+          type="button"
+          className={`exam-filter-pill ${navFilter === 'unanswered' ? 'active' : ''}`}
+          aria-pressed={navFilter === 'unanswered'}
+          onClick={() => setNavFilter('unanswered')}
+        >
+          Belum ({unansweredCount})
+        </button>
+        <button
+          type="button"
+          className={`exam-filter-pill ${navFilter === 'flagged' ? 'active' : ''}`}
+          aria-pressed={navFilter === 'flagged'}
+          onClick={() => setNavFilter('flagged')}
+        >
+          Ragu ({flaggedCount})
+        </button>
+      </div>
+
+      {sectionRanges.length > 1 && (
+        <div className="section-jump-bar" aria-label="Lompat subtes">
+          {sectionRanges.map((sec) => {
+            const isActiveSec = currentIndex >= sec.startIdx && currentIndex <= sec.endIdx;
+            return (
+              <button
+                key={`${sec.category}-${sec.startIdx}`}
+                type="button"
+                className={`btn btn-sm ${isActiveSec ? 'btn-ink' : 'btn-ghost'}`}
+                onClick={() => {
+                  setNavFilter('all');
+                  handleJumpToQuestion(sec.startIdx);
+                }}
+              >
+                {CATEGORY_META[sec.category].short} ({sec.startIdx + 1}-{sec.endIdx + 1})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="exam-nav-scroll">
+        {filteredNavItems.length === 0 ? (
+          <div className="state-box" style={{ padding: '16px', margin: '12px 0' }}>
+            <p style={{ fontSize: '13px', fontWeight: 600 }}>
+              {navFilter === 'unanswered'
+                ? 'Semua soal sudah terjawab'
+                : 'Belum ada soal yang ditandai ragu'}
+            </p>
+          </div>
+        ) : (
+          <div className="nav-matrix">
+            {filteredNavItems.map(({ q, idx, isAns, isFlag }) => {
+              const isCurr = idx === currentIndex;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  className={`matrix-cell ${isCurr ? 'active' : ''} ${
+                    isFlag ? 'flagged' : isAns ? 'answered' : ''
+                  }`}
+                  aria-label={`Soal ${idx + 1}${isFlag ? ', ditandai ragu' : isAns ? ', sudah dijawab' : ', belum dijawab'}`}
+                  aria-current={isCurr ? 'step' : undefined}
+                  onClick={() => handleJumpToQuestion(idx)}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="exam-nav-footer">
+        <div className="legend-row">
+          <span>
+            <span className="legend-dot" style={{ background: 'var(--brand-blue)' }} />
+            Dijawab ({answeredCount})
+          </span>
+          <span>
+            <span
+              className="legend-dot"
+              style={{ background: 'var(--brand-lime)', border: '1px solid var(--border-strong)' }}
+            />
+            Ragu ({flaggedCount})
+          </span>
+          <span>
+            <span
+              className="legend-dot"
+              style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-hairline)' }}
+            />
+            Belum ({unansweredCount})
+          </span>
+        </div>
+
+        <p className="exam-nav-tip">
+          {activeConfig.officialType === 'toefl_real' ? (
+            <>
+              <strong>Tips TOEFL ITP:</strong> Tidak ada pengurangan nilai untuk jawaban salah.
+              Pastikan semua nomor terisi sebelum waktu habis.
+            </>
+          ) : activeConfig.officialType === 'skb_real' ? (
+            <>
+              <strong>Strategi 90 Menit SKB:</strong> BPKP 40 mnt, Kemenkeu 32 mnt, CAATs 13 mnt,
+              cek ragu 5 mnt. Tidak ada nilai minus.
+            </>
+          ) : (
+            <>
+              <strong>Strategi 100 Menit SKD:</strong> TKP 35 mnt, TWK 25 mnt, TIU 35 mnt, cek ragu
+              5 mnt. Jangan biarkan soal kosong.
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="exam-shell">
+      {/* Compact Sticky CAT Examination Header + Thin Progress Line */}
+      <div className="exam-strip">
+        <div className="exam-strip-row">
+          <div className="exam-strip-info">
+            <div className="exam-strip-title" title={activeConfig.title}>
+              {activeConfig.title}
             </div>
+            <div className="exam-strip-meta">
+              {activeConfig.mode === 'cat' ? 'Simulasi CAT' : 'Belajar + Pembahasan'} · Soal{' '}
+              <span className="mono">{currentIndex + 1}/{questions.length}</span> · Terjawab{' '}
+              <span className="mono">{answeredCount}</span>
+            </div>
+          </div>
+
+          <div
+            className={`exam-clock ${secondsLeft <= 300 ? 'urgent warning' : ''}`}
+            aria-live="off"
+            aria-label={`Sisa waktu ${formatDuration(secondsLeft)}`}
+          >
+            {formatDuration(secondsLeft)}
+          </div>
+
+          <div className="exam-strip-controls">
             <button
               type="button"
-              className={`btn btn-sm ${currentRecord.flagged ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => updateAnswer({ flagged: !currentRecord.flagged })}
+              className="btn btn-ghost btn-sm"
+              onClick={() => setIsPaused((p) => !p)}
             >
-              {currentRecord.flagged ? 'Ditandai Ragu (F)' : 'Tandai Ragu (F)'}
+              {isPaused ? 'Lanjut' : 'Jeda'}
             </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={requestFinish}>
+              Selesai
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="exam-progress-track"
+          role="progressbar"
+          aria-label="Progres soal terjawab"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div className="exam-progress-fill" style={{ width: `${progressPct}%` }} />
+        </div>
+      </div>
+
+      {/* Focus-First Workspace (Centered by default, or split when Pinned on >= 1200px) */}
+      <div className={`exam-workspace ${navPinned ? 'exam-workspace-pinned' : ''}`}>
+        <section className="question-paper" aria-label="Lembar soal aktif">
+          <div className="question-header-row">
+            <div className="question-header-meta">
+              <span className="question-num">
+                Soal {currentIndex + 1} dari {questions.length}
+              </span>
+              <span className="tag tag-blue">{CATEGORY_META[currentQuestion.category].short}</span>
+              <span className="question-subtopic-text">{currentQuestion.subtopic}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {currentQuestion.type === 'tkp_weighted' && (
+                <span className="tag">Bobot 1-5</span>
+              )}
+              {currentRecord.flagged && <span className="tag tag-lime">Ditandai Ragu</span>}
+            </div>
           </div>
 
           {currentQuestion.svgFigure && (
@@ -1094,37 +1355,10 @@ export function ExamView({
             </div>
           )}
 
-          {/* Active Learning / Cognitive Mirror Scaffold */}
+          {/* Active Learning Controls (Progressive Disclosure) */}
           {activeConfig.mode === 'active' && (
             <div className="mirror-box">
-              <h4>Protokol Belajar Aktif (Cognitive Mirror)</h4>
-
-              <div className="field-group" style={{ marginBottom: '0.7rem' }}>
-                <label htmlFor="rationale-input" className="field-label">
-                  Alasan singkatmu (opsional, untuk mencegah ilusi paham):
-                </label>
-                <input
-                  id="rationale-input"
-                  type="text"
-                  className="input"
-                  placeholder="Contoh: Pemisahan fungsi masuk unsur Kegiatan Pengendalian PP 60/2008..."
-                  value={currentRecord.rationale ?? ''}
-                  onChange={(e) => updateAnswer({ rationale: e.target.value })}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {(currentQuestion.mnemonic || currentQuestion.fastTrick) &&
-                  !currentRecord.hintUsed &&
-                  !isRevealed && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => updateAnswer({ hintUsed: true })}
-                    >
-                      Buka Mnemonik & Trik Cepat (Moda M1)
-                    </button>
-                  )}
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
                   type="button"
                   className="btn btn-ink btn-sm"
@@ -1133,13 +1367,47 @@ export function ExamView({
                     setRevealedIds((prev) => ({ ...prev, [currentQuestion.id]: true }))
                   }
                 >
-                  {isRevealed ? 'Jawaban Sudah Diperiksa' : 'Periksa Jawaban & Pembahasan'}
+                  {isRevealed ? 'Pembahasan Dibuka' : 'Periksa Jawaban & Pembahasan'}
+                </button>
+                {(currentQuestion.mnemonic || currentQuestion.fastTrick) &&
+                  !currentRecord.hintUsed &&
+                  !isRevealed && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => updateAnswer({ hintUsed: true })}
+                    >
+                      Buka Trik Cepat
+                    </button>
+                  )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setShowRationaleInput((v) => !v)}
+                >
+                  {showRationaleInput ? 'Sembunyikan Catatan' : 'Catat Alasan'}
                 </button>
               </div>
 
+              {showRationaleInput && (
+                <div className="field-group" style={{ marginTop: '12px', marginBottom: 0 }}>
+                  <label htmlFor="rationale-input" className="field-label">
+                    Alasan singkat memilih jawaban ini (opsional):
+                  </label>
+                  <input
+                    id="rationale-input"
+                    type="text"
+                    className="input"
+                    placeholder="Tulis alasan singkatmu di sini..."
+                    value={currentRecord.rationale ?? ''}
+                    onChange={(e) => updateAnswer({ rationale: e.target.value })}
+                  />
+                </div>
+              )}
+
               {(currentRecord.hintUsed || isRevealed) && currentQuestion.mnemonic && (
                 <div className="mnemonic-callout">
-                  <strong>Mnemonik / Jembatan Keledai:</strong>{' '}
+                  <strong>Jembatan Keledai:</strong>{' '}
                   <span className="mono">{currentQuestion.mnemonic}</span>
                 </div>
               )}
@@ -1152,25 +1420,26 @@ export function ExamView({
 
               {isRevealed && (
                 <div className="explanation-callout">
-                  <div style={{ marginBottom: '0.35rem' }}>
+                  <div style={{ marginBottom: '6px', display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                     <strong>
                       {liveScore.isCorrect
-                        ? `Tepat! (+${liveScore.score} poin)`
-                        : `Skor +${liveScore.score}/5. Kunci: ${
+                        ? `Benar (+${liveScore.score} poin)`
+                        : `Skor +${liveScore.score}/5 · Kunci: ${
                             currentQuestion.type === 'cloze'
                               ? (currentQuestion.clozeAnswers ?? []).join(' / ')
                               : currentQuestion.correctLabel ?? '-'
                           }`}
                     </strong>
+                    {currentQuestion.frYear && <span className="tag">{currentQuestion.frYear}</span>}
                   </div>
                   {currentQuestion.explanation && <p>{currentQuestion.explanation}</p>}
 
                   {!liveScore.isCorrect && (
-                    <div style={{ marginTop: '0.75rem' }}>
-                      <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                        Catat penyebab kesalahan ke Error Log:
+                    <div style={{ marginTop: '12px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+                        Tandai penyebab kesalahan untuk evaluasi:
                       </div>
-                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {ALL_ERROR_TAGS.map((tag: ErrorTag) => (
                           <button
                             key={tag}
@@ -1190,125 +1459,113 @@ export function ExamView({
               )}
             </div>
           )}
-
-          {/* Previous / Next Navigation */}
-          <div className="exam-footer-controls">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={currentIndex === 0}
-              onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-            >
-              Sebelumnya
-            </button>
-            <span className="mono" style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-              Pintasan: A-E / 1-5 pilih · Panah pindah · F ragu
-            </span>
-            {currentIndex < questions.length - 1 ? (
-              <button
-                type="button"
-                className="btn btn-ink"
-                onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
-              >
-                Soal Berikutnya
-              </button>
-            ) : (
-              <button type="button" className="btn btn-primary" onClick={requestFinish}>
-                Kumpulkan Jawaban
-              </button>
-            )}
-          </div>
         </section>
 
-        {/* Right Side: Tactile CAT Matrix Navigator with Section Quick-Jump */}
-        <aside className="ledger-panel" aria-label="Navigator nomor soal">
-          <div className="section-kicker">Navigasi CAT BKN</div>
-          <h2 className="section-title">Peta Nomor Soal</h2>
+        {/* Optional Pinned Right Sidebar on Wide Desktop (>= 1200px) */}
+        {navPinned && (
+          <aside className="ledger-panel exam-pinned-aside" aria-label="Navigator nomor soal tersemat">
+            {renderNavigatorPanel('pinned')}
+          </aside>
+        )}
+      </div>
 
-          {sectionRanges.length > 1 && (
-            <div className="section-jump-bar" aria-label="Lompat subtes">
-              {sectionRanges.map((sec) => {
-                const isActiveSec = currentIndex >= sec.startIdx && currentIndex <= sec.endIdx;
-                return (
-                  <button
-                    key={`${sec.category}-${sec.startIdx}`}
-                    type="button"
-                    className={`btn btn-sm ${isActiveSec ? 'btn-ink' : 'btn-ghost'}`}
-                    onClick={() => setCurrentIndex(sec.startIdx)}
-                  >
-                    {CATEGORY_META[sec.category].short} ({sec.startIdx + 1}-{sec.endIdx + 1})
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className={`nav-matrix ${questions.length > 35 ? 'nav-matrix-scroll' : ''}`}>
-            {questions.map((q, idx) => {
-              const rec = answers[q.id];
-              const isAns = scoreSingleQuestion(q, rec).isAnswered;
-              const isFlag = Boolean(rec?.flagged);
-              const isCurr = idx === currentIndex;
-              return (
-                <button
-                  key={q.id}
-                  type="button"
-                  className={`matrix-cell ${isCurr ? 'active' : ''} ${
-                    isFlag ? 'flagged' : isAns ? 'answered' : ''
-                  }`}
-                  aria-label={`Soal ${idx + 1}${isFlag ? ', ditandai ragu' : isAns ? ', sudah dijawab' : ', belum dijawab'}`}
-                  aria-current={isCurr ? 'step' : undefined}
-                  onClick={() => setCurrentIndex(idx)}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="legend-row">
-            <span>
-              <span className="legend-dot" style={{ background: 'var(--brand-blue)' }} />
-              Dijawab ({answeredCount})
-            </span>
-            <span>
-              <span
-                className="legend-dot"
-                style={{ background: 'var(--brand-lime)', border: '1px solid var(--border-strong)' }}
-              />
-              Ragu ({flaggedCount})
-            </span>
-            <span>
-              <span
-                className="legend-dot"
-                style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-hairline)' }}
-              />
-              Belum dijawab ({questions.length - answeredCount})
-            </span>
-          </div>
-
-          <div
-            style={{
-              marginTop: '1.1rem',
-              paddingTop: '0.9rem',
-              borderTop: '1px solid var(--border-hairline)',
-              fontSize: '0.82rem',
-              color: 'var(--ink-secondary)',
-            }}
+      {/* Show/Hide Popup Navigasi CAT BKN (Slide-over Right Drawer on Desktop/Tablet, Bottom Sheet on Mobile) */}
+      {navOpen && !navPinned && (
+        <div
+          className="exam-nav-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeOverlayNavigator();
+          }}
+        >
+          <aside
+            id="cat-navigator-popup"
+            className="exam-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Peta nomor soal CAT BKN"
           >
-            {activeConfig.officialType === 'skb_real' ? (
-              <>
-                <strong>Strategi 90 Menit SKB:</strong> BPKP 40 mnt, Kemenkeu 32 mnt, CAATs & AI 13
-                mnt, cek ragu 5 mnt. Tidak ada nilai minus untuk jawaban salah.
-              </>
-            ) : (
-              <>
-                <strong>Strategi 100 Menit SKD:</strong> TKP 35 mnt, TWK 25 mnt, TIU 35 mnt, cek
-                ragu 5 mnt. Jangan biarkan soal kosong karena tidak ada nilai minus.
-              </>
-            )}
-          </div>
-        </aside>
+            {renderNavigatorPanel('popup')}
+          </aside>
+        </div>
+      )}
+
+      {/* Sticky Bottom Exam Action Dock (Back · Ragu · Peta Soal · Next / Kumpulkan) */}
+      <div className="exam-bottom-dock-wrap">
+        <nav className="exam-bottom-dock" aria-label="Kontrol navigasi soal ujian">
+          <button
+            type="button"
+            className="exam-dock-btn"
+            disabled={currentIndex === 0}
+            onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+            aria-label="Soal sebelumnya"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Kembali</span>
+          </button>
+
+          <button
+            type="button"
+            className={`exam-dock-btn ${currentRecord.flagged ? 'is-flagged' : ''}`}
+            aria-pressed={currentRecord.flagged}
+            onClick={() => updateAnswer({ flagged: !currentRecord.flagged })}
+            aria-label={currentRecord.flagged ? 'Hapus tanda ragu' : 'Tandai ragu'}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+              <line x1="4" y1="22" x2="4" y2="15" />
+            </svg>
+            <span>{currentRecord.flagged ? 'Ragu' : 'Ragu'}</span>
+          </button>
+
+          <button
+            ref={navTriggerRef}
+            type="button"
+            className={`exam-dock-btn exam-dock-map-btn ${navOpen || navPinned ? 'is-open' : ''}`}
+            aria-expanded={navOpen || navPinned}
+            aria-controls="cat-navigator-popup"
+            onClick={toggleNavigator}
+            aria-label="Buka atau sembunyikan peta nomor soal"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Peta</span>
+            <span className="exam-dock-count mono">
+              {answeredCount}/{questions.length}
+            </span>
+          </button>
+
+          {currentIndex < questions.length - 1 ? (
+            <button
+              type="button"
+              className="exam-dock-btn exam-dock-primary"
+              onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
+              aria-label="Soal berikutnya"
+            >
+              <span>Lanjut</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="exam-dock-btn exam-dock-primary"
+              onClick={requestFinish}
+            >
+              <span>Kumpulkan</span>
+            </button>
+          )}
+        </nav>
+        <div className="exam-dock-shortcuts mono" aria-hidden="true">
+          Pintasan: A-E pilih · ←/→ pindah · F ragu · M peta soal
+        </div>
       </div>
 
       {/* CAT BKN Submit Confirmation Modal (Closable with Escape) */}

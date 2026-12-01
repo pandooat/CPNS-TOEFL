@@ -21,6 +21,7 @@ interface TopBarProps {
   toeflCount: number;
   sessionsCount: number;
   hasActiveExam: boolean;
+  hideMobileBottomNav?: boolean;
   user: CloudUser | null;
   syncState: 'idle' | 'syncing' | 'saved' | 'error';
   onOpenLogin: () => void;
@@ -46,6 +47,7 @@ export function TopBar({
   toeflCount,
   sessionsCount,
   hasActiveExam,
+  hideMobileBottomNav = false,
   user,
   syncState,
   onOpenLogin,
@@ -363,10 +365,10 @@ export function TopBar({
               )}
             </div>
 
-            {hasActiveExam && (
+            {hasActiveExam && activeView !== 'exam' && (
               <button
                 type="button"
-                className={`nav-link-btn nav-link-live ${activeView === 'exam' ? 'active' : ''}`}
+                className="nav-link-btn nav-link-live"
                 onClick={() => handleSelect({ view: 'exam', track: activeTrack })}
               >
                 Ujian Aktif
@@ -497,7 +499,7 @@ export function TopBar({
 
           {/* Mobile Compact Header Actions */}
           <div className="mobile-header-actions">
-            {hasActiveExam && (
+            {hasActiveExam && activeView !== 'exam' && (
               <button
                 type="button"
                 className="mobile-live-btn"
@@ -666,7 +668,8 @@ export function TopBar({
         </div>
       )}
 
-      {/* Mobile Bottom Navigation Bar (design.md Bab 6) */}
+      {/* Mobile Bottom Navigation Bar (hidden during active exam so Exam Action Dock owns bottom edge) */}
+      {!hideMobileBottomNav && (
       <nav className="mobile-bottom-nav" aria-label="Navigasi bawah mobile">
         <button
           type="button"
@@ -714,6 +717,7 @@ export function TopBar({
           <span>Jadwal</span>
         </button>
       </nav>
+      )}
     </>
   );
 }
