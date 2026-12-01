@@ -13,6 +13,9 @@ const MaterialsView = lazy(() =>
 const MnemonicHubView = lazy(() =>
   import('./components/MnemonicHubView').then((m) => ({ default: m.MnemonicHubView }))
 );
+const TimelineView = lazy(() =>
+  import('./components/TimelineView').then((m) => ({ default: m.TimelineView }))
+);
 import type {
   AppView,
   ExamLaunchConfig,
@@ -135,6 +138,24 @@ export function App() {
             onGoBank={() => setActiveView('bank')}
             onGoMaterials={(group) => {
               setMaterialGroup(group ?? (activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL'));
+              setActiveView('materials');
+            }}
+            onGoTimeline={() => {
+              setActiveTrack('CPNS');
+              setActiveView('timeline');
+            }}
+          />
+        )}
+
+        {activeView === 'timeline' && (
+          <TimelineView
+            onGoExam={() => {
+              setActiveTrack('CPNS');
+              setActiveView('exam');
+            }}
+            onGoMaterials={() => {
+              setActiveTrack('CPNS');
+              setMaterialGroup('SKD');
               setActiveView('materials');
             }}
           />

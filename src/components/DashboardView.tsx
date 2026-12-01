@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   ExamLaunchConfig,
   ExamSessionResult,
@@ -14,6 +14,11 @@ import {
   formatDuration,
   getEffectiveLevel,
 } from '../utils/scoring';
+import {
+  SSCASN_2026_METADATA,
+  getActiveAndNextStages,
+  getDaysUntil,
+} from '../data/sscasnTimeline';
 
 interface DashboardViewProps {
   activeTrack: ExamTrack;
@@ -24,6 +29,7 @@ interface DashboardViewProps {
   onGoImport: () => void;
   onGoBank: () => void;
   onGoMaterials: (group?: 'ALL' | 'SKD' | 'SKB' | 'TOEFL') => void;
+  onGoTimeline: () => void;
 }
 
 const EXAM_SETS: (1 | 2 | 3)[] = [1, 2, 3];
@@ -37,6 +43,7 @@ export function DashboardView({
   onGoImport,
   onGoBank,
   onGoMaterials,
+  onGoTimeline,
 }: DashboardViewProps) {
   const [selectedSkdSet, setSelectedSkdSet] = useState<1 | 2 | 3>(1);
   const [selectedSkbSet, setSelectedSkbSet] = useState<1 | 2 | 3>(1);
@@ -190,6 +197,24 @@ export function DashboardView({
   const showCpns = activeTrack === 'ALL' || activeTrack === 'CPNS';
   const showToefl = activeTrack === 'ALL' || activeTrack === 'TOEFL';
 
+  const sscasnSnapshot = useMemo(() => {
+    const today = new Date();
+    const { activeStages, nextStage } = getActiveAndNextStages(today);
+    const primaryStage =
+      activeStages.length > 0 ? activeStages[activeStages.length - 1] : nextStage;
+    const daysToRegClose = getDaysUntil('2026-12-21', today);
+    const daysToSkd = getDaysUntil('2027-02-02', today);
+    return {
+      isActive: activeStages.length > 0,
+      primaryStage,
+      daysToRegClose,
+      daysToSkd,
+    };
+  }, []);
+
+  const formatDayBadge = (days: number) =>
+    days > 0 ? `H-${days}` : days === 0 ? 'Hari ini' : `Selesai`;
+
   return (
     <div>
       <div className="section-header">
@@ -261,6 +286,52 @@ export function DashboardView({
       </div>
 
       {/* ===================== TRACK 1: TES CPNS ===================== */}
+      {showCpns && (
+        <section
+          className="dashboard-timeline-strip"
+          aria-label="Pantauan langsung jadwal SSCASN Nasional 2026"
+        >
+          <div className="dashboard-timeline-main">
+            <div className="dashboard-timeline-head">
+              <span className={sscasnSnapshot.isActive ? 'tag tag-pass' : 'tag'}>
+                {sscasnSnapshot.isActive ? 'Berlangsung' : 'Jadwal SSCASN 2026'}
+              </span>
+              <span className="mono dashboard-timeline-meta">
+                {SSCASN_2026_METADATA.legalBasis}
+              </span>
+            </div>
+            <div className="dashboard-timeline-title">
+              {sscasnSnapshot.primaryStage
+                ? `Tahap ${sscasnSnapshot.primaryStage.step}/15: ${sscasnSnapshot.primaryStage.title} (${sscasnSnapshot.primaryStage.dateLabel})`
+                : 'Seleksi CASN Nasional 2026 · 15 Tahap Resmi BKN'}
+            </div>
+            <div className="dashboard-timeline-counters mono">
+              <span>
+                Tutup daftar 21 Des 2026: <strong>{formatDayBadge(sscasnSnapshot.daysToRegClose)}</strong>
+              </span>
+              <span>
+                SKD 2 Feb 2027: <strong>{formatDayBadge(sscasnSnapshot.daysToSkd)}</strong>
+              </span>
+              <span>SKB CAT: 30 Mar 2027</span>
+            </div>
+          </div>
+
+          <div className="dashboard-timeline-actions">
+            <button type="button" className="btn btn-ink btn-sm" onClick={onGoTimeline}>
+              Pantau Timeline & Alur (15 Tahap)
+            </button>
+            <a
+              href={SSCASN_2026_METADATA.officialPortalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-ghost btn-sm"
+            >
+              sscasn.bkn.go.id
+            </a>
+          </div>
+        </section>
+      )}
+
       {showCpns && (
       <div className="dashboard-hero">
         <section className="ledger-panel" aria-labelledby="pg-heading">

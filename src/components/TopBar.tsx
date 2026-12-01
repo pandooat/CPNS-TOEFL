@@ -84,6 +84,13 @@ export function TopBar({
       target: { view: 'dashboard', track: 'CPNS' },
     },
     {
+      id: 'cpns-timeline',
+      label: 'Timeline Pengadaan SSCASN 2026',
+      desc: '15 tahap resmi BKN, hitung mundur SKD/SKB, alur & sesi CAT',
+      badge: 'Resmi BKN',
+      target: { view: 'timeline', track: 'CPNS' },
+    },
+    {
       id: 'cpns-mat-skd',
       label: 'Materi Sering Keluar · SKD',
       desc: 'TWK, TIU & TKP (18 Topik Resmi BKN + FR Terbaru)',
