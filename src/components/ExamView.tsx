@@ -862,33 +862,32 @@ export function ExamView({
 
   return (
     <div>
-      {/* Official CAT Examination Strip */}
+      {/* Official CAT Examination Strip (design.md Bab 5) */}
       <div className="exam-strip">
         <div>
           <div className="exam-strip-title">{activeConfig.title}</div>
           <div className="exam-strip-meta">
-            Mode: {activeConfig.mode === 'cat' ? 'CAT Simulasi Ujian' : 'Belajar Aktif (Cognitive Mirror)'} ·
+            Mode: {activeConfig.mode === 'cat' ? 'Simulasi Ujian CAT' : 'Belajar + Pembahasan'} ·
             Terjawab {answeredCount}/{questions.length} · Ragu {flaggedCount}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div
-            className={`exam-clock ${secondsLeft <= 300 ? 'urgent' : ''}`}
-            aria-live="off"
-            aria-label={`Sisa waktu ${formatDuration(secondsLeft)}`}
-          >
-            {formatDuration(secondsLeft)}
-          </div>
+        <div
+          className={`exam-clock ${secondsLeft <= 300 ? 'urgent warning' : ''}`}
+          aria-live="off"
+          aria-label={`Sisa waktu ${formatDuration(secondsLeft)}`}
+        >
+          {formatDuration(secondsLeft)}
+        </div>
+        <div className="exam-strip-controls">
           <button
             type="button"
-            className="btn btn-sm"
-            style={{ background: '#ffffff', color: 'var(--ink-primary)', borderColor: '#ffffff' }}
+            className="btn btn-ghost btn-sm"
             onClick={() => setIsPaused((p) => !p)}
           >
             {isPaused ? 'Lanjut Timer' : 'Jeda'}
           </button>
           <button type="button" className="btn btn-primary btn-sm" onClick={requestFinish}>
-            Selesai & Nilai
+            Selesai Ujian
           </button>
         </div>
       </div>
@@ -948,7 +947,7 @@ export function ExamView({
               <div className="toefl-audio-box" role="region" aria-label="Pemutar Audio TOEFL Listening">
                 <div className="toefl-audio-header">
                   <div>
-                    <div className="material-mini-label" style={{ color: 'var(--status-pass)' }}>
+                    <div className="material-mini-label" style={{ color: 'var(--brand-blue-ink)' }}>
                       TOEFL Listening Audio {currentQuestion.toeflPart ? `· ${currentQuestion.toeflPart}` : ''}
                       {currentQuestion.passageTitle ? ` · ${currentQuestion.passageTitle}` : ''}
                     </div>
@@ -1269,22 +1268,22 @@ export function ExamView({
 
           <div className="legend-row">
             <span>
-              <span className="legend-dot" style={{ background: 'var(--status-pass)' }} />
+              <span className="legend-dot" style={{ background: 'var(--brand-blue)' }} />
               Dijawab ({answeredCount})
             </span>
             <span>
               <span
                 className="legend-dot"
-                style={{ background: 'var(--status-flag-soft)', border: '1px solid var(--status-flag)' }}
+                style={{ background: 'var(--brand-lime)', border: '1px solid var(--border-strong)' }}
               />
               Ragu ({flaggedCount})
             </span>
             <span>
               <span
                 className="legend-dot"
-                style={{ background: 'var(--bg-paper)', border: '1px solid var(--border-hairline)' }}
+                style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-hairline)' }}
               />
-              Kosong ({questions.length - answeredCount})
+              Belum dijawab ({questions.length - answeredCount})
             </span>
           </div>
 

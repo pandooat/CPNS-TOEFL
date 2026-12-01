@@ -1,8 +1,19 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { AuthModal } from './components/AuthModal';
 import { DashboardView } from './components/DashboardView';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { TOEFL_STARTER_QUESTIONS } from './data/toeflQuestions';
+import {
+  deleteCloudSession,
+  fetchAuthState,
+  fetchCloudHistory,
+  logoutCloud,
+  mergeExamSessions,
+  saveCloudSession,
+  syncCloudBatch,
+  type CloudUser,
+} from './services/cloudAuth';
 
 const BankView = lazy(() => import('./components/BankView').then((m) => ({ default: m.BankView })));
 const ExamView = lazy(() => import('./components/ExamView').then((m) => ({ default: m.ExamView })));
@@ -30,6 +41,28 @@ const ALL_STARTER_QUESTIONS: UniversalQuestion[] = [
   ...TOEFL_STARTER_QUESTIONS,
 ];
 
+const MASTERED_STORAGE_KEY = 'lokauji_mastered_materials_v1';
+const SSCASN_CHECKLIST_KEY = 'lokauji_sscasn2026_flow_checklist_v1';
+
+function readStringArray(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStringArray(key: string, values: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(values));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export function App() {
   const [activeView, setActiveView] = useState<AppView>('dashboard');
   const [activeTrack, setActiveTrack] = useState<ExamTrack>('ALL');
@@ -40,6 +73,15 @@ export function App() {
   const [sessions, setSessions] = useState<ExamSessionResult[]>(() => loadSavedSessions());
   const [activeExam, setActiveExam] = useState<ExamLaunchConfig | null>(null);
 
+  // Google Auth + Neon Cloud Sync state
+  const [user, setUser] = useState<CloudUser | null>(null);
+  const [cloudConfigured, setCloudConfigured] = useState<boolean>(false);
+  const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState<{ type: 'success' | 'warn'; text: string } | null>(
+    null
+  );
+
   useEffect(() => {
     saveBank(questions);
   }, [questions]);
@@ -48,6 +90,87 @@ export function App() {
     saveSessions(sessions);
   }, [sessions]);
 
+  const hydrateAndMergeCloud = useCallback(async () => {
+    setSyncState('syncing');
+    const cloudData = await fetchCloudHistory();
+    if (!cloudData) {
+      setSyncState('error');
+      return;
+    }
+
+    const localSessions = loadSavedSessions();
+    const { merged, localOnlyToUpload } = mergeExamSessions(cloudData.sessions, localSessions);
+    setSessions(merged);
+
+    // Merge materials mastery & SSCASN checklist symmetrically
+    const localMastered = readStringArray(MASTERED_STORAGE_KEY);
+    const mergedMastered = Array.from(
+      new Set([...cloudData.progress.masteredMaterialIds, ...localMastered])
+    );
+    writeStringArray(MASTERED_STORAGE_KEY, mergedMastered);
+
+    const localChecklist = readStringArray(SSCASN_CHECKLIST_KEY);
+    const mergedChecklist = Array.from(
+      new Set([...cloudData.progress.sscasnChecklistIds, ...localChecklist])
+    );
+    writeStringArray(SSCASN_CHECKLIST_KEY, mergedChecklist);
+
+    const needsProgressUpload =
+      mergedMastered.length !== cloudData.progress.masteredMaterialIds.length ||
+      mergedChecklist.length !== cloudData.progress.sscasnChecklistIds.length;
+
+    if (localOnlyToUpload.length > 0 || needsProgressUpload) {
+      const ok = await syncCloudBatch({
+        sessions: localOnlyToUpload.length > 0 ? localOnlyToUpload : undefined,
+        masteredMaterialIds: mergedMastered,
+        sscasnChecklistIds: mergedChecklist,
+      });
+      setSyncState(ok ? 'saved' : 'error');
+    } else {
+      setSyncState('saved');
+    }
+  }, []);
+
+  // Check OAuth redirect notice + load active Google session on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authParam = params.get('auth');
+    if (authParam) {
+      if (authParam === 'success') {
+        setAuthNotice({
+          type: 'success',
+          text: 'Berhasil masuk dengan Google. Riwayat latihan kamu kini tersinkron otomatis ke Neon DB.',
+        });
+      } else if (authParam === 'cancelled') {
+        setAuthNotice({
+          type: 'warn',
+          text: 'Login Google dibatalkan. Kamu tetap bisa berlatih bebas dengan penyimpanan lokal.',
+        });
+      } else {
+        setAuthNotice({
+          type: 'warn',
+          text: 'Gagal memverifikasi login Google. Silakan coba masuk kembali beberapa saat lagi.',
+        });
+      }
+      params.delete('auth');
+      const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+
+    let cancelled = false;
+    fetchAuthState().then((state) => {
+      if (cancelled) return;
+      setCloudConfigured(state.configured);
+      setUser(state.user);
+      if (state.user) {
+        void hydrateAndMergeCloud();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrateAndMergeCloud]);
+
   const handleStartExam = (config: ExamLaunchConfig) => {
     setActiveExam({ ...config });
     setActiveView('exam');
@@ -55,6 +178,32 @@ export function App() {
 
   const handleCompleteSession = (result: ExamSessionResult) => {
     setSessions((prev) => [result, ...prev]);
+    if (user) {
+      setSyncState('syncing');
+      void saveCloudSession(result).then((ok) => {
+        setSyncState(ok ? 'saved' : 'error');
+      });
+    }
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    if (user) {
+      setSyncState('syncing');
+      void deleteCloudSession(sessionId).then((ok) => {
+        setSyncState(ok ? 'saved' : 'error');
+      });
+    }
+  };
+
+  const handleLogout = async () => {
+    await logoutCloud();
+    setUser(null);
+    setSyncState('idle');
+    setAuthNotice({
+      type: 'success',
+      text: 'Kamu sudah keluar dari akun Google. Riwayat baru akan disimpan lokal di browser ini.',
+    });
   };
 
   const handleImportQuestions = (
@@ -116,10 +265,34 @@ export function App() {
         totalQuestions={questions.length}
         cpnsCount={cpnsCount}
         toeflCount={toeflCount}
+        sessionsCount={sessions.length}
         hasActiveExam={Boolean(activeExam)}
+        user={user}
+        syncState={syncState}
+        onOpenLogin={() => setAuthModalOpen(true)}
+        onLogout={handleLogout}
+        onManualSync={hydrateAndMergeCloud}
       />
 
       <main className="main-container">
+        {authNotice && (
+          <div
+            className={`auth-notice-bar ${
+              authNotice.type === 'success' ? 'alert-success' : 'alert-warn'
+            }`}
+            role="status"
+          >
+            <span>{authNotice.text}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setAuthNotice(null)}
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
         <Suspense
           fallback={
             <div className="state-box" role="status" aria-live="polite">
@@ -133,6 +306,10 @@ export function App() {
             onSelectTrack={setActiveTrack}
             questions={questions}
             sessions={sessions}
+            user={user}
+            syncState={syncState}
+            onOpenLogin={() => setAuthModalOpen(true)}
+            onDeleteSession={handleDeleteSession}
             onStartExam={handleStartExam}
             onGoImport={() => setActiveView('import')}
             onGoBank={() => setActiveView('bank')}
@@ -143,6 +320,9 @@ export function App() {
             onGoTimeline={() => {
               setActiveTrack('CPNS');
               setActiveView('timeline');
+            }}
+            onGoMnemonics={() => {
+              setActiveView('mnemonics');
             }}
           />
         )}
@@ -211,10 +391,19 @@ export function App() {
         </Suspense>
       </main>
 
+      <AuthModal
+        open={authModalOpen}
+        cloudConfigured={cloudConfigured}
+        localSessionsCount={sessions.length}
+        onClose={() => setAuthModalOpen(false)}
+      />
+
       <footer className="footer-bar">
         <div className="footer-inner">
-          <span>LokaUji 2026 · CPNS (KepmenPANRB 2026) & TOEFL ITP (Skala ETS 310–677)</span>
-          <span className="mono">Tersimpan lokal di browser</span>
+          <span>LokaUji 2026 · CPNS (KepmenPANRB 2026) &amp; TOEFL ITP (Skala ETS 310-677)</span>
+          <span className="mono">
+            {user ? `Cloud aktif: ${user.email}` : 'Mode tamu · Tersimpan lokal di browser'}
+          </span>
         </div>
       </footer>
     </div>
