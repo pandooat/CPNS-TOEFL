@@ -1,0 +1,162 @@
+export type ExamTrack = 'ALL' | 'CPNS' | 'TOEFL';
+
+export type ExamCategory =
+  | 'TWK'
+  | 'TIU'
+  | 'TKP'
+  | 'SKB_BPKP'
+  | 'SKB_KEMENKEU'
+  | 'CAATS'
+  | 'CLOZE'
+  | 'TOEFL_LISTENING'
+  | 'TOEFL_STRUCTURE'
+  | 'TOEFL_READING'
+  | 'UMUM';
+
+export type ToeflPart =
+  | 'Part A'
+  | 'Part B'
+  | 'Part C'
+  | 'Structure'
+  | 'Written Expression'
+  | 'Reading';
+
+export type QuestionFormatType = 'mcq' | 'tkp_weighted' | 'cloze';
+
+export type CognitiveLevel = 'LOTS' | 'MOTS' | 'HOTS' | 'HOTS_PLUS';
+
+export type BloomLevel = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6';
+
+export type ErrorTag =
+  | 'Lupa Regulasi'
+  | 'Jebakan Soal'
+  | 'Logika Audit/Hitungan'
+  | 'Kurang Teliti';
+
+export interface QuestionOption {
+  label: string; // 'A' | 'B' | 'C' | 'D' | 'E'
+  text: string;
+  weight?: number; // 1-5 for TKP weighted questions
+}
+
+export interface UniversalQuestion {
+  id: string;
+  examSet?: 1 | 2 | 3; // Official simulation session (Sesi 1, Sesi 2, Sesi 3)
+  difficultyLevel?: CognitiveLevel; // LOTS (C1-C2), MOTS (C3), HOTS (C4), HOTS_PLUS (C5-C6)
+  bloomCode?: BloomLevel; // Anderson & Krathwohl revised Bloom taxonomy code
+  category: ExamCategory;
+  subtopic: string;
+  type: QuestionFormatType;
+  prompt: string;
+  options: QuestionOption[];
+  correctLabel?: string; // 'A'-'E' for mcq
+  clozeAnswers?: string[]; // Expected answers for cloze cards
+  clozeHint?: string;
+  frYear?: string; // e.g. 'FR 2021-2024', 'FR 2023-2024', 'FR 2024-2025'
+  patternName?: string; // Pattern archetype name for instant recognition
+  mnemonic?: string; // Jembatan keledai / mnemonic hook
+  fastTrick?: string;
+  explanation?: string;
+  svgFigure?: string; // Optional safe inline SVG for TIU figural
+  passageTitle?: string; // Academic reading passage or listening talk title (TOEFL)
+  passageText?: string; // Multi-paragraph passage for TOEFL Reading
+  audioScript?: string; // Spoken transcript for TOEFL Listening (Web Speech API)
+  toeflPart?: ToeflPart;
+  lockOptionOrder?: boolean; // Prevent A-D shuffling on TOEFL Written Expression
+  sourceFormat?: string; // e.g. 'PDF', 'DOCX', 'XLSX', 'CSV', 'JSON', 'ANKI', 'TXT', 'STARTER'
+  sourceName?: string;
+}
+
+export interface UserAnswerRecord {
+  questionId: string;
+  selectedLabel?: string;
+  clozeInput?: string;
+  rationale?: string;
+  flagged: boolean;
+  hintUsed: boolean;
+  errorTag?: ErrorTag;
+  timeSpentSec: number;
+}
+
+export interface CategoryScoreBreakdown {
+  category: ExamCategory;
+  score: number;
+  maxScore: number;
+  answered: number;
+  total: number;
+  correctCount: number;
+  passingGrade?: number;
+  passed?: boolean;
+}
+
+export interface ToeflScoreSummary {
+  listeningRaw: number;
+  listeningTotal: number;
+  listeningScaled: number; // 31-68
+  structureRaw: number;
+  structureTotal: number;
+  structureScaled: number; // 31-68
+  readingRaw: number;
+  readingTotal: number;
+  readingScaled: number; // 31-67
+  totalScaled: number; // 310-677
+  cefrLevel: 'A2' | 'B1' | 'B2' | 'C1';
+  cpnsEligibility: string;
+}
+
+export interface ExamSessionResult {
+  id: string;
+  title: string;
+  mode: 'cat' | 'active';
+  officialType?: 'skd_real' | 'skb_real' | 'toefl_real';
+  examSet?: 1 | 2 | 3;
+  completedAt: string;
+  durationSec: number;
+  totalScore: number;
+  maxScore: number;
+  toeflScore?: ToeflScoreSummary;
+  breakdown: CategoryScoreBreakdown[];
+  errorCounts: Record<ErrorTag, number>;
+  answers: Record<string, UserAnswerRecord>;
+  questionIds: string[];
+}
+
+export interface ImportReport {
+  detectedFormat: string;
+  sourceName: string;
+  questions: UniversalQuestion[];
+  warnings: string[];
+  rawTextPreview?: string;
+}
+
+export type AppView = 'dashboard' | 'materials' | 'exam' | 'mnemonics' | 'import' | 'bank';
+
+export type FrequencyTier = 'WAJIB_KUASAI' | 'SERING_KELUAR' | 'LUMBUNG_POIN';
+
+export interface StudyMaterialItem {
+  id: string;
+  track?: 'CPNS' | 'TOEFL';
+  category: ExamCategory;
+  group: 'SKD' | 'SKB' | 'TOEFL';
+  title: string;
+  subtopicTag: string;
+  frequency: FrequencyTier;
+  frCoverage: string;
+  estimatedShare: string;
+  summary: string;
+  keyPoints: string[];
+  formulasOrRules?: string[];
+  hotsTrap: string;
+  fastStrategy: string;
+  matchKeywords: string[];
+}
+
+export interface ExamLaunchConfig {
+  title: string;
+  mode: 'cat' | 'active';
+  officialType?: 'skd_real' | 'skb_real' | 'toefl_real';
+  examSet?: 1 | 2 | 3;
+  shuffleOptions?: boolean;
+  durationMin: number;
+  questionIds: string[];
+}
