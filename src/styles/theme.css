@@ -2,7 +2,7 @@
    LokaUji 2026 — Calm Focused Exam App Design System
    Crafted with /unslop, /antislop-ui (DURING), /antislop-copywriting, /antislop-layoutmobile
    - Neutral Ramp: Ink Light (#F8FAFC page / #FFFFFF cards / #F1F5F9 raised)
-   - Text Roles: Primary #0F172A, Secondary #475569, Muted #64748B
+   - Text Roles: Primary #0F172A, Secondary #475569, Muted #526071 (WCAG AA >= 4.5:1)
    - Single Chrome Accent: Exam Blue #0070D6 (hover #005BB5, WCAG AA >= 4.9:1)
    - Semantic Signature: CAT Amber/Yellow reserved ONLY for Exam Timer & Ragu-ragu
    - Weights: 400 / 500 / 600 (hierarchy by size & color, never 800-900 shouting)
@@ -18,10 +18,10 @@
   --bg-subtle: #f1f5f9;
   --bg-inset: #e2e8f0;
 
-  /* 3 Text Roles */
+  /* 3 Text Roles (WCAG AA verified >= 4.5:1 on both #FFFFFF and #F8FAFC) */
   --ink-primary: #0f172a;
   --ink-secondary: #475569;
-  --ink-muted: #64748b;
+  --ink-muted: #526071;
 
   /* Single Primary Accent */
   --brand-blue: #0070d6;
@@ -469,14 +469,16 @@ p {
   justify-content: center;
   gap: 8px;
   min-height: 40px;
-  padding: 0 16px;
+  padding: 8px 16px;
   border-radius: var(--radius-control);
   border: 1px solid transparent;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.3;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
     color 140ms var(--ease-out), transform 120ms var(--ease-out);
 }
@@ -496,7 +498,7 @@ p {
 
 .btn-sm {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 6px 12px;
   font-size: 13px;
 }
 
@@ -554,7 +556,8 @@ p {
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .tag-pass {
@@ -1835,14 +1838,128 @@ p {
   border-radius: var(--radius-pill);
 }
 
+.materials-summary-bar {
+  margin-bottom: 16px;
+}
+
+.materials-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.materials-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  margin-bottom: 8px;
+}
+
+.materials-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.materials-blueprint-drawer {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
 .material-blueprint-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
-.material-blueprint-card {
-  padding: 16px;
+.material-blueprint-item {
+  padding: 14px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.material-blueprint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.material-blueprint-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 4px;
+}
+
+.material-blueprint-pg {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-blue-ink);
+}
+
+.material-blueprint-note {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.materials-filter-bar {
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.materials-group-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  align-self: flex-start;
+}
+
+.materials-filter-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.materials-filter-controls > * {
+  min-width: 0;
+}
+
+.materials-toolbar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.materials-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .materials-grid,
@@ -1862,6 +1979,8 @@ p {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .material-card-mastered {
@@ -1873,8 +1992,61 @@ p {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.material-card-badges {
+  display: flex;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+.material-share-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.material-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.material-submeta {
+  font-size: 12px;
+  color: var(--ink-muted);
+  overflow-wrap: break-word;
+}
+
+.material-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.material-formula-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.material-note-text {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .material-title,
@@ -2246,6 +2418,16 @@ p {
   font-size: 14px;
 }
 
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23526071' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+}
+
 .textarea {
   min-height: 112px;
   resize: vertical;
@@ -2583,6 +2765,10 @@ p {
   .material-blueprint-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .materials-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Mobile Header & Exam Sheet Switch (<= 820px) */
@@ -2813,9 +2999,42 @@ p {
 
   .section-header > div:last-child {
     width: 100%;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px !important;
+  }
+
+  .materials-summary-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .materials-summary-actions .btn,
+  .material-card-footer .btn {
+    width: 100%;
+  }
+
+  .materials-group-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .materials-group-row .session-selector-btn {
+    padding: 6px 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .materials-filter-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .material-card-footer {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

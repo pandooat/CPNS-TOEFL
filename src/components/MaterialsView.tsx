@@ -59,18 +59,28 @@ export function MaterialsView({
   questions,
   onStartExam,
 }: MaterialsViewProps) {
+  const focusedTrack: 'CPNS' | 'TOEFL' = activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS';
+
   const [groupFilter, setGroupFilter] = useState<'ALL' | 'SKD' | 'SKB' | 'TOEFL'>(initialGroup);
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ExamCategory>('ALL');
   const [freqFilter, setFreqFilter] = useState<'ALL' | FrequencyTier>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'UNMASTERED' | 'MASTERED'>('ALL');
   const [search, setSearch] = useState('');
+  const [showBlueprint, setShowBlueprint] = useState(false);
+  const [expandedIds, setExpandedIds] = useState<string[]>(() => [
+    CPNS_HIGH_FREQ_MATERIALS[0]?.id ?? '',
+    TOEFL_HIGH_FREQ_MATERIALS[0]?.id ?? '',
+  ]);
   const [masteredIds, setMasteredIds] = useState<string[]>(() => loadMasteredIds());
 
-  // Sync sub-filters cleanly whenever global CPNS/TOEFL track or dropdown preset changes
   useEffect(() => {
-    setGroupFilter(initialGroup);
+    if (focusedTrack === 'TOEFL') {
+      setGroupFilter('TOEFL');
+    } else {
+      setGroupFilter(initialGroup === 'SKD' || initialGroup === 'SKB' ? initialGroup : 'ALL');
+    }
     setCategoryFilter('ALL');
-  }, [activeTrack, initialGroup]);
+  }, [focusedTrack, initialGroup]);
 
   const applyGroupFilter = (next: 'ALL' | 'SKD' | 'SKB' | 'TOEFL') => {
     setGroupFilter(next);
@@ -87,6 +97,7 @@ export function MaterialsView({
   }, [masteredIds]);
 
   const masteredSet = useMemo(() => new Set(masteredIds), [masteredIds]);
+  const expandedSet = useMemo(() => new Set(expandedIds), [expandedIds]);
 
   const toggleMastered = (id: string) => {
     setMasteredIds((prev) =>
@@ -94,10 +105,16 @@ export function MaterialsView({
     );
   };
 
-  const trackScopedMaterials = useMemo(() => {
-    if (activeTrack === 'ALL') return ALL_MATERIALS;
-    return ALL_MATERIALS.filter((m) => (m.track ?? 'CPNS') === activeTrack);
-  }, [activeTrack]);
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const trackScopedMaterials = useMemo(
+    () => ALL_MATERIALS.filter((m) => (m.track ?? 'CPNS') === focusedTrack),
+    [focusedTrack]
+  );
 
   const materialMatches = useMemo(() => {
     const map = new Map<string, UniversalQuestion[]>();
@@ -110,7 +127,9 @@ export function MaterialsView({
   const visibleMaterials = useMemo(() => {
     const q = search.trim().toLowerCase();
     return trackScopedMaterials.filter((mat) => {
-      if (groupFilter !== 'ALL' && mat.group !== groupFilter) return false;
+      if (focusedTrack === 'CPNS' && groupFilter !== 'ALL' && mat.group !== groupFilter) {
+        return false;
+      }
       if (categoryFilter !== 'ALL' && mat.category !== categoryFilter) return false;
       if (freqFilter !== 'ALL' && mat.frequency !== freqFilter) return false;
       const isMastered = masteredSet.has(mat.id);
@@ -127,7 +146,16 @@ export function MaterialsView({
         (mat.formulasOrRules ?? []).some((f) => f.toLowerCase().includes(q))
       );
     });
-  }, [trackScopedMaterials, groupFilter, categoryFilter, freqFilter, statusFilter, search, masteredSet]);
+  }, [
+    trackScopedMaterials,
+    focusedTrack,
+    groupFilter,
+    categoryFilter,
+    freqFilter,
+    statusFilter,
+    search,
+    masteredSet,
+  ]);
 
   const totalMastered = trackScopedMaterials.filter((m) => masteredSet.has(m.id)).length;
   const masteryPct =
@@ -152,325 +180,292 @@ export function MaterialsView({
 
   const visibleCategories = ALL_MATERIAL_CATEGORIES.filter((cat) => {
     const track = CATEGORY_META[cat].track;
-    if (activeTrack !== 'ALL' && track !== activeTrack) return false;
+    if (track !== focusedTrack) return false;
     if (groupFilter === 'SKD') return ['TWK', 'TIU', 'TKP'].includes(cat);
     if (groupFilter === 'SKB') return ['SKB_BPKP', 'SKB_KEMENKEU', 'CAATS'].includes(cat);
-    if (groupFilter === 'TOEFL') return track === 'TOEFL';
     return true;
   });
 
-  const showCpnsBlueprint = activeTrack === 'ALL' || activeTrack === 'CPNS';
-  const showToeflBlueprint = activeTrack === 'ALL' || activeTrack === 'TOEFL';
+  const allVisibleExpanded =
+    visibleMaterials.length > 0 && visibleMaterials.every((m) => expandedSet.has(m.id));
+
+  const toggleExpandAllVisible = () => {
+    if (allVisibleExpanded) {
+      setExpandedIds([]);
+    } else {
+      setExpandedIds(visibleMaterials.map((m) => m.id));
+    }
+  };
+
+  const resetAllFilters = () => {
+    setCategoryFilter('ALL');
+    setFreqFilter('ALL');
+    setStatusFilter('ALL');
+    setSearch('');
+    if (focusedTrack === 'CPNS') applyGroupFilter('ALL');
+  };
+
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    categoryFilter !== 'ALL' ||
+    freqFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    (focusedTrack === 'CPNS' && groupFilter !== 'ALL');
+
+  const blueprintItems =
+    focusedTrack === 'CPNS' ? OFFICIAL_BLUEPRINT_SUMMARY : TOEFL_BLUEPRINT_SUMMARY;
 
   return (
     <div>
-      <div className="section-header">
+      {/* 1. Clean Workspace Header (Matches DashboardView, zero colliding buttons) */}
+      <div className="workspace-header">
         <div>
-          <div className="section-kicker">
-            Kisi-Kisi Resmi KepmenPANRB/BKN & Standar ETS TOEFL ITP / Update iBT 2026
-          </div>
-          <h1 className="page-title">
-            {activeTrack === 'CPNS'
-              ? 'Materi Sering Keluar Tes CPNS (SKD & SKB)'
-              : activeTrack === 'TOEFL'
-                ? 'Materi Sering Keluar Tes TOEFL ITP & Strategi 2026'
-                : 'Materi Sering Keluar: Tes CPNS & Tes TOEFL'}
-          </h1>
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span className="tag tag-pass mono">
-            {totalMastered}/{trackScopedMaterials.length} Materi Dikuasai ({masteryPct}%)
-          </span>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={unmasteredDrillIds.length === 0}
-            onClick={() =>
-              onStartExam({
-                title: `Drill Materi Belum Dikuasai (${unmasteredDrillIds.length} Soal)`,
-                mode: 'active',
-                shuffleOptions: true,
-                durationMin: Math.max(15, unmasteredDrillIds.length),
-                questionIds: unmasteredDrillIds,
-              })
-            }
-          >
-            Latih Materi Belum Dikuasai ({unmasteredDrillIds.length} Soal)
-          </button>
-        </div>
-      </div>
-
-      {/* Track Switcher + Mastery Progress */}
-      <div className="ledger-panel" style={{ marginBottom: '1.15rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '0.75rem',
-            flexWrap: 'wrap',
-            marginBottom: '0.65rem',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }} role="group" aria-label="Pilih kategori utama ujian">
-            <button
-              type="button"
-              className={`btn btn-sm ${activeTrack === 'ALL' ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => onSelectTrack('ALL')}
-            >
-              Semua Jalur ({ALL_MATERIALS.length})
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${activeTrack === 'CPNS' ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => onSelectTrack('CPNS')}
-            >
-              Tes CPNS · SKD & SKB ({CPNS_HIGH_FREQ_MATERIALS.length})
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${activeTrack === 'TOEFL' ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => onSelectTrack('TOEFL')}
-            >
-              Tes TOEFL · ITP & Strategi 2026 ({TOEFL_HIGH_FREQ_MATERIALS.length})
-            </button>
-          </div>
-          <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-            Progres: {totalMastered}/{trackScopedMaterials.length} ({masteryPct}%)
-          </span>
-        </div>
-        <div className="mastery-track" role="progressbar" aria-valuenow={masteryPct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="mastery-fill" style={{ width: `${masteryPct}%` }} />
-        </div>
-      </div>
-
-      {/* Official CPNS Blueprint Strip */}
-      {showCpnsBlueprint && (
-        <div style={{ marginBottom: '1.1rem' }}>
-          <div className="section-kicker" style={{ marginBottom: '0.45rem' }}>
-            Blueprint Resmi Tes CPNS (SKD 110 Soal / 100m · SKB CAT 100 Soal / 90m)
-          </div>
-          <div className="material-blueprint-grid">
-            {OFFICIAL_BLUEPRINT_SUMMARY.map((item) => (
-              <div key={item.code} className="ledger-panel material-blueprint-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                  <span className="tag tag-err">{item.code}</span>
-                  <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                    {item.questionCount}
-                  </span>
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '0.94rem', marginBottom: '0.2rem' }}>
-                  {item.title}
-                </div>
-                <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--accent-seal)', fontWeight: 600 }}>
-                  {item.passingGrade}
-                </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)', marginTop: '0.25rem' }}>
-                  {item.scoringRule} · {item.timeNote}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Official TOEFL ITP Blueprint Strip */}
-      {showToeflBlueprint && (
-        <div style={{ marginBottom: '1.25rem' }}>
-          <div className="section-kicker" style={{ marginBottom: '0.45rem' }}>
-            Blueprint Resmi Tes TOEFL ITP Level 1 ETS (140 Soal · 115 Menit · Skala 310–677)
-          </div>
-          <div className="material-blueprint-grid">
-            {TOEFL_BLUEPRINT_SUMMARY.map((item) => (
-              <div key={item.code} className="ledger-panel material-blueprint-card material-blueprint-toefl">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                  <span className="tag tag-toefl">{item.code}</span>
-                  <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                    {item.questionCount}
-                  </span>
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '0.94rem', marginBottom: '0.2rem' }}>
-                  {item.title}
-                </div>
-                <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--status-pass)', fontWeight: 600 }}>
-                  {item.passingGrade}
-                </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)', marginTop: '0.25rem' }}>
-                  {item.scoringRule} · {item.timeNote}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Filter Panel */}
-      <div className="ledger-panel" style={{ marginBottom: '1.35rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '0.75rem',
-            flexWrap: 'wrap',
-            marginBottom: '0.8rem',
-            paddingBottom: '0.75rem',
-            borderBottom: '1px solid var(--border-hairline)',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }} role="group" aria-label="Filter kelompok materi">
-            <button
-              type="button"
-              className={`btn btn-sm ${groupFilter === 'ALL' ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => applyGroupFilter('ALL')}
-            >
-              Semua Kelompok ({trackScopedMaterials.length})
-            </button>
-            {showCpnsBlueprint && (
-              <>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${groupFilter === 'SKD' ? 'btn-primary' : 'btn-ghost'}`}
-                  onClick={() => applyGroupFilter('SKD')}
-                >
-                  CPNS · SKD (18)
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${groupFilter === 'SKB' ? 'btn-primary' : 'btn-ghost'}`}
-                  onClick={() => applyGroupFilter('SKB')}
-                >
-                  CPNS · SKB (6)
-                </button>
-              </>
-            )}
-            {showToeflBlueprint && (
-              <button
-                type="button"
-                className={`btn btn-sm ${groupFilter === 'TOEFL' ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() => applyGroupFilter('TOEFL')}
-              >
-                TOEFL ITP (12)
-              </button>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }} role="group" aria-label="Filter frekuensi">
-            <button
-              type="button"
-              className={`btn btn-sm ${freqFilter === 'ALL' ? 'btn-ink' : 'btn-ghost'}`}
-              onClick={() => setFreqFilter('ALL')}
-            >
-              Semua Prioritas
-            </button>
-            {(['WAJIB_KUASAI', 'SERING_KELUAR', 'LUMBUNG_POIN'] as FrequencyTier[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`btn btn-sm ${freqFilter === f ? 'btn-ink' : 'btn-ghost'}`}
-                onClick={() => setFreqFilter(f)}
-              >
-                {f === 'WAJIB_KUASAI'
-                  ? 'Wajib Kuasai'
-                  : f === 'SERING_KELUAR'
-                    ? 'Sering Keluar'
-                    : 'Lumbung Poin'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            gap: '1rem',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }} role="group" aria-label="Filter subtes">
-            <button
-              type="button"
-              className={`btn btn-sm ${categoryFilter === 'ALL' ? 'btn-ink' : 'btn-ghost'}`}
-              onClick={() => setCategoryFilter('ALL')}
-            >
-              Semua Subtes
-            </button>
-            {visibleCategories.map((cat) => {
-              const count = trackScopedMaterials.filter((m) => m.category === cat).length;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`btn btn-sm ${categoryFilter === cat ? 'btn-ink' : 'btn-ghost'}`}
-                  onClick={() => setCategoryFilter(cat)}
-                >
-                  {CATEGORY_META[cat].short} ({count})
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              gap: '0.6rem',
-              flexWrap: 'wrap',
-              alignItems: 'flex-end',
-              flex: '1 1 320px',
-              justifyContent: 'flex-end',
-            }}
-          >
-            <div className="field-group" style={{ marginBottom: 0, minWidth: '150px' }}>
-              <label htmlFor="material-status-filter" className="field-label">
-                Status Belajar
-              </label>
-              <select
-                id="material-status-filter"
-                className="input"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'UNMASTERED' | 'MASTERED')}
-              >
-                <option value="ALL">Semua Status</option>
-                <option value="UNMASTERED">Belum Dikuasai</option>
-                <option value="MASTERED">Sudah Dikuasai</option>
-              </select>
-            </div>
-
-            <div className="field-group" style={{ marginBottom: 0, minWidth: '220px', flex: '0 1 280px' }}>
-              <label htmlFor="material-search" className="field-label">
-                Cari materi
-              </label>
-              <input
-                id="material-search"
-                type="search"
-                className="input"
-                placeholder="Cari topik, pasal, atau rumus"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Materials Grid */}
-      {visibleMaterials.length === 0 ? (
-        <div className="state-box">
-          <p style={{ fontWeight: 600, marginBottom: '0.3rem' }}>Tidak ada materi yang cocok dengan filter</p>
-          <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-            Ubah kata kunci pencarian atau reset filter untuk melihat seluruh daftar materi CPNS & TOEFL.
+          <h1 className="page-title">Materi Sering Keluar</h1>
+          <p className="workspace-subtitle">
+            Ringkasan topik inti {focusedTrack === 'CPNS' ? 'CPNS (SKD dan SKB)' : 'TOEFL ITP'},
+            lengkap dengan jebakan soal dan latihan langsung.
           </p>
         </div>
+
+        <div className="workspace-controls">
+          <div className="track-tabs" role="tablist" aria-label="Pilih jalur materi">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={focusedTrack === 'CPNS'}
+              className={`track-tab-btn ${focusedTrack === 'CPNS' ? 'active' : ''}`}
+              onClick={() => onSelectTrack('CPNS')}
+            >
+              CPNS ({CPNS_HIGH_FREQ_MATERIALS.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={focusedTrack === 'TOEFL'}
+              className={`track-tab-btn ${focusedTrack === 'TOEFL' ? 'active' : ''}`}
+              onClick={() => onSelectTrack('TOEFL')}
+            >
+              TOEFL ({TOEFL_HIGH_FREQ_MATERIALS.length})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Compact Progress Bar + Primary Drill Action + Collapsible Blueprint */}
+      <section className="ledger-panel materials-summary-bar" aria-label="Progres belajar materi">
+        <div className="materials-summary-top">
+          <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+            <div className="materials-progress-label">
+              <span>Progres materi {focusedTrack}</span>
+              <span className="mono">
+                {totalMastered}/{trackScopedMaterials.length} dikuasai ({masteryPct}%)
+              </span>
+            </div>
+            <div
+              className="mastery-track"
+              role="progressbar"
+              aria-label="Persentase materi dikuasai"
+              aria-valuenow={masteryPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className="mastery-fill" style={{ width: `${masteryPct}%` }} />
+            </div>
+          </div>
+
+          <div className="materials-summary-actions">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              aria-expanded={showBlueprint}
+              onClick={() => setShowBlueprint((v) => !v)}
+            >
+              {showBlueprint ? 'Tutup Kisi-Kisi' : 'Lihat Kisi-Kisi Resmi'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={unmasteredDrillIds.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Latihan Materi Belum Dikuasai (${unmasteredDrillIds.length} Soal)`,
+                  mode: 'active',
+                  shuffleOptions: focusedTrack === 'CPNS',
+                  durationMin: Math.max(15, unmasteredDrillIds.length),
+                  questionIds: unmasteredDrillIds,
+                })
+              }
+            >
+              Latih Belum Dikuasai ({unmasteredDrillIds.length} soal)
+            </button>
+          </div>
+        </div>
+
+        {showBlueprint && (
+          <div className="materials-blueprint-drawer">
+            <div className="section-kicker" style={{ marginBottom: '10px' }}>
+              {focusedTrack === 'CPNS'
+                ? 'Kisi-kisi resmi CPNS: SKD 110 soal (100 menit) dan SKB CAT 100 soal (90 menit)'
+                : 'Kisi-kisi resmi TOEFL ITP Level 1 ETS: 140 soal (115 menit), skala 310-677'}
+            </div>
+            <div className="material-blueprint-grid">
+              {blueprintItems.map((item) => (
+                <div key={item.code} className="material-blueprint-item">
+                  <div className="material-blueprint-head">
+                    <span className="tag tag-blue">{item.code}</span>
+                    <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                      {item.questionCount}
+                    </span>
+                  </div>
+                  <div className="material-blueprint-title">{item.title}</div>
+                  <div className="mono material-blueprint-pg">{item.passingGrade}</div>
+                  <p className="material-blueprint-note">
+                    {item.scoringRule} · {item.timeNote}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 3. Clean Single-Row Filter Toolbar (Replaces 20+ cluttered filter buttons) */}
+      <section className="ledger-panel materials-filter-bar" aria-label="Filter dan pencarian materi">
+        {focusedTrack === 'CPNS' && (
+          <div className="materials-group-row" role="group" aria-label="Pilih kelompok CPNS">
+            <button
+              type="button"
+              className={`session-selector-btn ${groupFilter === 'ALL' ? 'active' : ''}`}
+              aria-pressed={groupFilter === 'ALL'}
+              onClick={() => applyGroupFilter('ALL')}
+            >
+              Semua (24)
+            </button>
+            <button
+              type="button"
+              className={`session-selector-btn ${groupFilter === 'SKD' ? 'active' : ''}`}
+              aria-pressed={groupFilter === 'SKD'}
+              onClick={() => applyGroupFilter('SKD')}
+            >
+              SKD (18)
+            </button>
+            <button
+              type="button"
+              className={`session-selector-btn ${groupFilter === 'SKB' ? 'active' : ''}`}
+              aria-pressed={groupFilter === 'SKB'}
+              onClick={() => applyGroupFilter('SKB')}
+            >
+              SKB (6)
+            </button>
+          </div>
+        )}
+
+        <div className="materials-filter-controls">
+          <div className="field-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="material-search" className="field-label">
+              Cari topik atau rumus
+            </label>
+            <input
+              id="material-search"
+              type="search"
+              className="input"
+              placeholder="Contoh: Pancasila, silogisme, atau inversion"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <div className="field-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="material-subtest-filter" className="field-label">
+              Subtes
+            </label>
+            <select
+              id="material-subtest-filter"
+              className="select"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | ExamCategory)}
+            >
+              <option value="ALL">Semua subtes</option>
+              {visibleCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {CATEGORY_META[cat].short} ({trackScopedMaterials.filter((m) => m.category === cat).length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="material-freq-filter" className="field-label">
+              Prioritas
+            </label>
+            <select
+              id="material-freq-filter"
+              className="select"
+              value={freqFilter}
+              onChange={(e) => setFreqFilter(e.target.value as 'ALL' | FrequencyTier)}
+            >
+              <option value="ALL">Semua prioritas</option>
+              <option value="WAJIB_KUASAI">Wajib kuasai</option>
+              <option value="SERING_KELUAR">Sering keluar</option>
+              <option value="LUMBUNG_POIN">Lumbung poin</option>
+            </select>
+          </div>
+
+          <div className="field-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="material-status-filter" className="field-label">
+              Status belajar
+            </label>
+            <select
+              id="material-status-filter"
+              className="select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'UNMASTERED' | 'MASTERED')}
+            >
+              <option value="ALL">Semua status</option>
+              <option value="UNMASTERED">Belum dikuasai</option>
+              <option value="MASTERED">Sudah dikuasai</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="materials-toolbar-foot">
+          <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+            Menampilkan {visibleMaterials.length} dari {trackScopedMaterials.length} topik
+          </span>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {hasActiveFilters && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={resetAllFilters}>
+                Reset filter
+              </button>
+            )}
+            {visibleMaterials.length > 0 && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={toggleExpandAllVisible}>
+                {allVisibleExpanded ? 'Ringkas semua' : 'Buka semua rincian'}
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Clean Expandable Study Cards (Readable, zero overflow, zero wall-of-text fatigue) */}
+      {visibleMaterials.length === 0 ? (
+        <div className="state-box">
+          <p style={{ fontWeight: 600, marginBottom: '4px' }}>Tidak ada materi yang cocok</p>
+          <p style={{ fontSize: '13px', color: 'var(--ink-secondary)', marginBottom: '12px' }}>
+            Ubah kata kunci pencarian atau reset filter untuk melihat daftar lengkap materi{' '}
+            {focusedTrack}.
+          </p>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={resetAllFilters}>
+            Reset filter
+          </button>
+        </div>
       ) : (
-        <div className="materials-grid">
+        <div className="materials-list">
           {visibleMaterials.map((mat) => {
             const freq = FREQUENCY_META[mat.frequency];
             const isMastered = masteredSet.has(mat.id);
+            const isExpanded = expandedSet.has(mat.id);
             const matchedQuestions = materialMatches.get(mat.id) ?? [];
-            const isToefl = (mat.track ?? 'CPNS') === 'TOEFL';
 
             return (
               <article
@@ -478,10 +473,8 @@ export function MaterialsView({
                 className={`material-card ${isMastered ? 'material-card-mastered' : ''}`}
               >
                 <div className="material-card-top">
-                  <div className="preset-meta-line" style={{ marginBottom: 0 }}>
-                    <span>{isToefl ? 'TOEFL' : 'CPNS'} · {CATEGORY_META[mat.category].short}</span>
-                    <span>·</span>
-                    <span>{mat.estimatedShare}</span>
+                  <div className="material-card-badges">
+                    <span className="tag tag-blue">{CATEGORY_META[mat.category].short}</span>
                     <span className={`tag ${freq.badgeClass}`}>
                       {mat.frequency === 'WAJIB_KUASAI'
                         ? 'Wajib kuasai'
@@ -489,6 +482,7 @@ export function MaterialsView({
                           ? 'Sering keluar'
                           : 'Lumbung poin'}
                     </span>
+                    <span className="material-share-meta mono">{mat.estimatedShare}</span>
                   </div>
 
                   <button
@@ -497,66 +491,78 @@ export function MaterialsView({
                     onClick={() => toggleMastered(mat.id)}
                     aria-pressed={isMastered}
                   >
-                    {isMastered ? 'Dikuasai' : 'Tandai dikuasai'}
+                    {isMastered ? '✓ Sudah dikuasai' : 'Tandai dikuasai'}
                   </button>
                 </div>
 
-                <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                  {mat.subtopicTag} · {mat.frCoverage}
-                </div>
-                <h2 className="material-title">{mat.title}</h2>
-                <p className="material-summary">{mat.summary}</p>
-
-                <div className="material-section">
-                  <div className="material-section-label">Inti materi</div>
-                  <ul className="material-points">
-                    {mat.keyPoints.map((pt, idx) => (
-                      <li key={idx}>{pt}</li>
-                    ))}
-                  </ul>
+                <div className="material-card-head">
+                  <h2 className="material-title">{mat.title}</h2>
+                  <div className="material-submeta">
+                    {mat.subtopicTag} · {mat.frCoverage}
+                  </div>
+                  <p className="material-summary">{mat.summary}</p>
                 </div>
 
-                {mat.formulasOrRules && mat.formulasOrRules.length > 0 && (
-                  <div className="material-formula-box">
-                    <div className="material-section-label" style={{ marginBottom: '4px' }}>
-                      Rumus dan aturan cepat
+                {isExpanded && (
+                  <div className="material-details-body">
+                    <div className="material-section">
+                      <div className="material-section-label">Inti materi</div>
+                      <ul className="material-points">
+                        {mat.keyPoints.map((pt, idx) => (
+                          <li key={idx}>{pt}</li>
+                        ))}
+                      </ul>
                     </div>
-                    {mat.formulasOrRules.map((rule, idx) => (
-                      <div key={idx} className="mono" style={{ fontSize: '12px', lineHeight: 1.5 }}>
-                        {rule}
+
+                    {mat.formulasOrRules && mat.formulasOrRules.length > 0 && (
+                      <div className="material-formula-box">
+                        <div className="material-section-label">Rumus dan aturan cepat</div>
+                        <ul className="material-formula-list">
+                          {mat.formulasOrRules.map((rule, idx) => (
+                            <li key={idx} className="mono">
+                              {rule}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                    ))}
+                    )}
+
+                    <div className="material-trap-grid">
+                      <div className="material-trap-box">
+                        <div className="material-mini-label" style={{ color: 'var(--status-err)' }}>
+                          Perhatian: Jebakan soal
+                        </div>
+                        <p className="material-note-text">{mat.hotsTrap}</p>
+                      </div>
+                      <div className="material-strategy-box">
+                        <div className="material-mini-label" style={{ color: 'var(--status-pass)' }}>
+                          Strategi: Trik cepat
+                        </div>
+                        <p className="material-note-text">{mat.fastStrategy}</p>
+                      </div>
+                    </div>
                   </div>
                 )}
 
-                <div className="material-trap-grid">
-                  <div className="material-trap-box">
-                    <div className="material-mini-label" style={{ color: 'var(--status-err)' }}>
-                      Jebakan soal
-                    </div>
-                    <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>{mat.hotsTrap}</p>
-                  </div>
-                  <div className="material-strategy-box">
-                    <div className="material-mini-label" style={{ color: 'var(--status-pass)' }}>
-                      Trik cepat
-                    </div>
-                    <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>{mat.fastStrategy}</p>
-                  </div>
-                </div>
-
                 <div className="material-card-footer">
-                  <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                    {matchedQuestions.length} soal terkait di bank
-                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleExpanded(mat.id)}
+                  >
+                    {isExpanded ? 'Ringkas materi ▴' : 'Baca rincian & rumus ▾'}
+                  </button>
+
                   <button
                     type="button"
                     className="btn btn-ink btn-sm"
                     disabled={matchedQuestions.length === 0}
                     onClick={() =>
                       onStartExam({
-                        title: `Drill Materi: ${mat.subtopicTag} (${matchedQuestions.length} Soal)`,
+                        title: `Latihan Materi: ${mat.subtopicTag} (${matchedQuestions.length} Soal)`,
                         mode: 'active',
-                        shuffleOptions: true,
+                        shuffleOptions: focusedTrack === 'CPNS',
                         durationMin: Math.max(10, matchedQuestions.length),
                         questionIds: matchedQuestions.map((q) => q.id),
                       })
