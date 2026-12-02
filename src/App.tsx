@@ -401,6 +401,11 @@ export function App() {
               if (!activeDraft) setActiveExam(null);
               setActiveView('dashboard');
             }}
+            onGoMaterials={() => {
+              if (!activeDraft) setActiveExam(null);
+              setMaterialGroup(activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL');
+              setActiveView('materials');
+            }}
             onRunningChange={setIsExamRunning}
             onDraftChange={setActiveDraft}
           />
@@ -437,15 +442,6 @@ export function App() {
         localSessionsCount={sessions.length}
         onClose={() => setAuthModalOpen(false)}
       />
-
-      <footer className="footer-bar">
-        <div className="footer-inner">
-          <span>LokaUji 2026 · CPNS (KepmenPANRB 2026) &amp; TOEFL ITP (Skala ETS 310-677)</span>
-          <span className="mono">
-            {user ? `Cloud aktif: ${user.email}` : 'Mode tamu · Tersimpan lokal di browser'}
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

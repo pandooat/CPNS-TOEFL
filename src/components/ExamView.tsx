@@ -36,6 +36,7 @@ interface ExamViewProps {
   onStartExam: (config: ExamLaunchConfig) => void;
   onCompleteSession: (result: ExamSessionResult) => void;
   onExitToDashboard: () => void;
+  onGoMaterials?: () => void;
   onRunningChange?: (running: boolean) => void;
   onDraftChange?: (draft: ActiveExamDraft | null) => void;
 }
@@ -56,6 +57,7 @@ export function ExamView({
   onStartExam,
   onCompleteSession,
   onExitToDashboard,
+  onGoMaterials,
   onRunningChange,
   onDraftChange,
 }: ExamViewProps) {
@@ -671,6 +673,9 @@ export function ExamView({
 
   // Post-Exam Grading & Detailed Review Sheet
   if (completedResult) {
+    const wrongQuestions = questions.filter((q) => !scoreSingleQuestion(q, answers[q.id]).isCorrect);
+    const flaggedTotalCount = questions.filter((q) => Boolean(answers[q.id]?.flagged)).length;
+
     const filteredReview = questions.filter((q) => {
       if (reviewCategory !== 'ALL' && q.category !== reviewCategory) return false;
       if (reviewLevel !== 'ALL' && getEffectiveLevel(q).difficultyLevel !== reviewLevel) return false;
@@ -705,6 +710,8 @@ export function ExamView({
       completedResult.maxScore > 0
         ? Math.round((completedResult.totalScore / completedResult.maxScore) * 100)
         : 0;
+    const totalAnswered = completedResult.breakdown.reduce((a, b) => a + b.answered, 0);
+    const avgSecPerQuestion = Math.round(completedResult.durationSec / Math.max(1, questions.length));
 
     const isOfficialSkd = completedResult.officialType === 'skd_real';
     const allSkdPassed =
@@ -714,26 +721,65 @@ export function ExamView({
         return Boolean(b?.passed);
       });
 
+    const handleRetryWrong = () => {
+      if (wrongQuestions.length === 0) return;
+      onStartExam({
+        title: `Perbaikan Soal Salah (${wrongQuestions.length} Soal)`,
+        mode: 'active',
+        shuffleOptions: activeConfig.shuffleOptions,
+        durationMin: Math.max(8, Math.ceil(wrongQuestions.length * 1.2)),
+        questionIds: wrongQuestions.map((q) => q.id),
+      });
+    };
+
+    const handleRetryFull = () => {
+      onStartExam({ ...activeConfig, sessionId: undefined });
+    };
+
     return (
-      <div>
-        <div className="section-header">
-          <div>
-            <div className="section-kicker">Lembar Hasil & Evaluasi Pasca-Ujian</div>
-            <h1 className="page-title">{completedResult.title}</h1>
+      <div className="result-shell">
+        <header className="result-header">
+          <div className="result-header-copy">
+            <div className="section-kicker">Hasil Evaluasi Latihan</div>
+            <h1 className="page-title result-title">{completedResult.title}</h1>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onStartExam({ ...activeConfig, sessionId: undefined })}
-            >
-              Ulangi Sesi Ini
+          <div className="result-header-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleRetryFull}>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Ulangi Sesi</span>
             </button>
-            <button type="button" className="btn btn-ghost" onClick={onExitToDashboard}>
-              Ke Beranda Analitik
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onExitToDashboard}>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 10.5L12 3l9 7.5" />
+                <path d="M5 9.5V20h14V9.5" />
+              </svg>
+              <span>Beranda</span>
             </button>
           </div>
-        </div>
+        </header>
 
         {/* Official SKD Verdict Banner */}
         {isOfficialSkd && (
@@ -746,7 +792,7 @@ export function ExamView({
                   : 'Belum memenuhi ambang batas SKD'}
               </div>
             </div>
-            <div className="mono" style={{ fontSize: '24px', fontWeight: 500 }}>
+            <div className="mono verdict-score">
               {completedResult.totalScore} / {completedResult.maxScore}
             </div>
           </div>
@@ -768,50 +814,60 @@ export function ExamView({
               <div className="verdict-kicker">
                 Skor skala ETS TOEFL ITP (310–677) · CEFR {completedResult.toeflScore.cefrLevel}
               </div>
-              <div className="verdict-title">
-                {completedResult.toeflScore.cpnsEligibility}
-              </div>
-              <div className="mono" style={{ fontSize: '12px', marginTop: '6px', opacity: 0.9 }}>
+              <div className="verdict-title">{completedResult.toeflScore.cpnsEligibility}</div>
+              <div className="mono verdict-sub-line">
                 Listening {completedResult.toeflScore.listeningScaled} ({completedResult.toeflScore.listeningRaw}/{completedResult.toeflScore.listeningTotal}) ·{' '}
                 Structure {completedResult.toeflScore.structureScaled} ({completedResult.toeflScore.structureRaw}/{completedResult.toeflScore.structureTotal}) ·{' '}
                 Reading {completedResult.toeflScore.readingScaled} ({completedResult.toeflScore.readingRaw}/{completedResult.toeflScore.readingTotal})
               </div>
             </div>
-            <div className="mono" style={{ fontSize: '28px', fontWeight: 500, whiteSpace: 'nowrap' }}>
+            <div className="mono verdict-score">
               {completedResult.toeflScore.totalScaled} / 677
             </div>
           </div>
         )}
 
-        <div className="ledger-panel" style={{ marginBottom: '1.5rem' }}>
-          <div className="telemetry-strip" style={{ marginTop: 0 }}>
-            <div className="telemetry-cell">
-              <div className="telemetry-label">Total Skor</div>
-              <div className="telemetry-value">
-                {completedResult.totalScore} / {completedResult.maxScore}
+        {/* Summary Metrics + Category Breakdown + Cognitive Levels */}
+        <section className="ledger-panel result-summary-panel" aria-label="Ringkasan hasil skor">
+          <div className="result-kpi-grid">
+            <div className="result-kpi-card result-kpi-hero">
+              <div className="result-kpi-top">
+                <span className="result-kpi-label">Total Skor</span>
+                <span className={`tag ${pct >= 70 ? 'tag-pass' : 'tag-err'}`}>{pct}%</span>
               </div>
-              <div className="telemetry-sub">Capaian {pct}%</div>
+              <div className="result-kpi-value mono">
+                {completedResult.totalScore}
+                <span className="result-kpi-denom"> / {completedResult.maxScore}</span>
+              </div>
+              <div className="meter-bar" aria-hidden="true">
+                <div
+                  className={`meter-fill ${pct >= 70 ? 'passed' : ''}`}
+                  style={{ width: `${Math.min(100, pct)}%` }}
+                />
+              </div>
             </div>
-            <div className="telemetry-cell">
-              <div className="telemetry-label">Waktu Pengerjaan</div>
-              <div className="telemetry-value">{formatDuration(completedResult.durationSec)}</div>
-              <div className="telemetry-sub">
-                Rata-rata {Math.round(completedResult.durationSec / Math.max(1, questions.length))} detik/soal
-              </div>
+
+            <div className="result-kpi-card">
+              <div className="result-kpi-label">Waktu</div>
+              <div className="result-kpi-value mono">{formatDuration(completedResult.durationSec)}</div>
+              <div className="result-kpi-sub">{avgSecPerQuestion} dtk/soal</div>
             </div>
-            <div className="telemetry-cell">
-              <div className="telemetry-label">Soal Terjawab</div>
-              <div className="telemetry-value">
-                {completedResult.breakdown.reduce((a, b) => a + b.answered, 0)} / {questions.length}
+
+            <div className="result-kpi-card">
+              <div className="result-kpi-label">Terjawab</div>
+              <div className="result-kpi-value mono">
+                {totalAnswered}
+                <span className="result-kpi-denom">/{questions.length}</span>
               </div>
-              <div className="telemetry-sub">
-                Mode {completedResult.mode === 'cat' ? 'CAT Ujian' : 'Belajar Aktif'}
+              <div className="result-kpi-sub">
+                {completedResult.mode === 'cat' ? 'Mode CAT' : 'Belajar Aktif'}
               </div>
             </div>
           </div>
 
-          <div className="table-wrap" style={{ marginTop: '1.25rem' }}>
-            <table className="ledger-table">
+          {/* Desktop Table Breakdown */}
+          <div className="result-breakdown-desktop">
+            <table className="ledger-table result-breakdown-table">
               <thead>
                 <tr>
                   <th>Kategori</th>
@@ -827,16 +883,16 @@ export function ExamView({
                     <td>
                       <strong>{CATEGORY_META[b.category].label}</strong>
                     </td>
-                    <td className="mono">
+                    <td className="mono nowrap-cell">
                       {b.score} / {b.maxScore}
                     </td>
-                    <td className="mono">
+                    <td className="mono nowrap-cell">
                       {b.correctCount} / {b.total}
                     </td>
-                    <td className="mono">{b.passingGrade ?? '70%'}</td>
-                    <td>
-                      <span className={`tag ${b.passed ? 'tag-pass' : 'tag-err'}`}>
-                        {b.passed ? 'MEMENUHI' : 'PERLU LATIHAN'}
+                    <td className="mono nowrap-cell">{b.passingGrade ?? '70%'}</td>
+                    <td className="nowrap-cell">
+                      <span className={`tag tag-nowrap ${b.passed ? 'tag-pass' : 'tag-err'}`}>
+                        {b.passed ? 'Memenuhi' : 'Perlu Latihan'}
                       </span>
                     </td>
                   </tr>
@@ -845,168 +901,227 @@ export function ExamView({
             </table>
           </div>
 
+          {/* Mobile Reflow Cards (Zero Horizontal Scroll, Zero Clipped Badges) */}
+          <div className="result-breakdown-mobile" aria-label="Rincian kategori">
+            {completedResult.breakdown.map((b) => {
+              const catPct = b.maxScore > 0 ? Math.round((b.score / b.maxScore) * 100) : 0;
+              return (
+                <div key={`m-${b.category}`} className="result-cat-card">
+                  <div className="result-cat-head">
+                    <strong className="result-cat-name">{CATEGORY_META[b.category].label}</strong>
+                    <span className={`tag tag-nowrap ${b.passed ? 'tag-pass' : 'tag-err'}`}>
+                      {b.passed ? 'Memenuhi' : 'Perlu Latihan'}
+                    </span>
+                  </div>
+                  <div className="meter-bar" aria-hidden="true">
+                    <div
+                      className={`meter-fill ${b.passed ? 'passed' : ''}`}
+                      style={{ width: `${Math.min(100, catPct)}%` }}
+                    />
+                  </div>
+                  <div className="result-cat-stats">
+                    <div className="result-cat-stat">
+                      <span>Skor</span>
+                      <strong className="mono">
+                        {b.score}/{b.maxScore}
+                      </strong>
+                    </div>
+                    <div className="result-cat-stat">
+                      <span>Benar</span>
+                      <strong className="mono">
+                        {b.correctCount}/{b.total}
+                      </strong>
+                    </div>
+                    <div className="result-cat-stat">
+                      <span>Ambang Batas</span>
+                      <strong className="mono">{b.passingGrade ?? '70%'}</strong>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
           {levelBreakdown.length > 0 && (
-            <div style={{ marginTop: '1.15rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-hairline)' }}>
-              <div className="section-kicker" style={{ marginBottom: '0.45rem' }}>
-                Capaian Berdasarkan Level Kognitif (LOTS · MOTS · HOTS · HOTS+)
-              </div>
-              <div className="level-strip" style={{ marginTop: 0 }}>
+            <div className="result-level-section">
+              <div className="result-subhead">Capaian Level Kognitif</div>
+              <div className="result-level-grid">
                 {levelBreakdown.map(({ level, meta, total, correct, pct: lvlPct }) => (
-                  <div key={level} className="level-tile" style={{ cursor: 'default' }}>
-                    <span className={`tag ${meta.badgeClass}`}>
-                      {meta.short} · {meta.bloomRange}
-                    </span>
-                    <span className="level-tile-count">{lvlPct}%</span>
-                    <span className="level-tile-meta">
-                      {correct}/{total} tepat
-                    </span>
+                  <div key={level} className="result-level-card">
+                    <div className="result-level-label">
+                      <span className={`result-level-dot dot-${level.toLowerCase()}`} aria-hidden="true" />
+                      <span>
+                        {meta.short} · {meta.bloomRange}
+                      </span>
+                    </div>
+                    <div className="result-level-row">
+                      <strong className="result-level-pct mono">{lvlPct}%</strong>
+                      <span className="result-level-count mono">
+                        {correct}/{total} tepat
+                      </span>
+                    </div>
+                    <div className="meter-bar" aria-hidden="true">
+                      <div
+                        className={`meter-fill ${lvlPct >= 70 ? 'passed' : ''}`}
+                        style={{ width: `${Math.min(100, lvlPct)}%` }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </section>
 
-        <section className="ledger-panel">
-          <div className="section-header">
+        {/* Question-by-Question Review */}
+        <section className="ledger-panel result-review-panel" aria-labelledby="review-heading">
+          <div className="result-review-head">
             <div>
-              <div className="section-kicker">Pembahasan, Mnemonik & Trik Cepat</div>
-              <h2 className="section-title">Tinjauan Per Soal ({filteredReview.length})</h2>
+              <div className="section-kicker">Pembahasan, Mnemonik &amp; Trik Cepat</div>
+              <h2 id="review-heading" className="section-title">
+                Tinjauan Per Soal ({filteredReview.length})
+              </h2>
             </div>
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              {completedResult.breakdown.length > 1 && (
+
+            <div className="result-review-controls">
+              <div
+                className={`result-review-selects ${
+                  completedResult.breakdown.length > 1 ? 'has-two' : ''
+                }`}
+              >
+                {completedResult.breakdown.length > 1 && (
+                  <select
+                    aria-label="Filter kategori tinjauan"
+                    className="select result-filter-select"
+                    value={reviewCategory}
+                    onChange={(e) => setReviewCategory(e.target.value as 'ALL' | ExamCategory)}
+                  >
+                    <option value="ALL">Semua Subtes</option>
+                    {completedResult.breakdown.map((b) => (
+                      <option key={b.category} value={b.category}>
+                        {CATEGORY_META[b.category].short} ({b.total})
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <select
-                  aria-label="Filter kategori tinjauan"
-                  className="select"
-                  style={{ width: 'auto', minHeight: '36px', padding: '0.2rem 0.6rem', fontSize: '0.82rem' }}
-                  value={reviewCategory}
-                  onChange={(e) => setReviewCategory(e.target.value as 'ALL' | ExamCategory)}
+                  aria-label="Filter level tinjauan"
+                  className="select result-filter-select"
+                  value={reviewLevel}
+                  onChange={(e) => setReviewLevel(e.target.value as 'ALL' | CognitiveLevel)}
                 >
-                  <option value="ALL">Semua Subtes</option>
-                  {completedResult.breakdown.map((b) => (
-                    <option key={b.category} value={b.category}>
-                      {CATEGORY_META[b.category].short} ({b.total})
+                  <option value="ALL">Semua Level</option>
+                  {ALL_COGNITIVE_LEVELS.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {LEVEL_META[lvl].short} ({LEVEL_META[lvl].bloomRange})
                     </option>
                   ))}
                 </select>
-              )}
-              <select
-                aria-label="Filter level tinjauan"
-                className="select"
-                style={{ width: 'auto', minHeight: '36px', padding: '0.2rem 0.6rem', fontSize: '0.82rem' }}
-                value={reviewLevel}
-                onChange={(e) => setReviewLevel(e.target.value as 'ALL' | CognitiveLevel)}
-              >
-                <option value="ALL">Semua Level</option>
-                {ALL_COGNITIVE_LEVELS.map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {LEVEL_META[lvl].short} ({LEVEL_META[lvl].bloomRange})
-                  </option>
+              </div>
+
+              <div className="segmented-group result-review-tabs" role="tablist" aria-label="Filter status jawaban">
+                {(
+                  [
+                    { id: 'all', label: `Semua (${questions.length})` },
+                    { id: 'wrong', label: `Salah (${wrongQuestions.length})` },
+                    { id: 'flagged', label: `Ragu (${flaggedTotalCount})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={reviewFilter === tab.id}
+                    className={`segmented-btn ${reviewFilter === tab.id ? 'active' : ''}`}
+                    onClick={() => setReviewFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
                 ))}
-              </select>
-              {(
-                [
-                  { id: 'all', label: 'Semua' },
-                  { id: 'wrong', label: 'Belum Maksimal' },
-                  { id: 'flagged', label: 'Ditandai Ragu' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={`btn btn-sm ${reviewFilter === tab.id ? 'btn-ink' : 'btn-ghost'}`}
-                  onClick={() => setReviewFilter(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              </div>
             </div>
           </div>
 
           {filteredReview.length === 0 ? (
             <div className="state-box">Tidak ada soal pada filter ini.</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+            <div className="result-q-list">
               {filteredReview.map((q) => {
                 const idx = questions.findIndex((item) => item.id === q.id);
                 const rec = answers[q.id];
                 const sc = scoreSingleQuestion(q, rec);
                 const qLvl = getEffectiveLevel(q);
                 const qLvlMeta = LEVEL_META[qLvl.difficultyLevel];
+                const userAnswerText =
+                  q.type === 'cloze'
+                    ? rec?.clozeInput || 'Kosong'
+                    : rec?.selectedLabel || 'Kosong';
+                const keyAnswerText =
+                  q.type === 'cloze'
+                    ? (q.clozeAnswers ?? []).join(' / ')
+                    : q.correctLabel || 'Belum ditentukan';
+
                 return (
-                  <article
-                    key={q.id}
-                    style={{
-                      padding: '1.1rem',
-                      border: '1px solid var(--border-hairline)',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-paper)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        flexWrap: 'wrap',
-                        marginBottom: '0.6rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <strong className="mono">#{idx + 1}</strong>
-                        <span className="tag">{CATEGORY_META[q.category].short}</span>
-                        <span className={`tag ${qLvlMeta.badgeClass}`} title={qLvlMeta.description}>
+                  <article key={q.id} className="result-q-card">
+                    <div className="result-q-head">
+                      <div className="result-q-ident">
+                        <strong className="mono result-q-num">#{idx + 1}</strong>
+                        <span className="result-q-cat">{CATEGORY_META[q.category].short}</span>
+                        <span
+                          className={`tag tag-nowrap ${qLvlMeta.badgeClass}`}
+                          title={qLvlMeta.description}
+                        >
                           {qLvlMeta.short} · {qLvl.bloomCode}
                         </span>
-                        <span className="tag">{q.patternName ?? q.subtopic}</span>
-                        {q.frYear && <span className="tag tag-flag">{q.frYear}</span>}
-                        {rec?.flagged && <span className="tag tag-flag">Ragu-Ragu</span>}
+                        {rec?.flagged && <span className="tag tag-nowrap tag-flag">Ragu</span>}
                       </div>
-                      <span className={`tag ${sc.isCorrect ? 'tag-pass' : 'tag-err'}`}>
-                        Skor +{sc.score} / 5
+                      <span className={`tag tag-nowrap ${sc.isCorrect ? 'tag-pass' : 'tag-err'}`}>
+                        +{sc.score} / 5
                       </span>
                     </div>
 
+                    {(q.patternName || q.subtopic || q.frYear) && (
+                      <div className="result-q-meta">
+                        <span>{q.patternName ?? q.subtopic}</span>
+                        {q.frYear && <span> · {q.frYear}</span>}
+                      </div>
+                    )}
+
                     {q.audioScript && (
-                      <div className="toefl-transcript-box" style={{ marginBottom: '0.65rem' }}>
-                        <div className="material-mini-label" style={{ color: 'var(--status-pass)' }}>
+                      <div className="toefl-transcript-card" style={{ marginBottom: '12px' }}>
+                        <div className="toefl-transcript-head">
                           Transkrip Audio Listening {q.passageTitle ? `· ${q.passageTitle}` : ''}
                         </div>
                         <pre className="toefl-transcript-pre">{q.audioScript}</pre>
                       </div>
                     )}
 
-                    <p style={{ fontWeight: 500, marginBottom: '0.65rem', whiteSpace: 'pre-line' }}>
+                    <p className="result-q-prompt">
                       {q.type === 'cloze' ? renderClozePrompt(q.prompt, true) : q.prompt}
                     </p>
 
-                    <div style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)', marginBottom: '0.5rem' }}>
-                      Jawabanmu:{' '}
-                      <strong style={{ color: 'var(--ink-primary)' }}>
-                        {q.type === 'cloze'
-                          ? rec?.clozeInput || '(Kosong)'
-                          : rec?.selectedLabel || '(Kosong)'}
-                      </strong>
-                      {' · '}
-                      Kunci:{' '}
-                      <strong style={{ color: 'var(--status-pass)' }}>
-                        {q.type === 'cloze'
-                          ? (q.clozeAnswers ?? []).join(' / ')
-                          : q.correctLabel || 'Belum ditentukan'}
-                      </strong>
+                    <div className="result-answer-strip">
+                      <div className="result-answer-col">
+                        <span className="result-answer-label">Jawabanmu</span>
+                        <strong className={`result-answer-val ${sc.isCorrect ? 'is-pass' : 'is-err'}`}>
+                          {userAnswerText}
+                        </strong>
+                      </div>
+                      <div className="result-answer-col">
+                        <span className="result-answer-label">Kunci Jawaban</span>
+                        <strong className="result-answer-val is-pass">{keyAnswerText}</strong>
+                      </div>
                     </div>
 
                     {rec?.rationale && (
-                      <div style={{ fontSize: '0.84rem', marginBottom: '0.5rem' }}>
+                      <div className="result-rationale-note">
                         <strong>Alasanmu:</strong> {rec.rationale}
                       </div>
                     )}
 
                     {q.mnemonic && (
                       <div className="mnemonic-callout">
-                        <strong>Mnemonik / Jembatan Keledai:</strong>{' '}
-                        <span className="mono">{q.mnemonic}</span>
+                        <strong>Mnemonik:</strong> <span className="mono">{q.mnemonic}</span>
                       </div>
                     )}
                     {q.fastTrick && (
@@ -1024,6 +1139,60 @@ export function ExamView({
               })}
             </div>
           )}
+        </section>
+
+        {/* End-of-Practice Next Step CTA Card */}
+        <section className="result-end-cta" aria-labelledby="result-next-heading">
+          <div className="result-end-cta-copy">
+            <div className="section-kicker">Langkah Selanjutnya</div>
+            <h2 id="result-next-heading" className="result-end-cta-title">
+              {wrongQuestions.length > 0
+                ? `Tuntaskan ${wrongQuestions.length} soal yang belum maksimal`
+                : 'Semua soal pada sesi ini sudah dikuasai'}
+            </h2>
+            <p className="result-end-cta-desc">
+              {wrongQuestions.length > 0
+                ? 'Ulangi khusus soal yang salah atau kosong agar pola soal dan trik cepatnya menempel sebelum masuk ke paket tryout penuh.'
+                : 'Pertahankan akurasimu dengan melanjut ke topik materi berikutnya atau coba simulasi penuh berwaktu.'}
+            </p>
+          </div>
+
+          <div className="result-end-cta-actions">
+            {wrongQuestions.length > 0 ? (
+              <button type="button" className="btn btn-primary" onClick={handleRetryWrong}>
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <span>Latih Ulang Soal Salah ({wrongQuestions.length})</span>
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={onExitToDashboard}>
+                <span>Lanjut Latihan Lainnya</span>
+              </button>
+            )}
+
+            <button type="button" className="btn btn-lime" onClick={handleRetryFull}>
+              <span>Ulangi Sesi Penuh</span>
+            </button>
+
+            {onGoMaterials && (
+              <button type="button" className="btn btn-ghost" onClick={onGoMaterials}>
+                <span>Pelajari Materi Lain</span>
+              </button>
+            )}
+
+            {wrongQuestions.length > 0 && (
+              <button type="button" className="btn btn-ghost" onClick={onExitToDashboard}>
+                <span>Ke Beranda</span>
+              </button>
+            )}
+          </div>
         </section>
       </div>
     );
