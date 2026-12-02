@@ -4621,17 +4621,32 @@ p {
 
 /* Blog Article Reader */
 .blog-reader-topbar {
+  max-width: 840px;
+  width: 100%;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.blog-back-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .blog-reader-top-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-pass-icon {
+  background-color: var(--status-pass-soft);
+  border-color: rgba(21, 128, 61, 0.35);
+  color: var(--status-pass);
 }
 
 .blog-article-paper {

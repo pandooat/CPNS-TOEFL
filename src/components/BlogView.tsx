@@ -299,7 +299,11 @@ export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta 
     return (
       <div className="blog-reader-shell">
         <div className="blog-reader-topbar">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={closeArticle}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm blog-back-btn"
+            onClick={closeArticle}
+          >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6" />
             </svg>
@@ -307,27 +311,44 @@ export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta 
           </button>
 
           <div className="blog-reader-top-actions">
+            {copiedSlug === activeArticle.slug && (
+              <span className="tag tag-pass tag-nowrap" role="status">
+                Tersalin
+              </span>
+            )}
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className={`btn btn-icon-only ${
+                copiedSlug === activeArticle.slug ? 'btn-pass-icon' : 'btn-ghost'
+              }`}
+              aria-label={
+                copiedSlug === activeArticle.slug ? 'Tautan disalin' : 'Salin tautan artikel'
+              }
+              title={copiedSlug === activeArticle.slug ? 'Tautan disalin' : 'Salin tautan'}
               onClick={() => handleCopyLink(activeArticle.slug)}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-              <span>{copiedSlug === activeArticle.slug ? 'Tautan Disalin' : 'Salin Tautan'}</span>
+              {copiedSlug === activeArticle.slug ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              )}
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${isBookmarked ? 'btn-lime' : 'btn-ghost'}`}
+              className={`btn btn-icon-only ${isBookmarked ? 'btn-lime' : 'btn-ghost'}`}
+              aria-label={isBookmarked ? 'Hapus dari tersimpan' : 'Simpan artikel'}
+              title={isBookmarked ? 'Tersimpan' : 'Simpan artikel'}
               aria-pressed={isBookmarked}
               onClick={() => toggleBookmark(activeArticle.slug)}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill={isBookmarked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={isBookmarked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
               </svg>
-              <span>{isBookmarked ? 'Tersimpan' : 'Simpan'}</span>
             </button>
           </div>
         </div>
