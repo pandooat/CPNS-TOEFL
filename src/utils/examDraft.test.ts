@@ -4,6 +4,7 @@ import {
   ACTIVE_EXAM_DRAFT_KEY,
   buildExamQuestionsWithSnapshots,
   clearActiveExamDraft,
+  computeLiveDraftTiming,
   countDraftAnswered,
   createExamSessionId,
   loadActiveExamDraft,
@@ -158,5 +159,44 @@ describe('examDraft persistence', () => {
 
     clearActiveExamDraft();
     expect(loadActiveExamDraft()).toBeNull();
+  });
+
+  it('keeps timer running continuously when unpaused, and freezes only when paused', () => {
+    const baseTime = 1_700_000_000_000;
+    const runningDraft: ActiveExamDraft = {
+      sessionId: 'exam_live_1',
+      config: {
+        sessionId: 'exam_live_1',
+        title: 'Tryout SKD',
+        mode: 'cat',
+        durationMin: 100,
+        questionIds: ['q1'],
+      },
+      optionSnapshots: {},
+      currentIndex: 0,
+      answers: {},
+      revealedIds: {},
+      audioPlays: {},
+      secondsLeft: 5900,
+      elapsedSec: 100,
+      isPaused: false,
+      updatedAt: baseTime,
+    };
+
+    // 25 seconds spent on Home while unpaused -> timer continues ticking down
+    const after25s = computeLiveDraftTiming(runningDraft, baseTime + 25_000);
+    expect(after25s.secondsLeft).toBe(5875);
+    expect(after25s.elapsedSec).toBe(125);
+
+    // When paused -> timer freezes completely even after 60 seconds
+    const pausedDraft: ActiveExamDraft = { ...runningDraft, isPaused: true };
+    const pausedAfter60s = computeLiveDraftTiming(pausedDraft, baseTime + 60_000);
+    expect(pausedAfter60s.secondsLeft).toBe(5900);
+    expect(pausedAfter60s.elapsedSec).toBe(100);
+
+    // Clamps cleanly at 0 when unpaused duration expires
+    const expired = computeLiveDraftTiming(runningDraft, baseTime + 7_000_000);
+    expect(expired.secondsLeft).toBe(0);
+    expect(expired.elapsedSec).toBe(6000);
   });
 });

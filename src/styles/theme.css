@@ -1812,32 +1812,283 @@ p {
   overflow-x: auto;
 }
 
-.toefl-audio-box {
-  background-color: var(--brand-blue-soft);
-  border: 1px solid var(--brand-blue-border);
-  border-radius: var(--radius-card);
-  padding: 14px 16px;
-  margin-bottom: 16px;
+/* TOEFL Listening Blue Capsule Audio Player (design.md Section 5) */
+.toefl-audio-wrap {
+  margin-bottom: 20px;
 }
 
-.toefl-audio-header {
+.toefl-audio-capsule {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #0074d9 0%, #0091ff 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-blue);
   flex-wrap: wrap;
 }
 
-.toefl-transcript-pre {
-  white-space: pre-wrap;
-  font-family: var(--font-sans);
+.toefl-play-fab {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background-color: var(--brand-lime);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+  transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.toefl-play-fab:hover:not(:disabled) {
+  background-color: var(--brand-lime-hover);
+  transform: scale(1.04);
+}
+
+.toefl-play-fab:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.toefl-play-fab:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.toefl-audio-body {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toefl-audio-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toefl-audio-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toefl-audio-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(15, 23, 42, 0.24);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.toefl-audio-status {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.4;
+}
+
+.toefl-speaker-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--brand-lime);
+}
+
+@keyframes eqPulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.toefl-audio-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+}
+
+.toefl-audio-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--brand-lime);
+  transform-origin: bottom;
+  animation: eqPulse 720ms ease-in-out infinite;
+}
+
+.toefl-audio-eq i:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.toefl-audio-eq i:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.toefl-audio-eq i:nth-child(4) {
+  animation-delay: 420ms;
+}
+
+.toefl-audio-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toefl-audio-progress {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+.toefl-audio-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-lime);
+  transition: width 240ms var(--ease-out);
+}
+
+.toefl-audio-counter {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+  flex-shrink: 0;
+}
+
+.toefl-audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toefl-speed-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(15, 23, 42, 0.24);
+}
+
+.toefl-speed-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.toefl-speed-btn:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.toefl-speed-btn.active {
+  background-color: var(--brand-lime);
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+.toefl-transcript-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  background-color: rgba(15, 23, 42, 0.22);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.toefl-transcript-btn:hover,
+.toefl-transcript-btn.active {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: var(--brand-blue-ink);
+}
+
+.toefl-audio-fallback-note {
+  font-size: 12px;
+  color: var(--status-err);
+  margin-top: 8px;
+  padding-left: 4px;
+}
+
+.toefl-transcript-card {
+  margin-top: 10px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--brand-blue-border);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+.toefl-transcript-head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-blue-ink);
+  margin-bottom: 8px;
+}
+
+.toefl-transcript-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toefl-transcript-line {
   font-size: 14px;
   line-height: 1.6;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-control);
-  padding: 14px;
   color: var(--ink-primary);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  .toefl-audio-capsule {
+    padding: 14px;
+    border-radius: 20px;
+    gap: 12px;
+  }
+
+  .toefl-audio-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .toefl-speed-btn {
+    min-height: 38px;
+    padding: 0 12px;
+  }
+
+  .toefl-transcript-btn {
+    min-height: 44px;
+    flex: 1;
+    text-align: center;
+  }
 }
 
 .toefl-passage-box {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ExamLaunchConfig,
   ExamSessionResult,
@@ -16,7 +16,7 @@ import {
 } from '../utils/scoring';
 import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
-import { countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
+import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
 import { GoogleLogoIcon } from './AuthModal';
 
 interface DashboardViewProps {
@@ -71,6 +71,15 @@ export function DashboardView({
   const [shuffleOptions, setShuffleOptions] = useState(true);
   const [historyTab, setHistoryTab] = useState<'history' | 'errors'>('history');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Tick live on Dashboard while an unpaused exam draft is running
+  useEffect(() => {
+    if (!activeDraft || activeDraft.isPaused) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeDraft]);
 
   // Keep workspace focused on one track at a time (CPNS or TOEFL)
   const focusedTrack: 'CPNS' | 'TOEFL' = activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS';
@@ -242,25 +251,32 @@ export function DashboardView({
   };
 
   const activeDraftAnswered = countDraftAnswered(activeDraft);
+  const activeDraftTiming = activeDraft ? computeLiveDraftTiming(activeDraft, nowMs) : null;
 
   return (
     <div>
-      {/* Active Exam Resume Banner (appears whenever user returns to Home mid-exam) */}
-      {activeDraft && (
+      {/* Active Exam Resume Banner (ticks live unless user explicitly paused) */}
+      {activeDraft && activeDraftTiming && (
         <section className="resume-exam-banner" role="region" aria-label="Lanjutkan sesi ujian aktif">
           <div className="resume-exam-info">
             <div className="resume-exam-badges">
-              <span className="tag tag-lime">Sesi Sedang Berlangsung</span>
+              <span className={`tag ${activeDraft.isPaused ? 'tag-blue' : 'tag-lime'}`}>
+                {activeDraft.isPaused
+                  ? 'Sesi Dijeda'
+                  : activeDraftTiming.secondsLeft === 0
+                    ? 'Waktu Habis'
+                    : 'Timer Berjalan'}
+              </span>
               <span className="mono resume-exam-meta">
                 Soal {activeDraft.currentIndex + 1}/{activeDraft.config.questionIds.length} ·{' '}
-                {activeDraftAnswered} dijawab · Sisa {formatDuration(activeDraft.secondsLeft)}
+                {activeDraftAnswered} dijawab · Sisa {formatDuration(activeDraftTiming.secondsLeft)}
               </span>
             </div>
             <div className="resume-exam-title">{activeDraft.config.title}</div>
           </div>
           <div className="resume-exam-actions">
             <button type="button" className="btn btn-primary btn-sm" onClick={onResumeExam}>
-              Lanjutkan Ujian
+              {activeDraftTiming.secondsLeft === 0 ? 'Lihat Hasil Ujian' : 'Lanjutkan Ujian'}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onDiscardActiveExam}>
               Batalkan Sesi

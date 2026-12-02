@@ -44,7 +44,7 @@ export function loadActiveExamDraft(): ActiveExamDraft | null {
       !Array.isArray(parsed.config.questionIds) ||
       parsed.config.questionIds.length === 0 ||
       typeof parsed.secondsLeft !== 'number' ||
-      parsed.secondsLeft <= 0
+      parsed.secondsLeft < 0
     ) {
       return null;
     }
@@ -64,7 +64,7 @@ export function loadActiveExamDraft(): ActiveExamDraft | null {
         parsed.revealedIds && typeof parsed.revealedIds === 'object' ? parsed.revealedIds : {},
       audioPlays:
         parsed.audioPlays && typeof parsed.audioPlays === 'object' ? parsed.audioPlays : {},
-      secondsLeft: Math.max(1, Math.floor(parsed.secondsLeft)),
+      secondsLeft: Math.max(0, Math.floor(parsed.secondsLeft)),
       elapsedSec:
         typeof parsed.elapsedSec === 'number' && parsed.elapsedSec >= 0
           ? Math.floor(parsed.elapsedSec)
@@ -75,6 +75,28 @@ export function loadActiveExamDraft(): ActiveExamDraft | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Computes real-time remaining & elapsed seconds from a saved draft.
+ * - While NOT paused (`isPaused === false`), the clock keeps running using wall-clock delta.
+ * - While paused (`isPaused === true`), the clock stays frozen at its saved value.
+ */
+export function computeLiveDraftTiming(
+  draft: ActiveExamDraft,
+  nowMs: number = Date.now()
+): { secondsLeft: number; elapsedSec: number } {
+  const baseLeft = Math.max(0, Math.floor(draft.secondsLeft));
+  const baseElapsed = Math.max(0, Math.floor(draft.elapsedSec));
+  if (draft.isPaused) {
+    return { secondsLeft: baseLeft, elapsedSec: baseElapsed };
+  }
+  const deltaSec = Math.max(0, Math.floor((nowMs - draft.updatedAt) / 1000));
+  const consumed = Math.min(deltaSec, baseLeft);
+  return {
+    secondsLeft: baseLeft - consumed,
+    elapsedSec: baseElapsed + consumed,
+  };
 }
 
 export function saveActiveExamDraft(draft: ActiveExamDraft): void {
