@@ -2057,6 +2057,9 @@ p {
 
 .toefl-transcript-card {
   margin-top: 10px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   background-color: var(--bg-paper);
   border: 1px solid var(--brand-blue-border);
   border-radius: 16px;
@@ -2067,20 +2070,43 @@ p {
   font-size: 12px;
   font-weight: 700;
   color: var(--brand-blue-ink);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .toefl-transcript-lines {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .toefl-transcript-line {
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.6;
   color: var(--ink-primary);
-  overflow-wrap: break-word;
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.toefl-transcript-speaker {
+  font-weight: 700;
+  color: var(--brand-blue-ink);
+  margin-right: 6px;
+}
+
+.toefl-transcript-pre {
+  margin: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-primary);
 }
 
 @media (max-width: 640px) {

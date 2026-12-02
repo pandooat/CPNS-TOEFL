@@ -28,6 +28,13 @@ import {
   type ActiveExamDraft,
   type SavedQuestionOrder,
 } from '../utils/examDraft';
+import {
+  findActiveSpeakerAtTime,
+  formatAudioClock,
+  getToeflAudioEntry,
+  parseAudioScriptLines,
+  selectBestSpeechVoices,
+} from '../utils/toeflAudio';
 
 interface ExamViewProps {
   activeTrack: ExamTrack;
@@ -129,92 +136,232 @@ export function ExamView({
   const navTriggerRef = useRef<HTMLButtonElement | null>(null);
   const initializedSessionIdRef = useRef<string>(activeConfig?.sessionId ?? '');
 
-  // TOEFL Listening Web Speech API audio engine state
+  // TOEFL Listening Audio Engine (Studio ETS Neural MP3 + Multi-Voice Web Speech Fallback)
   const [audioPlays, setAudioPlays] = useState<Record<string, number>>(
     () => initialDraft?.audioPlays ?? {}
   );
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+  const [audioEngineMode, setAudioEngineMode] = useState<'studio' | 'speech'>('studio');
   const [activeSpeaker, setActiveSpeaker] = useState<string>('');
   const [audioLineIndex, setAudioLineIndex] = useState(0);
   const [audioLineTotal, setAudioLineTotal] = useState(0);
+  const [audioCurrentSec, setAudioCurrentSec] = useState(0);
+  const [audioDurationSec, setAudioDurationSec] = useState(0);
   const [audioRate, setAudioRate] = useState<number>(1.0);
   const [showTranscript, setShowTranscript] = useState(false);
   const audioRunIdRef = useRef(0);
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
 
   const stopAudio = useCallback(() => {
     audioRunIdRef.current += 1;
+    if (audioElementRef.current) {
+      const el = audioElementRef.current;
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+      audioElementRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setIsPlayingAudio(false);
+    setIsLoadingAudio(false);
     setActiveSpeaker('');
     setAudioLineIndex(0);
+    setAudioCurrentSec(0);
   }, []);
+
+  const playFallbackSpeech = useCallback(
+    (script: string, rate: number, runId: number) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        if (audioRunIdRef.current === runId) {
+          setIsPlayingAudio(false);
+          setIsLoadingAudio(false);
+          setActiveSpeaker('');
+        }
+        return;
+      }
+
+      const parsedLines = parseAudioScriptLines(script);
+      if (parsedLines.length === 0) {
+        if (audioRunIdRef.current === runId) {
+          setIsPlayingAudio(false);
+          setIsLoadingAudio(false);
+        }
+        return;
+      }
+
+      setAudioEngineMode('speech');
+      setIsLoadingAudio(false);
+      setAudioLineTotal(parsedLines.length);
+      setAudioLineIndex(0);
+
+      const startSpeaking = () => {
+        if (audioRunIdRef.current !== runId) return;
+        const voices = window.speechSynthesis.getVoices();
+        const voiceSet = selectBestSpeechVoices(voices);
+        const sameManWoman =
+          Boolean(voiceSet.man && voiceSet.woman && voiceSet.man.name === voiceSet.woman.name);
+
+        let idx = 0;
+        const speakNext = () => {
+          if (audioRunIdRef.current !== runId || idx >= parsedLines.length) {
+            if (audioRunIdRef.current === runId) {
+              setIsPlayingAudio(false);
+              setActiveSpeaker('');
+              setAudioLineIndex(parsedLines.length);
+            }
+            return;
+          }
+          const turn = parsedLines[idx];
+          idx += 1;
+          setAudioLineIndex(idx);
+          setActiveSpeaker(turn.speaker);
+
+          const utter = new SpeechSynthesisUtterance(turn.text);
+          utter.lang = 'en-US';
+          utter.rate = Math.max(0.75, Math.min(1.3, rate * 0.96));
+          const spLower = turn.speaker.toLowerCase();
+          if (spLower === 'woman' || spLower === 'student') {
+            if (voiceSet.woman) utter.voice = voiceSet.woman;
+            utter.pitch = sameManWoman ? 1.12 : 1.0;
+          } else if (spLower === 'man' || spLower === 'professor') {
+            if (voiceSet.man) utter.voice = voiceSet.man;
+            utter.pitch = sameManWoman ? 0.9 : 1.0;
+          } else {
+            if (voiceSet.narrator) utter.voice = voiceSet.narrator;
+            utter.pitch = 1.0;
+          }
+
+          utter.onend = () => {
+            if (audioRunIdRef.current !== runId) return;
+            const nextTurn = parsedLines[idx];
+            const pauseMs =
+              nextTurn && nextTurn.speaker.toLowerCase() === 'narrator' ? 750 : 450;
+            window.setTimeout(speakNext, pauseMs);
+          };
+          utter.onerror = () => {
+            if (audioRunIdRef.current === runId) {
+              setIsPlayingAudio(false);
+              setActiveSpeaker('');
+            }
+          };
+          window.speechSynthesis.speak(utter);
+        };
+
+        speakNext();
+      };
+
+      // Ensure async browser voice lists are hydrated before picking en-US voices
+      if (window.speechSynthesis.getVoices().length > 0) {
+        startSpeaking();
+      } else {
+        let fired = false;
+        const onVoicesReady = () => {
+          if (fired) return;
+          fired = true;
+          window.speechSynthesis.removeEventListener('voiceschanged', onVoicesReady);
+          startSpeaking();
+        };
+        window.speechSynthesis.addEventListener('voiceschanged', onVoicesReady);
+        window.setTimeout(onVoicesReady, 380);
+      }
+    },
+    []
+  );
 
   const playAudioScript = useCallback(
     (questionId: string, script: string, rate: number) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       stopAudio();
       const runId = audioRunIdRef.current;
-      const lines = script
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean);
-      if (lines.length === 0) return;
+      const studioEntry = getToeflAudioEntry(questionId);
+      const parsedLines = parseAudioScriptLines(script);
+      if (!studioEntry && parsedLines.length === 0) return;
 
       setAudioPlays((prev) => ({ ...prev, [questionId]: (prev[questionId] ?? 0) + 1 }));
       setIsPlayingAudio(true);
-      setAudioLineTotal(lines.length);
-      setAudioLineIndex(0);
 
-      const voices = window.speechSynthesis.getVoices();
-      const enVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-      const preferredVoice =
-        enVoices.find((v) => v.lang.toLowerCase() === 'en-us') ?? enVoices[0] ?? null;
+      if (studioEntry && typeof Audio !== 'undefined') {
+        setAudioEngineMode('studio');
+        setIsLoadingAudio(true);
+        setAudioDurationSec(studioEntry.durationSec);
+        setAudioCurrentSec(0);
+        setActiveSpeaker(studioEntry.cues[0]?.speaker ?? 'Narrator');
 
-      let idx = 0;
-      const speakNext = () => {
-        if (audioRunIdRef.current !== runId || idx >= lines.length) {
-          if (audioRunIdRef.current === runId) {
-            setIsPlayingAudio(false);
-            setActiveSpeaker('');
-            setAudioLineIndex(lines.length);
-          }
-          return;
-        }
-        const rawLine = lines[idx];
-        idx += 1;
-        setAudioLineIndex(idx);
-        const match = rawLine.match(/^(Man|Woman|Narrator|Professor|Student):\s*(.+)$/i);
-        const speaker = match ? match[1] : 'Narrator';
-        const spokenText = match ? match[2] : rawLine;
-        setActiveSpeaker(speaker);
+        const audio = new Audio(studioEntry.url) as HTMLAudioElement & {
+          preservesPitch?: boolean;
+          webkitPreservesPitch?: boolean;
+        };
+        audio.preload = 'auto';
+        audio.playbackRate = rate;
+        audio.preservesPitch = true;
+        audio.webkitPreservesPitch = true;
+        audioElementRef.current = audio;
 
-        const utter = new SpeechSynthesisUtterance(spokenText);
-        utter.lang = 'en-US';
-        utter.rate = rate;
-        if (preferredVoice) utter.voice = preferredVoice;
-        const spLower = speaker.toLowerCase();
-        utter.pitch = spLower === 'woman' ? 1.14 : spLower === 'man' ? 0.88 : 1.0;
-
-        utter.onend = () => {
-          if (audioRunIdRef.current === runId) {
-            window.setTimeout(speakNext, 260);
+        const handleLoaded = () => {
+          if (audioRunIdRef.current !== runId) return;
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            setAudioDurationSec(audio.duration);
           }
         };
-        utter.onerror = () => {
-          if (audioRunIdRef.current === runId) {
-            setIsPlayingAudio(false);
-            setActiveSpeaker('');
-          }
-        };
-        window.speechSynthesis.speak(utter);
-      };
 
-      speakNext();
+        const handlePlaying = () => {
+          if (audioRunIdRef.current !== runId) return;
+          setIsLoadingAudio(false);
+        };
+
+        const handleTimeUpdate = () => {
+          if (audioRunIdRef.current !== runId) return;
+          const now = audio.currentTime;
+          setAudioCurrentSec(now);
+          setActiveSpeaker(findActiveSpeakerAtTime(studioEntry.cues, now));
+        };
+
+        const handleEnded = () => {
+          if (audioRunIdRef.current !== runId) return;
+          const total =
+            Number.isFinite(audio.duration) && audio.duration > 0
+              ? audio.duration
+              : studioEntry.durationSec;
+          setAudioCurrentSec(total);
+          setIsPlayingAudio(false);
+          setIsLoadingAudio(false);
+          setActiveSpeaker('');
+          audioElementRef.current = null;
+        };
+
+        const handleError = () => {
+          if (audioRunIdRef.current !== runId) return;
+          audioElementRef.current = null;
+          playFallbackSpeech(script, rate, runId);
+        };
+
+        audio.addEventListener('loadedmetadata', handleLoaded);
+        audio.addEventListener('playing', handlePlaying);
+        audio.addEventListener('timeupdate', handleTimeUpdate);
+        audio.addEventListener('ended', handleEnded);
+        audio.addEventListener('error', handleError);
+
+        void audio.play().catch(() => {
+          if (audioRunIdRef.current !== runId) return;
+          audioElementRef.current = null;
+          playFallbackSpeech(script, rate, runId);
+        });
+        return;
+      }
+
+      playFallbackSpeech(script, rate, runId);
     },
-    [stopAudio]
+    [playFallbackSpeech, stopAudio]
   );
+
+  // Apply playback speed immediately when toggled during studio MP3 playback
+  useEffect(() => {
+    if (audioElementRef.current) {
+      audioElementRef.current.playbackRate = audioRate;
+    }
+  }, [audioRate]);
 
   // Stop audio on unmount or question switch
   useEffect(() => {
@@ -1092,7 +1239,16 @@ export function ExamView({
                         <div className="toefl-transcript-head">
                           Transkrip Audio Listening {q.passageTitle ? `· ${q.passageTitle}` : ''}
                         </div>
-                        <pre className="toefl-transcript-pre">{q.audioScript}</pre>
+                        <div className="toefl-transcript-lines">
+                          {parseAudioScriptLines(q.audioScript).map((item, lIdx) => (
+                            <p key={lIdx} className="toefl-transcript-line">
+                              {item.hasLabel && (
+                                <span className="toefl-transcript-speaker">{item.speaker}:</span>
+                              )}
+                              <span>{item.text}</span>
+                            </p>
+                          ))}
+                        </div>
                       </div>
                     )}
 
@@ -1518,23 +1674,46 @@ export function ExamView({
             />
           )}
 
-          {/* TOEFL Listening Blue Capsule Audio Player (design.md Section 5) */}
+          {/* TOEFL Listening Blue Capsule Audio Player (design.md Section 5 — Studio ETS MP3 + Fallback) */}
           {currentQuestion.audioScript && (() => {
-            const scriptLines = currentQuestion.audioScript
-              .split('\n')
-              .map((l) => l.trim())
-              .filter(Boolean);
-            const totalLines = Math.max(1, audioLineTotal || scriptLines.length);
-            const currentLine = isPlayingAudio
-              ? Math.min(audioLineIndex, totalLines)
-              : audioLineIndex >= totalLines && (audioPlays[currentQuestion.id] ?? 0) > 0
-                ? totalLines
-                : 0;
-            const audioPct = Math.round((currentLine / totalLines) * 100);
+            const parsedLines = parseAudioScriptLines(currentQuestion.audioScript);
+            const studioEntry = getToeflAudioEntry(currentQuestion.id);
+            const hasStudioAudio = Boolean(studioEntry);
+            const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
+            const canPlayAudio = hasStudioAudio || hasSpeech;
             const playsUsed = audioPlays[currentQuestion.id] ?? 0;
             const isRealCatLimitReached = activeConfig.mode === 'cat' && playsUsed >= 1 && !isPlayingAudio;
-            const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
             const speedOptions = [0.85, 1.0, 1.15];
+
+            const usingStudioTrack = hasStudioAudio && audioEngineMode === 'studio';
+            const totalDuration = usingStudioTrack
+              ? Math.max(1, audioDurationSec || studioEntry!.durationSec)
+              : 0;
+            const totalLines = Math.max(1, audioLineTotal || parsedLines.length);
+            const currentLine = isPlayingAudio
+              ? Math.min(audioLineIndex, totalLines)
+              : audioLineIndex >= totalLines && playsUsed > 0
+                ? totalLines
+                : 0;
+
+            const audioPct = usingStudioTrack
+              ? Math.min(
+                  100,
+                  Math.round(
+                    ((isPlayingAudio
+                      ? audioCurrentSec
+                      : playsUsed > 0 && audioCurrentSec > 0
+                        ? totalDuration
+                        : 0) /
+                      totalDuration) *
+                      100
+                  )
+                )
+              : Math.round((currentLine / totalLines) * 100);
+
+            const clockLabel = usingStudioTrack
+              ? `${formatAudioClock(isPlayingAudio ? audioCurrentSec : playsUsed > 0 && audioCurrentSec > 0 ? totalDuration : 0)} / ${formatAudioClock(totalDuration)}`
+              : `${String(currentLine).padStart(2, '0')}/${String(totalLines).padStart(2, '0')}`;
 
             return (
               <div className="toefl-audio-wrap" role="region" aria-label="Pemutar Audio TOEFL Listening">
@@ -1543,7 +1722,7 @@ export function ExamView({
                   <button
                     type="button"
                     className={`toefl-play-fab ${isPlayingAudio ? 'is-playing' : ''}`}
-                    disabled={!hasSpeech || isRealCatLimitReached}
+                    disabled={!canPlayAudio || isRealCatLimitReached}
                     aria-label={
                       isPlayingAudio
                         ? 'Hentikan audio TOEFL Listening'
@@ -1555,7 +1734,11 @@ export function ExamView({
                       if (isPlayingAudio) {
                         stopAudio();
                       } else {
-                        playAudioScript(currentQuestion.id, currentQuestion.audioScript!, audioRate);
+                        playAudioScript(
+                          currentQuestion.id,
+                          currentQuestion.audioScript!,
+                          activeConfig.mode === 'cat' ? 1.0 : audioRate
+                        );
                       }
                     }}
                   >
@@ -1591,12 +1774,16 @@ export function ExamView({
                       <span className="toefl-audio-badge mono">
                         {activeConfig.mode === 'cat'
                           ? `Real ETS ${playsUsed}/1`
-                          : `Diputar ${playsUsed}x`}
+                          : hasStudioAudio
+                            ? `Studio ETS · ${playsUsed}x`
+                            : `Diputar ${playsUsed}x`}
                       </span>
                     </div>
 
                     <div className="toefl-audio-status">
-                      {isPlayingAudio ? (
+                      {isLoadingAudio ? (
+                        <span className="toefl-speaker-live">Memuat audio studio ETS...</span>
+                      ) : isPlayingAudio ? (
                         <span className="toefl-speaker-live">
                           <span className="toefl-audio-eq" aria-hidden="true">
                             <i />
@@ -1611,8 +1798,10 @@ export function ExamView({
                       ) : (
                         <span>
                           {activeConfig.mode === 'cat'
-                            ? 'Tekan Putar untuk mendengar dialog (hanya 1x putar)'
-                            : 'Tekan Putar untuk mendengar audio dialog'}
+                            ? 'Audio standar ETS en-US · Tekan Putar (1x kesempatan)'
+                            : hasStudioAudio
+                              ? 'Audio standar ETS en-US (Man, Woman & Narrator)'
+                              : 'Tekan Putar untuk mendengar audio dialog'}
                         </span>
                       )}
                     </div>
@@ -1628,14 +1817,12 @@ export function ExamView({
                       >
                         <div className="toefl-audio-progress-fill" style={{ width: `${audioPct}%` }} />
                       </div>
-                      <span className="toefl-audio-counter mono">
-                        {String(currentLine).padStart(2, '0')}/{String(totalLines).padStart(2, '0')}
-                      </span>
+                      <span className="toefl-audio-counter mono">{clockLabel}</span>
                     </div>
                   </div>
 
                   {/* Right / Bottom Controls: Pill Speed Switcher & Transcript Toggle */}
-                  {(activeConfig.mode === 'active' || !hasSpeech) && (
+                  {(activeConfig.mode === 'active' || !canPlayAudio) && (
                     <div className="toefl-audio-controls">
                       {activeConfig.mode === 'active' && (
                         <div className="toefl-speed-group" role="group" aria-label="Kecepatan audio">
@@ -1664,30 +1851,24 @@ export function ExamView({
                   )}
                 </div>
 
-                {!hasSpeech && (
+                {!canPlayAudio && (
                   <p className="toefl-audio-fallback-note">
                     Browser tidak mendukung pemutaran suara otomatis. Buka tombol &ldquo;Transkrip&rdquo; untuk membaca skrip dialog.
                   </p>
                 )}
 
-                {showTranscript && (activeConfig.mode === 'active' || !hasSpeech) && (
+                {showTranscript && (activeConfig.mode === 'active' || !canPlayAudio) && (
                   <div className="toefl-transcript-card">
                     <div className="toefl-transcript-head">Transkrip Audio Dialog</div>
                     <div className="toefl-transcript-lines">
-                      {scriptLines.map((line, lIdx) => {
-                        const m = line.match(/^(Man|Woman|Narrator|Professor|Student):\s*(.+)$/i);
-                        return (
-                          <p key={lIdx} className="toefl-transcript-line">
-                            {m ? (
-                              <>
-                                <strong>{m[1]}:</strong> {m[2]}
-                              </>
-                            ) : (
-                              line
-                            )}
-                          </p>
-                        );
-                      })}
+                      {parsedLines.map((item, lIdx) => (
+                        <p key={lIdx} className="toefl-transcript-line">
+                          {item.hasLabel && (
+                            <span className="toefl-transcript-speaker">{item.speaker}:</span>
+                          )}
+                          <span>{item.text}</span>
+                        </p>
+                      ))}
                     </div>
                   </div>
                 )}
