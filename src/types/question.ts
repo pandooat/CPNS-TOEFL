@@ -129,7 +129,15 @@ export interface ImportReport {
   rawTextPreview?: string;
 }
 
-export type AppView = 'dashboard' | 'materials' | 'timeline' | 'exam' | 'mnemonics' | 'import' | 'bank';
+export type AppView =
+  | 'dashboard'
+  | 'materials'
+  | 'timeline'
+  | 'blog'
+  | 'exam'
+  | 'mnemonics'
+  | 'import'
+  | 'bank';
 
 export type FrequencyTier = 'WAJIB_KUASAI' | 'SERING_KELUAR' | 'LUMBUNG_POIN';
 

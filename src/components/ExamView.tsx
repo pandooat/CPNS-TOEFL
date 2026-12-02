@@ -35,6 +35,7 @@ import {
   parseAudioScriptLines,
   selectBestSpeechVoices,
 } from '../utils/toeflAudio';
+import { FormattedFormulaText } from './FormattedFormulaText';
 
 interface ExamViewProps {
   activeTrack: ExamTrack;
@@ -1277,12 +1278,26 @@ export function ExamView({
 
                     {q.mnemonic && (
                       <div className="mnemonic-callout">
-                        <strong>Mnemonik:</strong> <span className="mono">{q.mnemonic}</span>
+                        <div className="callout-head">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M9 18h6" />
+                            <path d="M10 22h4" />
+                            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                          </svg>
+                          <span>Jembatan Keledai</span>
+                        </div>
+                        <FormattedFormulaText text={q.mnemonic} variant="mnemonic" />
                       </div>
                     )}
                     {q.fastTrick && (
                       <div className="trick-callout">
-                        <strong>Trik Cepat:</strong> {q.fastTrick}
+                        <div className="callout-head">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                          </svg>
+                          <span>Trik Cepat</span>
+                        </div>
+                        <FormattedFormulaText text={q.fastTrick} variant="trick" />
                       </div>
                     )}
                     {q.explanation && (
@@ -2006,14 +2021,27 @@ export function ExamView({
 
               {(currentRecord.hintUsed || isRevealed) && currentQuestion.mnemonic && (
                 <div className="mnemonic-callout">
-                  <strong>Jembatan Keledai:</strong>{' '}
-                  <span className="mono">{currentQuestion.mnemonic}</span>
+                  <div className="callout-head">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M9 18h6" />
+                      <path d="M10 22h4" />
+                      <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                    </svg>
+                    <span>Jembatan Keledai</span>
+                  </div>
+                  <FormattedFormulaText text={currentQuestion.mnemonic} variant="mnemonic" />
                 </div>
               )}
 
               {(currentRecord.hintUsed || isRevealed) && currentQuestion.fastTrick && (
                 <div className="trick-callout">
-                  <strong>Trik Cepat:</strong> {currentQuestion.fastTrick}
+                  <div className="callout-head">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                    <span>Trik Cepat</span>
+                  </div>
+                  <FormattedFormulaText text={currentQuestion.fastTrick} variant="trick" />
                 </div>
               )}
 

@@ -18,6 +18,7 @@ import {
   LEVEL_META,
   getEffectiveLevel,
 } from '../utils/scoring';
+import { FormattedFormulaText } from './FormattedFormulaText';
 
 interface BankViewProps {
   activeTrack: ExamTrack;
@@ -351,13 +352,15 @@ export function BankView({
                     <td style={{ maxWidth: '540px' }}>
                       <div style={{ fontWeight: 500 }}>{q.prompt}</div>
                       {q.mnemonic && (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--accent-seal)', marginTop: '0.25rem' }}>
-                          <strong>Mnemonik:</strong> <span className="mono">{q.mnemonic}</span>
+                        <div className="bank-inline-note bank-inline-mnemonic">
+                          <strong>Mnemonik:</strong>{' '}
+                          <FormattedFormulaText text={q.mnemonic} variant="inline" />
                         </div>
                       )}
                       {q.fastTrick && (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--status-flag)', marginTop: '0.2rem' }}>
-                          <strong>Trik:</strong> {q.fastTrick}
+                        <div className="bank-inline-note bank-inline-trick">
+                          <strong>Trik:</strong>{' '}
+                          <FormattedFormulaText text={q.fastTrick} variant="inline" />
                         </div>
                       )}
                     </td>

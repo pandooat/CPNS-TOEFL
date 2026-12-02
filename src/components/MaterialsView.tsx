@@ -16,6 +16,7 @@ import type {
   UniversalQuestion,
 } from '../types/question';
 import { CATEGORY_META } from '../utils/scoring';
+import { FormattedFormulaText } from './FormattedFormulaText';
 
 const STORAGE_KEY = 'lokauji_mastered_materials_v1';
 
@@ -519,8 +520,8 @@ export function MaterialsView({
                         <div className="material-section-label">Rumus dan aturan cepat</div>
                         <ul className="material-formula-list">
                           {mat.formulasOrRules.map((rule, idx) => (
-                            <li key={idx} className="mono">
-                              {rule}
+                            <li key={idx}>
+                              <FormattedFormulaText text={rule} variant="inline" />
                             </li>
                           ))}
                         </ul>
@@ -538,7 +539,9 @@ export function MaterialsView({
                         <div className="material-mini-label" style={{ color: 'var(--status-pass)' }}>
                           Strategi: Trik cepat
                         </div>
-                        <p className="material-note-text">{mat.fastStrategy}</p>
+                        <div className="material-note-text">
+                          <FormattedFormulaText text={mat.fastStrategy} variant="trick" />
+                        </div>
                       </div>
                     </div>
                   </div>

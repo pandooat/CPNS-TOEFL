@@ -27,6 +27,9 @@ const MnemonicHubView = lazy(() =>
 const TimelineView = lazy(() =>
   import('./components/TimelineView').then((m) => ({ default: m.TimelineView }))
 );
+const BlogView = lazy(() =>
+  import('./components/BlogView').then((m) => ({ default: m.BlogView }))
+);
 import type {
   AppView,
   ExamLaunchConfig,
@@ -70,7 +73,14 @@ function writeStringArray(key: string, values: string[]): void {
 }
 
 export function App() {
-  const [activeView, setActiveView] = useState<AppView>('dashboard');
+  const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('blog');
+  });
+  const [activeView, setActiveView] = useState<AppView>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('blog') ? 'blog' : 'dashboard';
+  });
   const [activeTrack, setActiveTrack] = useState<ExamTrack>('CPNS');
   const [materialGroup, setMaterialGroup] = useState<MaterialGroupPreset>('ALL');
   const [questions, setQuestions] = useState<UniversalQuestion[]>(() =>
@@ -276,12 +286,33 @@ export function App() {
   const handleNavigateTarget = (target: DropdownNavTarget) => {
     setActiveTrack(target.track);
     setActiveView(target.view);
+    if (target.view !== 'blog') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('blog')) {
+        params.delete('blog');
+        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+      setInitialBlogSlug(null);
+    }
     if (target.materialGroup) {
       setMaterialGroup(target.materialGroup);
     } else if (target.view === 'materials') {
       setMaterialGroup(target.track === 'TOEFL' ? 'TOEFL' : 'ALL');
     }
   };
+
+  const handleBlogSlugChange = useCallback((slug: string | null) => {
+    setInitialBlogSlug(slug);
+    const params = new URLSearchParams(window.location.search);
+    if (slug) {
+      params.set('blog', slug);
+    } else {
+      params.delete('blog');
+    }
+    const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', nextUrl);
+  }, []);
 
   const cpnsCount = questions.filter((q) => CATEGORY_META[q.category].track === 'CPNS').length;
   const toeflCount = questions.filter((q) => CATEGORY_META[q.category].track === 'TOEFL').length;
@@ -356,8 +387,40 @@ export function App() {
               setActiveTrack('CPNS');
               setActiveView('timeline');
             }}
+            onGoBlog={() => {
+              setActiveView('blog');
+            }}
             onGoMnemonics={() => {
               setActiveView('mnemonics');
+            }}
+          />
+        )}
+
+        {activeView === 'blog' && (
+          <BlogView
+            initialSlug={initialBlogSlug}
+            onActiveSlugChange={handleBlogSlugChange}
+            onTriggerCta={(actionType) => {
+              if (actionType === 'skd') {
+                setActiveTrack('CPNS');
+                setActiveView('exam');
+              } else if (actionType === 'toefl') {
+                setActiveTrack('TOEFL');
+                setActiveView('exam');
+              } else if (actionType === 'timeline') {
+                setActiveTrack('CPNS');
+                setActiveView('timeline');
+              } else if (actionType === 'materials_cpns') {
+                setActiveTrack('CPNS');
+                setMaterialGroup('SKD');
+                setActiveView('materials');
+              } else if (actionType === 'materials_toefl') {
+                setActiveTrack('TOEFL');
+                setMaterialGroup('TOEFL');
+                setActiveView('materials');
+              } else if (actionType === 'mnemonics') {
+                setActiveView('mnemonics');
+              }
             }}
           />
         )}

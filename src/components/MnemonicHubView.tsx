@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ExamCategory, ExamLaunchConfig, ExamTrack, UniversalQuestion } from '../types/question';
 import { CATEGORY_META, LEVEL_META, getEffectiveLevel } from '../utils/scoring';
+import { FormattedFormulaText } from './FormattedFormulaText';
 
 interface MnemonicHubViewProps {
   activeTrack: ExamTrack;
@@ -283,14 +284,19 @@ export function MnemonicHubView({ activeTrack, questions, onStartExam }: Mnemoni
               <h2 className="mnemonic-pattern-title">{cluster.patternName}</h2>
 
               <div className="mnemonic-banner">
-                <div className="mnemonic-banner-label">JEMBATAN KELEDAI (1 POLA UNTUK SEMUA VARIASI)</div>
-                <div className="mnemonic-banner-code">{cluster.mnemonic}</div>
+                <div className="mnemonic-banner-label">Jembatan Keledai · 1 Pola untuk Semua Variasi</div>
+                <div className="mnemonic-banner-code">
+                  <FormattedFormulaText text={cluster.mnemonic} variant="mnemonic" />
+                </div>
               </div>
 
               {cluster.sampleTrick && (
-                <p style={{ fontSize: '0.85rem', color: 'var(--ink-primary)', marginTop: '0.6rem' }}>
-                  <strong>Inti Trik:</strong> {cluster.sampleTrick}
-                </p>
+                <div className="trick-callout" style={{ marginTop: '10px' }}>
+                  <div className="callout-head">
+                    <span>Inti Trik Cepat</span>
+                  </div>
+                  <FormattedFormulaText text={cluster.sampleTrick} variant="trick" />
+                </div>
               )}
 
               {/* List all distinct FR variations belonging to this mnemonic */}
