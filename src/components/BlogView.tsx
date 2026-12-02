@@ -6,7 +6,9 @@ import {
   type BlogCategory,
   type BlogContentBlock,
   type BlogCtaAction,
+  type SchedulePhaseKey,
 } from '../data/blogArticles';
+import { getDaysUntil } from '../data/sscasnTimeline';
 import { FormattedFormulaText } from './FormattedFormulaText';
 
 const BOOKMARKS_KEY = 'lokauji_blog_bookmarks_v1';
@@ -60,6 +62,10 @@ export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta 
   const [bookmarks, setBookmarks] = useState<string[]>(() => loadStringList(BOOKMARKS_KEY));
   const [checkedItems, setCheckedItems] = useState<string[]>(() => loadStringList(CHECKLISTS_KEY));
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [schedulePhase, setSchedulePhase] = useState<'ALL' | SchedulePhaseKey>('ALL');
+  const [expandedScheduleIds, setExpandedScheduleIds] = useState<string[]>(['sch-2']);
+  const [openPdfPreviews, setOpenPdfPreviews] = useState<Record<string, boolean>>({});
+  const [videoFailedUrls, setVideoFailedUrls] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     saveStringList(BOOKMARKS_KEY, bookmarks);
@@ -276,6 +282,238 @@ export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta 
                     />
                     <span className="blog-checklist-text">{item.text}</span>
                   </label>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+
+      case 'video': {
+        const hasError = Boolean(videoFailedUrls[block.src]);
+        return (
+          <div key={key} className="blog-media-card">
+            <div className="blog-media-head">
+              <div style={{ minWidth: 0 }}>
+                <div className="blog-media-kicker">{block.sourceLabel}</div>
+                <div className="blog-media-title">{block.title}</div>
+              </div>
+              <span className="tag tag-blue tag-nowrap mono">{block.fileMeta}</span>
+            </div>
+
+            {hasError ? (
+              <div className="state-box" style={{ margin: 0 }}>
+                <p style={{ fontWeight: 600, marginBottom: '6px' }}>
+                  Video tidak dapat diputar langsung pada jaringan ini
+                </p>
+                <p style={{ fontSize: '13px', color: 'var(--ink-secondary)', marginBottom: '10px' }}>
+                  Buka video tutorial resmi langsung dari server SSCASN BKN melalui tombol di bawah.
+                </p>
+                <a
+                  href={block.src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary btn-sm"
+                >
+                  Putar Video Resmi BKN ↗
+                </a>
+              </div>
+            ) : (
+              <div className="blog-video-frame">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="blog-video-el"
+                  onError={() =>
+                    setVideoFailedUrls((prev) => ({ ...prev, [block.src]: true }))
+                  }
+                >
+                  <source src={block.src} type="video/mp4" />
+                  Browser Anda tidak mendukung pemutar video HTML5.
+                </video>
+              </div>
+            )}
+
+            <div className="blog-media-foot">
+              {block.caption && <p className="blog-media-caption">{block.caption}</p>}
+              <a
+                href={block.src}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost btn-sm blog-media-ext"
+              >
+                Buka Video di Tab Baru ↗
+              </a>
+            </div>
+          </div>
+        );
+      }
+
+      case 'document': {
+        const previewOpen = Boolean(openPdfPreviews[key]);
+        return (
+          <div key={key} className="blog-doc-card">
+            <div className="blog-doc-head">
+              <div className="blog-doc-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                  <polyline points="10 9 9 9 8 9" />
+                </svg>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="blog-media-kicker">Lampiran Resmi BKN</div>
+                <div className="blog-media-title">{block.title}</div>
+                <span className="mono blog-meta-text">{block.fileMeta}</span>
+              </div>
+            </div>
+
+            <p className="blog-doc-summary">{block.summary}</p>
+
+            {block.highlights && block.highlights.length > 0 && (
+              <ul className="blog-doc-highlights">
+                {block.highlights.map((h, hIdx) => (
+                  <li key={hIdx}>{h}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="blog-doc-actions">
+              <a
+                href={block.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary btn-sm"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Buka / Unduh PDF Resmi BKN</span>
+              </a>
+
+              {block.previewUrl && (
+                <button
+                  type="button"
+                  className={`btn btn-sm ${previewOpen ? 'btn-lime' : 'btn-ghost'}`}
+                  aria-expanded={previewOpen}
+                  onClick={() =>
+                    setOpenPdfPreviews((prev) => ({ ...prev, [key]: !prev[key] }))
+                  }
+                >
+                  <span>{previewOpen ? 'Tutup Pratinjau PDF' : 'Pratinjau PDF di Sini'}</span>
+                </button>
+              )}
+            </div>
+
+            {previewOpen && block.previewUrl && (
+              <div className="blog-pdf-viewer-wrap">
+                <iframe
+                  title={block.title}
+                  src={`${block.previewUrl}#view=FitH`}
+                  className="blog-pdf-iframe"
+                />
+                <div className="blog-pdf-fallback-note">
+                  Jika pratinjau tidak tampil pada browser HP tertentu, gunakan tombol{' '}
+                  <a href={block.officialUrl} target="_blank" rel="noopener noreferrer">
+                    Buka / Unduh PDF Resmi BKN
+                  </a>
+                  .
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      case 'interactive_schedule': {
+        const today = new Date();
+        const phaseLabels: { id: 'ALL' | SchedulePhaseKey; label: string }[] = [
+          { id: 'ALL', label: `Semua (${block.items.length})` },
+          { id: 'ADMINISTRASI', label: 'Administrasi' },
+          { id: 'SKD', label: 'SKD' },
+          { id: 'SKB', label: 'SKB' },
+          { id: 'NIP', label: 'Hasil & NIP' },
+        ];
+        const visibleItems =
+          schedulePhase === 'ALL'
+            ? block.items
+            : block.items.filter((it) => it.phase === schedulePhase);
+
+        return (
+          <div key={key} className="blog-schedule-box">
+            <div className="blog-schedule-head">
+              <div>
+                <div className="blog-media-kicker">{block.legalBasis}</div>
+                <div className="blog-schedule-sub">{block.title}</div>
+              </div>
+            </div>
+
+            <div className="blog-cat-bar" role="tablist" aria-label="Filter fase jadwal CPNS 2026">
+              {phaseLabels.map((ph) => (
+                <button
+                  key={ph.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={schedulePhase === ph.id}
+                  className={`blog-cat-pill ${schedulePhase === ph.id ? 'active' : ''}`}
+                  onClick={() => setSchedulePhase(ph.id)}
+                >
+                  {ph.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="blog-schedule-list">
+              {visibleItems.map((item, idx) => {
+                const startDays = getDaysUntil(item.startDate, today);
+                const endDays = getDaysUntil(item.endDate, today);
+                const statusLabel =
+                  endDays < 0
+                    ? 'Selesai'
+                    : startDays <= 0
+                      ? `Aktif · ${endDays}h lagi`
+                      : `H-${startDays}`;
+                const statusClass =
+                  endDays < 0 ? 'tag' : startDays <= 0 ? 'tag tag-lime' : 'tag tag-blue';
+                const isOpen = expandedScheduleIds.includes(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    className={`blog-schedule-item ${startDays <= 0 && endDays >= 0 ? 'is-active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="blog-schedule-trigger"
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        setExpandedScheduleIds((prev) =>
+                          prev.includes(item.id)
+                            ? prev.filter((x) => x !== item.id)
+                            : [...prev, item.id]
+                        )
+                      }
+                    >
+                      <span className="blog-schedule-step mono">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="blog-schedule-main">
+                        <div className="blog-schedule-meta">
+                          <span className="mono blog-schedule-date">{item.dateLabel}</span>
+                          <span className={`${statusClass} tag-nowrap`}>{statusLabel}</span>
+                        </div>
+                        <div className="blog-schedule-title">{item.title}</div>
+                      </div>
+                      <span className="blog-schedule-caret" aria-hidden="true">
+                        {isOpen ? '▴' : '▾'}
+                      </span>
+                    </button>
+                    {isOpen && <div className="blog-schedule-note">{item.note}</div>}
+                  </div>
                 );
               })}
             </div>

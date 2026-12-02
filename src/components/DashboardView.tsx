@@ -1115,7 +1115,7 @@ export function DashboardView({
               </button>
               <button type="button" className="quiet-link-row" onClick={onGoBlog}>
                 <span>Blog &amp; Playbook 1x Tes Lolos</span>
-                <span className="quiet-link-meta">8 panduan</span>
+                <span className="quiet-link-meta">9 panduan</span>
               </button>
               <button
                 type="button"

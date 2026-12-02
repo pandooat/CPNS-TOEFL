@@ -11,13 +11,48 @@ export interface BlogListItem {
   body: string;
 }
 
+export type SchedulePhaseKey = 'ADMINISTRASI' | 'SKD' | 'SKB' | 'NIP';
+
+export interface InteractiveScheduleItem {
+  id: string;
+  phase: SchedulePhaseKey;
+  title: string;
+  dateLabel: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  note: string;
+}
+
 export type BlogContentBlock =
   | { type: 'paragraph'; text: string }
   | { type: 'callout'; tone: 'blue' | 'lime' | 'warn'; title: string; text: string }
   | { type: 'list'; ordered?: boolean; items: BlogListItem[] }
   | { type: 'formula'; label: string; expression: string; note?: string }
   | { type: 'table'; caption?: string; headers: string[]; rows: string[][] }
-  | { type: 'checklist'; groupId: string; title?: string; items: { id: string; text: string; hint?: string }[] };
+  | { type: 'checklist'; groupId: string; title?: string; items: { id: string; text: string; hint?: string }[] }
+  | {
+      type: 'video';
+      title: string;
+      src: string;
+      sourceLabel: string;
+      fileMeta: string;
+      caption?: string;
+    }
+  | {
+      type: 'document';
+      title: string;
+      officialUrl: string;
+      previewUrl?: string;
+      fileMeta: string;
+      summary: string;
+      highlights?: string[];
+    }
+  | {
+      type: 'interactive_schedule';
+      title: string;
+      legalBasis: string;
+      items: InteractiveScheduleItem[];
+    };
 
 export interface BlogSection {
   id: string;
@@ -264,6 +299,251 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ctaDesc: 'Terapkan aturan 54 detik dan urutan TKP → TIU → TWK langsung pada simulasi CAT 110 soal LokaUji.',
     primaryCta: { type: 'skd', label: 'Mulai Simulasi SKD 110 Soal' },
     secondaryCta: { type: 'timeline', label: 'Buka Jadwal 15 Tahap BKN' },
+  },
+
+  // 2. INTERACTIVE — Resmi Dibuka! Jadwal Lengkap CPNS 2026 + Video Tutorial BKN + Buku Panduan PDF v1.1
+  {
+    slug: 'resmi-dibuka-jadwal-lengkap-seleksi-cpns-2026',
+    category: 'CPNS',
+    badge: 'Resmi BKN · Video & PDF',
+    title: 'Resmi Dibuka: Jadwal Lengkap Seleksi CPNS 2026, Video Tutorial & Buku Panduan SSCASN',
+    subtitle: 'Panduan interaktif jadwal resmi Surat BKN No. 7758/B-KS.04.01/SD/K/2026 (Nov 2026 – Mei 2027), dilengkapi video tutorial pendaftaran akun SSCASN dan buku panduan PDF v1.1 resmi BKN.',
+    excerpt: 'BKN resmi merilis jadwal seleksi CPNS 2026 mulai pendaftaran 27 November 2026 hingga penetapan NIP Mei 2027. Tonton video tutorial resmi dan akses Buku Panduan SSCASN v1.1 langsung di sini.',
+    author: 'Redaksi LokaUji',
+    updatedAt: '3 Des 2026',
+    readMinutes: 6,
+    tags: ['Resmi BKN 2026', 'Jadwal CPNS', 'Tutorial SSCASN', 'Buku Panduan v1.1'],
+    sections: [
+      {
+        id: 'ringkasan-resmi-bkn',
+        kicker: 'Pengumuman Resmi',
+        heading: 'Pendaftaran Dimulai 27 November 2026 hingga Penetapan NIP Mei 2027',
+        blocks: [
+          {
+            type: 'callout',
+            tone: 'blue',
+            title: 'Dasar Hukum: Surat BKN No. 7758/B-KS.04.01/SD/K/2026 (24 November 2026)',
+            text: 'Pengumuman seleksi berlangsung 25 November – 9 Desember 2026, dan pendaftaran akun serta pemilihan formasi dibuka resmi pada 27 November – 21 Desember 2026 di portal sscasn.bkn.go.id.',
+          },
+          {
+            type: 'paragraph',
+            text: 'Rangkaian pengadaan CPNS Tahun Anggaran 2026 berjalan berurutan mulai dari verifikasi administrasi hingga 4 Januari 2027, pelaksanaan SKD berbasis CAT BKN pada 2–21 Februari 2027, SKB CAT dan Non-CAT pada Maret–April 2027, sampai pengisian Daftar Riwayat Hidup (DRH) dan usul penetapan NIP pada Mei 2027.',
+          },
+        ],
+      },
+      {
+        id: 'jadwal-interaktif-cpns-2026',
+        kicker: 'Kalender Interaktif',
+        heading: 'Eksplorasi Jadwal Lengkap Seleksi CPNS 2026 per Fase',
+        blocks: [
+          {
+            type: 'interactive_schedule',
+            title: 'Filter per fase atau klik tahap mana saja untuk melihat catatan pelaksanaannya',
+            legalBasis: 'Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026',
+            items: [
+              {
+                id: 'sch-1',
+                phase: 'ADMINISTRASI',
+                title: 'Pengumuman Seleksi CPNS 2026',
+                dateLabel: '25 Nov – 9 Des 2026',
+                startDate: '2026-11-25',
+                endDate: '2026-12-09',
+                note: 'Rilis rincian kebutuhan formasi, syarat kualifikasi prodi, batas usia, dan dokumen khusus masing-masing kementerian/lembaga.',
+              },
+              {
+                id: 'sch-2',
+                phase: 'ADMINISTRASI',
+                title: 'Pendaftaran Seleksi di Portal SSCASN',
+                dateLabel: '27 Nov – 21 Des 2026',
+                startDate: '2026-11-27',
+                endDate: '2026-12-21',
+                note: 'Buat akun SSCASN, aktivasi MFA, pilih 1 instansi & 1 jabatan, unggah dokumen hasil scan asli berwarna, lalu finalisasi sebelum H-3 (18 Des) agar terhindar dari kepadatan server.',
+              },
+              {
+                id: 'sch-3',
+                phase: 'ADMINISTRASI',
+                title: 'Seleksi Administrasi',
+                dateLabel: '27 Nov 2026 – 4 Jan 2027',
+                startDate: '2026-11-27',
+                endDate: '2027-01-04',
+                note: 'Verifikasi kesesuaian berkas pelamar oleh panitia instansi. Hasilnya diumumkan pada 5–8 Januari 2027.',
+              },
+              {
+                id: 'sch-4',
+                phase: 'ADMINISTRASI',
+                title: 'Pengumuman Hasil Seleksi Administrasi',
+                dateLabel: '5 – 8 Jan 2027',
+                startDate: '2027-01-05',
+                endDate: '2027-01-08',
+                note: 'Cek status Memenuhi Syarat (MS) atau Tidak Memenuhi Syarat (TMS) langsung di dasbor akun SSCASN.',
+              },
+              {
+                id: 'sch-5',
+                phase: 'ADMINISTRASI',
+                title: 'Masa Sanggah & Jawab Sanggah Administrasi',
+                dateLabel: '9 – 13 Jan 2027',
+                startDate: '2027-01-09',
+                endDate: '2027-01-13',
+                note: 'Pengajuan sanggah berlangsung 9–11 Jan 2027 dan jawaban sanggah instansi hingga 13 Jan 2027. Pengumuman pasca sanggah rilis 14–16 Jan 2027.',
+              },
+              {
+                id: 'sch-6',
+                phase: 'SKD',
+                title: 'Pemetaan Lokasi & Penjadwalan SKD',
+                dateLabel: '17 – 26 Jan 2027',
+                startDate: '2027-01-17',
+                endDate: '2027-01-26',
+                note: 'Pemetaan titik lokasi SKD oleh BKN berlangsung 17–22 Jan 2027, dilanjutkan penjadwalan sesi 23–26 Jan 2027.',
+              },
+              {
+                id: 'sch-7',
+                phase: 'SKD',
+                title: 'Pengumuman Daftar Peserta, Waktu & Tempat SKD',
+                dateLabel: '27 Jan – 1 Feb 2027',
+                startDate: '2027-01-27',
+                endDate: '2027-02-01',
+                note: 'Cetak Kartu Peserta Ujian berwarna dan cek titik lokasi ujian serta sesi CAT harian minimal H-1.',
+              },
+              {
+                id: 'sch-8',
+                phase: 'SKD',
+                title: 'Pelaksanaan SKD CPNS (CAT BKN)',
+                dateLabel: '2 – 21 Feb 2027',
+                startDate: '2027-02-02',
+                endDate: '2027-02-21',
+                note: 'Ujian CAT 110 soal dalam 100 menit (TWK 30, TIU 35, TKP 45). Pengolahan nilai berlangsung 17–28 Feb 2027.',
+              },
+              {
+                id: 'sch-9',
+                phase: 'SKD',
+                title: 'Pengumuman Hasil SKD CPNS',
+                dateLabel: '1 – 7 Mar 2027',
+                startDate: '2027-03-01',
+                endDate: '2027-03-07',
+                note: 'Peserta berstatus P/L (maksimal 3x kebutuhan formasi yang memenuhi passing grade) berhak melaju ke tahap SKB.',
+              },
+              {
+                id: 'sch-10',
+                phase: 'SKB',
+                title: 'Pemetaan, Pemilihan Lokasi & Penjadwalan SKB CAT',
+                dateLabel: '16 – 29 Mar 2027',
+                startDate: '2027-03-16',
+                endDate: '2027-03-29',
+                note: 'Pemetaan tilok 16–17 Mar, peserta memilih tilok 18–20 Mar, penjadwalan 21–23 Mar, dan pengumuman jadwal SKB CAT pada 24–29 Mar 2027.',
+              },
+              {
+                id: 'sch-11',
+                phase: 'SKB',
+                title: 'Pelaksanaan SKB CAT & SKB Non-CAT',
+                dateLabel: '30 Mar – 12 Apr 2027',
+                startDate: '2027-03-30',
+                endDate: '2027-04-12',
+                note: 'SKB dengan CAT BKN berlangsung 30 Mar – 6 Apr 2027, sedangkan SKB Non-CAT (wawancara/praktik/fisik/psikotes) dijadwalkan 3–12 Apr 2027.',
+              },
+              {
+                id: 'sch-12',
+                phase: 'NIP',
+                title: 'Integrasi Nilai SKD–SKB & Pengumuman Hasil Akhir',
+                dateLabel: '13 – 20 Apr 2027',
+                startDate: '2027-04-13',
+                endDate: '2027-04-20',
+                note: 'Integrasi nilai (40% SKD + 60% SKB) pada 13–17 Apr 2027, disusul pengumuman kelulusan akhir 15–20 Apr 2027.',
+              },
+              {
+                id: 'sch-13',
+                phase: 'NIP',
+                title: 'Masa Sanggah Akhir & Pengumuman Pasca Sanggah',
+                dateLabel: '21 Apr – 2 Mei 2027',
+                startDate: '2027-04-21',
+                endDate: '2027-05-02',
+                note: 'Sanggah hasil akhir 21–23 Apr, jawab sanggah hingga 24 Apr, pengolahan 25–28 Apr, dan pengumuman pasca sanggah 29 Apr – 2 Mei 2027.',
+              },
+              {
+                id: 'sch-14',
+                phase: 'NIP',
+                title: 'Pengisian DRH & Usul Penetapan NIP CPNS',
+                dateLabel: '3 – 22 Mei 2027',
+                startDate: '2027-05-03',
+                endDate: '2027-05-22',
+                note: 'Peserta lulus wajib mengisi Daftar Riwayat Hidup (DRH) pada 3–17 Mei 2027 untuk proses usul penetapan NIP pada 8–22 Mei 2027.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'video-tutorial-sscasn',
+        kicker: 'Video Panduan Resmi BKN',
+        heading: 'Tutorial Pendaftaran Akun SSCASN 2026 (v1.0)',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Tonton video tutorial resmi dari BKN di bawah ini sebelum membuat akun agar proses validasi NIK/KK Dukcapil, swafoto liveness detection, dan aktivasi keamanan akun (MFA) berjalan lancar tanpa kendala.',
+          },
+          {
+            type: 'video',
+            title: 'Video Tutorial Pendaftaran Akun SSCASN BKN (v1.0)',
+            src: 'https://sscasn.bkn.go.id/assets/video/tutorial_pendaftaran_akun_sscasn_v1_0.mp4',
+            sourceLabel: 'Sumber Resmi: sscasn.bkn.go.id',
+            fileMeta: 'MP4 · 15,5 MB',
+            caption: 'Ikuti urutan pengisian data kependudukan, swafoto aktif (liveness), dan pencetakan Kartu Informasi Akun persis seperti panduan video resmi BKN.',
+          },
+          {
+            type: 'checklist',
+            groupId: 'blog-tutorial-akun-sscasn',
+            title: 'Checklist Sambil Menonton Video Pendaftaran Akun:',
+            items: [
+              { id: 'vid-1', text: 'Siapkan KTP asli dan Kartu Keluarga (NIK & Nomor KK valid Dukcapil).' },
+              { id: 'vid-2', text: 'Gunakan email Gmail pribadi aktif dan nomor HP aktif untuk OTP/MFA.' },
+              { id: 'vid-3', text: 'Pastikan pencahayaan cukup saat swafoto liveness detection tanpa masker/kacamata gelap.' },
+              { id: 'vid-4', text: 'Simpan PDF Kartu Informasi Akun SSCASN dan catat kode cadangan MFA di tempat aman.' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'buku-panduan-pdf-sscasn',
+        kicker: 'Lampiran Dokumen Resmi',
+        heading: 'Buku Panduan Pendaftaran SSCASN 2026 (PDF v1.1)',
+        blocks: [
+          {
+            type: 'document',
+            title: 'Buku Panduan Pendaftaran SSCASN CPNS 2026 — Versi 1.1',
+            officialUrl: 'https://sscasn.bkn.go.id/assets/dokumen/buku_panduan_pendaftaran_sscasn_v1_1.pdf',
+            previewUrl: '/docs/buku_panduan_pendaftaran_sscasn_v1_1.pdf',
+            fileMeta: 'PDF Resmi BKN · 2,87 MB',
+            summary: 'Dokumen petunjuk teknis resmi dari BKN yang memuat langkah demi langkah registrasi akun, aktivasi MFA, pemilihan formasi, tata cara unggah berkas penyederhanaan 2026, hingga cetak kartu pendaftaran.',
+            highlights: [
+              'Alur lengkap registrasi akun SSCASN & pemecahan masalah data Dukcapil.',
+              'Panduan aktivasi MFA (Multi-Factor Authentication) & swafoto liveness.',
+              'Ketentuan penyederhanaan unggah berkas (gabungan Surat Lamaran + Pernyataan & Transkrip Nilai).',
+              'Langkah verifikasi final di halaman Resume sebelum klik Akhiri Pendaftaran.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'strategi-persiapan-skd',
+        kicker: 'Persiapan Menuju Februari 2027',
+        heading: 'Waktu Persiapan SKD Semakin Dekat — Mulai Latihan CAT Terukur',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Dengan pendaftaran yang dibuka 27 November 2026 dan pelaksanaan SKD CAT pada 2–21 Februari 2027, peserta hanya memiliki waktu sekitar 8–9 minggu efektif. Membaca teori saja tidak cukup — kunci tembus ranking 3x formasi adalah membiasakan diri menghadapi timer 100 menit CAT, mengenali pola jebakan HOTS TWK/TIU/TKP, dan mengevaluasi soal yang salah secara rutin.',
+          },
+          {
+            type: 'callout',
+            tone: 'lime',
+            title: 'Rekomendasi Ritme Mingguan LokaUji',
+            text: 'Jalankan minimal 3 sesi latihan ber-timer per minggu, bedah pembahasan serta trik cepatnya, lalu pantau gap skor terhadap target formasi pilihanmu di Dashboard Peserta.',
+          },
+        ],
+      },
+    ],
+    ctaTitle: 'Mulai Simulasi CAT SKD 110 Soal Sekarang',
+    ctaDesc: 'Biasakan ritme 100 menit ujian resmi BKN lengkap dengan pembahasan, jembatan keledai matematis, dan analisis skor real-time.',
+    primaryCta: { type: 'skd', label: 'Mulai Simulasi SKD 110 Soal' },
+    secondaryCta: { type: 'timeline', label: 'Buka Diagram Alur 15 Tahap' },
   },
 
   // 2. Checklist Administrasi SSCASN 2026 Anti-TMS (adapted from 04-Checklist-Administrasi-SSCASN-2026-Anti-TMS.md)

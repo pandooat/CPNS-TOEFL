@@ -10,3 +10,7 @@
 
 /audio/*
   Cache-Control: public, max-age=31536000, immutable
+
+/docs/*
+  X-Frame-Options: SAMEORIGIN
+  Cache-Control: public, max-age=604800

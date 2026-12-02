@@ -30,6 +30,30 @@ describe('blogArticles catalog integrity', () => {
     ).toBe(true);
   });
 
+  it('includes the interactive CPNS 2026 Official Schedule article with BKN video embed and PDF v1.1 guide', () => {
+    const official = BLOG_ARTICLES.find(
+      (a) => a.slug === 'resmi-dibuka-jadwal-lengkap-seleksi-cpns-2026'
+    );
+    expect(official).toBeDefined();
+    const allBlocks = official!.sections.flatMap((s) => s.blocks);
+    expect(
+      allBlocks.some(
+        (b) =>
+          b.type === 'video' &&
+          b.src === 'https://sscasn.bkn.go.id/assets/video/tutorial_pendaftaran_akun_sscasn_v1_0.mp4'
+      )
+    ).toBe(true);
+    expect(
+      allBlocks.some(
+        (b) =>
+          b.type === 'document' &&
+          b.officialUrl ===
+            'https://sscasn.bkn.go.id/assets/dokumen/buku_panduan_pendaftaran_sscasn_v1_1.pdf'
+      )
+    ).toBe(true);
+    expect(allBlocks.some((b) => b.type === 'interactive_schedule')).toBe(true);
+  });
+
   it('keeps titles and section headings free of decorative emoji slop', () => {
     for (const article of BLOG_ARTICLES) {
       expect(EMOJI_RE.test(article.title), `Emoji in title: ${article.title}`).toBe(false);
