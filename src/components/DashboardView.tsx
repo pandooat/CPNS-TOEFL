@@ -15,6 +15,7 @@ import {
   getEffectiveLevel,
 } from '../utils/scoring';
 import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
+import { TIU_2026_SOURCE_NAME } from '../data/tiu2026Expansion';
 import type { CloudUser } from '../services/cloudAuth';
 import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
 import { GoogleLogoIcon } from './AuthModal';
@@ -89,7 +90,7 @@ export function DashboardView({
   const focusedTrack: 'CPNS' | 'TOEFL' = activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS';
 
   const getSkdSetQuestions = (setNum: 1 | 2 | 3) => {
-    const inSet = questions.filter((q) => (q.examSet ?? 1) === setNum);
+    const inSet = questions.filter((q) => q.examSet === setNum);
     return [
       ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
       ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
@@ -98,7 +99,7 @@ export function DashboardView({
   };
 
   const getSkbSetQuestions = (setNum: 1 | 2 | 3) => {
-    const inSet = questions.filter((q) => (q.examSet ?? 1) === setNum);
+    const inSet = questions.filter((q) => q.examSet === setNum);
     return [
       ...inSet.filter((q) => q.category === 'SKB_BPKP').slice(0, 45),
       ...inSet.filter((q) => q.category === 'SKB_KEMENKEU').slice(0, 40),
@@ -151,6 +152,21 @@ export function DashboardView({
   ]);
 
   const clozeQuestions = questions.filter((q) => q.type === 'cloze');
+  const tiu2026Questions = useMemo(
+    () =>
+      questions.filter(
+        (q) => q.sourceName === TIU_2026_SOURCE_NAME || q.id.startsWith('tiu2026-')
+      ),
+    [questions]
+  );
+  const tiu2026Verbal = useMemo(
+    () => tiu2026Questions.filter((q) => !q.svgFigure),
+    [tiu2026Questions]
+  );
+  const tiu2026Figural = useMemo(
+    () => tiu2026Questions.filter((q) => Boolean(q.svgFigure)),
+    [tiu2026Questions]
+  );
   const importedCustom = questions.filter(
     (q) => q.sourceFormat && q.sourceFormat !== 'STARTER' && q.sourceFormat !== 'ANKI'
   );
@@ -687,7 +703,8 @@ export function DashboardView({
             </div>
             <h3 className="edtech-card-title">Tes Intelegensia Umum</h3>
             <p className="edtech-card-desc">
-              Analogi, silogisme, deret angka, soal cerita hitung cepat, dan penalaran figural.
+              Silogisme, analitis, penalaran induktif 2026, deret hitung, serta figural &amp;
+              matriks 3×3.
             </p>
             <div className="edtech-card-meta" style={{ marginTop: 'auto' }}>
               {activeTiu.length} soal · 35 menit
@@ -777,6 +794,75 @@ export function DashboardView({
             </button>
           </article>
         </div>
+
+        {tiu2026Questions.length > 0 && (
+          <article className="tiu2026-spotlight" aria-labelledby="tiu2026-spotlight-heading">
+            <div className="tiu2026-spotlight-copy">
+              <div className="tiu2026-spotlight-badges">
+                <span className="tag tag-lime">UPDATE KISI-KISI 2026</span>
+                <span className="tag tag-blue">{tiu2026Questions.length} Soal Baru · HOTS/HOTS+</span>
+              </div>
+              <h3 id="tiu2026-spotlight-heading" className="tiu2026-spotlight-title">
+                Paket Khusus TIU CPNS 2026: Induktif, Matriks 3×3 &amp; Penalaran Mendalam
+              </h3>
+              <p className="tiu2026-spotlight-desc">
+                Mencakup Silogisme &amp; Analitis yang diperdalam, model baru{' '}
+                <strong>Penalaran Induktif</strong> (pola, tren, generalisasi), serta Figural
+                Analogi, Serial 4 langkah, dan model baru <strong>Penalaran Matriks 3×3</strong>{' '}
+                multi-perspektif dengan ilustrasi SVG tajam.
+              </p>
+            </div>
+            <div className="tiu2026-spotlight-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() =>
+                  onStartExam({
+                    title: `Paket Khusus TIU CPNS 2026 (${tiu2026Questions.length} Soal · 30 Menit)`,
+                    mode: 'active',
+                    shuffleOptions,
+                    durationMin: 30,
+                    questionIds: tiu2026Questions.map((q) => q.id),
+                  })
+                }
+              >
+                Latih Semua ({tiu2026Questions.length} Soal)
+              </button>
+              <button
+                type="button"
+                className="btn btn-lime btn-sm"
+                disabled={tiu2026Verbal.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `TIU 2026 Verbal: Silogisme, Analitis & Induktif (${tiu2026Verbal.length} Soal)`,
+                    mode: 'active',
+                    shuffleOptions,
+                    durationMin: 18,
+                    questionIds: tiu2026Verbal.map((q) => q.id),
+                  })
+                }
+              >
+                Verbal &amp; Induktif ({tiu2026Verbal.length})
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={tiu2026Figural.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `TIU 2026 Figural: Analogi, Serial & Matriks 3x3 (${tiu2026Figural.length} Soal)`,
+                    mode: 'active',
+                    shuffleOptions: false,
+                    durationMin: 15,
+                    questionIds: tiu2026Figural.map((q) => q.id),
+                  })
+                }
+              >
+                Figural &amp; Matriks ({tiu2026Figural.length})
+              </button>
+            </div>
+          </article>
+        )}
       </section>
 
       {/* 4. Seksi Kategori 2: "Persiapan TOEFL" (design.md Section 4.5 — Cyan-to-Lime Gradient Container) */}

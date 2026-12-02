@@ -247,6 +247,32 @@ export const CPNS_HIGH_FREQ_MATERIALS: StudyMaterialItem[] = [
     matchKeywords: ['analitis', 'duduk', 'urutan', 'jadwal', 'meja', 'posisi'],
   },
   {
+    id: 'mat-tiu-induktif',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Verbal 2026 (Model Baru): Penalaran Induktif (Pola, Tren & Generalisasi)',
+    subtopicTag: 'TIU Verbal · Penalaran Induktif 2026',
+    frequency: 'WAJIB_KUASAI',
+    frCoverage: 'Update KepmenPANRB 674/2026 · Model Baru',
+    estimatedShare: '4–5 dari 35 soal TIU 2026',
+    summary:
+      'Model soal verbal baru pada kisi-kisi TIU CPNS 2026 yang menguji kemampuan membaca pola keteraturan data, tren multi-periode, faktor pembeda (metode kesesuaian/perbedaan), dan menarik generalisasi paling valid tanpa klaim ekstrem.',
+    keyPoints: [
+      'Pola Data Observasi: Urutkan nilai variabel utama (misal rendah → tinggi) lalu cek apakah variabel lain konsisten naik atau turun.',
+      'Analisis Tren Multi-Periode: Baca arah kecenderungan antar tahun tanpa melakukan over-extrapolation ("pasti 0" atau rasio konstan 1:1 padahal selisih berubah).',
+      'Generalisasi Valid: Rangkum syarat bersama dari kasus berhasil sekaligus kasus pengecualiannya; hindari kata absolut ("semua", "pasti", "satu-satunya", "dijamin").',
+      'Metode Kesesuaian & Perbedaan (Mill): Faktor penyebab paling konsisten adalah faktor yang selalu hadir pada seluruh kasus sukses dan selalu absen pada kasus gagal.',
+    ],
+    formulasOrRules: [
+      'Rumus Eliminasi Induktif: Coret opsi berklaim mutlak ("pasti/selalu/100%") dan opsi yang membawa informasi di luar data teks.',
+    ],
+    hotsTrap:
+      'Peserta sering memilih opsi yang terdengar logis menurut pengetahuan umum tetapi tidak tercantum di data, atau memilih ekstrapolasi ekstrem dari korelasi parsial.',
+    fastStrategy:
+      'Urutkan angka di data, tandai faktor pembeda unik, lalu langsung coret opsi ekstrem ("semua/dijamin/nol mutlak") untuk mengunci simpulan paling proporsional.',
+    matchKeywords: ['induktif', 'generalisasi', 'tren', 'pola data', 'faktor pembeda', 'sampel'],
+  },
+  {
     id: 'mat-tiu-analogi',
     category: 'TIU',
     group: 'SKD',
@@ -353,23 +379,23 @@ export const CPNS_HIGH_FREQ_MATERIALS: StudyMaterialItem[] = [
     id: 'mat-tiu-figural',
     category: 'TIU',
     group: 'SKD',
-    title: 'Figural: Rotasi, Pencerminan, Ketidaksamaan & Matriks Gambar',
-    subtopicTag: 'TIU Figural · Spasial',
+    title: 'Figural 2026: Analogi, Serial & Penalaran Matriks 3×3 Multi-Perspektif',
+    subtopicTag: 'TIU Figural · Analogi, Serial & Matriks 3×3',
     frequency: 'LUMBUNG_POIN',
-    frCoverage: 'FR 2021–2026 · 6–9 Soal Lumbung Poin',
+    frCoverage: 'Update KepmenPANRB 674/2026 · 6–9 Soal',
     estimatedShare: '6–9 dari 35 soal TIU',
     summary:
-      'Subtes figural (analogi gambar, serial, ketidaksamaan, dan matriks 3×3) adalah lumbung poin tercepat di TIU jika tahu pola transformasinya.',
+      'Subtes figural 2026 berfokus pada Analogi Figural, Serial Figural 4 langkah, dan model baru Penalaran Matriks 3×3 yang harus dibaca dari berbagai perspektif (baris, kolom, maupun diagonal).',
     keyPoints: [
-      'Analogi & Serial Gambar: Cek 1 elemen dulu (misal titik hitam/panah) — lacak rotasi (45°/90° searah atau berlawanan jarum jam), perubahan warna (hitam↔putih), dan penambahan/pengurangan sisi.',
-      'Ketidaksamaan (Odd One Out): 4 gambar adalah hasil ROTASI murni dari bentuk yang sama, sedangkan 1 gambar adalah hasil PENCERMINAN (mirror flip) atau jumlah elemen berbeda.',
-      'Matriks 3×3: Cek pola per baris (kiri→kanan) atau per kolom (atas→bawah): penjumlahan elemen, eliminasi elemen yang sama (XOR), atau rotasi bertahap.',
+      'Analogi Figural: Identifikasi 2–3 transformasi serentak (tukar luar–dalam, inversi isi, tambah sisi +1, rotasi 90°/135°, atau pencerminan horizontal).',
+      'Serial Figural 2026: Pisahkan orbit tiap elemen (misal panah +45° CW vs titik sudut CCW, atau rotasi akseleratif +45°, +90°, +135°, +180°).',
+      'Penalaran Matriks 3×3 Multi-Perspektif (Model Baru): Uji dari perspektif Baris, Kolom, dan Diagonal — meliputi distribusi Latin Square (3 bentuk × 3 isi × 3 posisi), Superimpose/XOR garis (garis sama hilang), penjumlahan elemen (Sel 1 + Sel 2 = Sel 3), dan sumbu gerak berlawanan.',
     ],
     hotsTrap:
-      'Melihat keseluruhan gambar sekaligus bikin pusing. Di soal ketidaksamaan, bentuk asimetris yang di-mirror sering terlihat mirip sekilas dengan hasil rotasi 180°.',
+      'Pada Matriks 3×3 2026, melihat dari 1 baris saja sering terkecoh oleh 2 opsi mirip. Selalu lakukan verifikasi silang melalui Kolom ke-3 atau Diagonal Utama.',
     fastStrategy:
-      'Isolasi 1 bagian kecil yang mencolok, eliminasi 3 opsi salah dalam 10 detik, lalu baru cek elemen kedua untuk memilih antara 2 opsi tersisa.',
-    matchKeywords: ['figural', 'gambar', 'rotasi', 'matriks', 'cermin', 'serial'],
+      'Isolasi 1 atribut paling mencolok dulu (misal bentuk atau jumlah titik) untuk mengeliminasi 3 opsi dalam 10 detik, lalu verifikasi silang baris × kolom untuk mengunci jawaban pasti.',
+    matchKeywords: ['figural', 'gambar', 'rotasi', 'matriks', 'cermin', 'serial', 'analogi figural'],
   },
 
   // ======================== SKD — TKP (6 ASPEK RESMI BKN) ========================

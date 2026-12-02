@@ -1,0 +1,22 @@
+{
+  "name": "LokaUji 2026 - Latihan CAT CPNS & TOEFL ITP",
+  "short_name": "LokaUji",
+  "icons": [
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable any"
+    }
+  ],
+  "theme_color": "#0091FF",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "start_url": "/"
+}

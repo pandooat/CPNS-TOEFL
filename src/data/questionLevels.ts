@@ -7,7 +7,7 @@ export interface QuestionLevelSpec {
 
 /**
  * Curated cognitive taxonomy tags (Revised Bloom C1-C6 & CPNS LOTS/MOTS/HOTS/HOTS+)
- * explicitly mapped for all 638 starter questions across Sesi 1, Sesi 2, Sesi 3, and Anki Cloze.
+ * explicitly mapped for all 668 starter questions across Sesi 1-3, Paket Update TIU 2026, and Anki Cloze.
  */
 export const STARTER_QUESTION_LEVELS: Record<string, QuestionLevelSpec> = {
   "twk-1": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
@@ -648,6 +648,36 @@ export const STARTER_QUESTION_LEVELS: Record<string, QuestionLevelSpec> = {
   "cloze-6": { difficultyLevel: "LOTS", bloomCode: "C2" },
   "cloze-7": { difficultyLevel: "LOTS", bloomCode: "C2" },
   "cloze-8": { difficultyLevel: "LOTS", bloomCode: "C2" },
+  "tiu2026-1": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-2": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-3": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-4": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-5": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-6": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-7": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-8": { difficultyLevel: "HOTS_PLUS", bloomCode: "C6" },
+  "tiu2026-9": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-10": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-11": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-12": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-13": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-14": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-15": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-16": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-17": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-18": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-19": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-20": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-21": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-22": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-23": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-24": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-25": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-26": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-27": { difficultyLevel: "HOTS_PLUS", bloomCode: "C6" },
+  "tiu2026-28": { difficultyLevel: "HOTS", bloomCode: "C4" },
+  "tiu2026-29": { difficultyLevel: "HOTS_PLUS", bloomCode: "C5" },
+  "tiu2026-30": { difficultyLevel: "HOTS_PLUS", bloomCode: "C6" },
 };
 
 export function parseCognitiveLevelTag(raw?: string): QuestionLevelSpec | null {
@@ -678,10 +708,10 @@ export function inferCognitiveLevel(
     return { difficultyLevel: 'LOTS', bloomCode: 'C1' };
   }
   if (q.category === 'TIU') {
-    if (/matriks 3x3|penalaran analitis|meja bundar|2 baris|6 lantai|jadwal|kombinasi|permutasi|peluang/.test(text)) {
+    if (/matriks 3x3|multi-perspektif|penalaran analitis|meja bundar|2 baris|6 lantai|jadwal|kombinasi|permutasi|peluang|dilema destruktif/.test(text)) {
       return { difficultyLevel: 'HOTS_PLUS', bloomCode: 'C5' };
     }
-    if (q.svgFigure || /tollens|kontraposisi|de morgan|negasi implikasi|berantai|proyek berhenti|susul|kerja bersama|rata-rata|diskon bertingkat|dua larik|bertingkat|fibonacci/.test(text)) {
+    if (q.svgFigure || /penalaran induktif|generalisasi|tren|tollens|kontraposisi|de morgan|negasi implikasi|berantai|proyek berhenti|susul|kerja bersama|rata-rata|diskon bertingkat|dua larik|bertingkat|fibonacci/.test(text)) {
       return { difficultyLevel: 'HOTS', bloomCode: 'C4' };
     }
     if (/operasi pecahan|selisih kuadrat|perbandingan senilai|sinonim|antonim/.test(sub) || q.prompt.length < 75) {

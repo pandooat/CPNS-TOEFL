@@ -5,6 +5,7 @@ import { SKD_SESSION_2_QUESTIONS } from './skdSession2';
 import { SKD_SESSION_3_QUESTIONS } from './skdSession3';
 import { SKB_SESSION_2_QUESTIONS } from './skbSession2';
 import { SKB_SESSION_3_QUESTIONS } from './skbSession3';
+import { TIU_2026_EXPANSION_QUESTIONS } from './tiu2026Expansion';
 import { STARTER_QUESTION_LEVELS, inferCognitiveLevel } from './questionLevels';
 
 const FIGURAL_ROTATION_SVG = `<svg viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="Serial rotasi gambar figural 3 langkah dan kotak tanda tanya" xmlns="http://www.w3.org/2000/svg">
@@ -2212,6 +2213,7 @@ export const STARTER_QUESTIONS: UniversalQuestion[] = [
   ...SKB_SESSION_2_QUESTIONS,
   ...SKD_SESSION_3_QUESTIONS,
   ...SKB_SESSION_3_QUESTIONS,
+  ...TIU_2026_EXPANSION_QUESTIONS,
   ...CLOZE_STARTER_QUESTIONS,
 ]
   .map((q) => {

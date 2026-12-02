@@ -19,6 +19,7 @@ import {
   getEffectiveLevel,
 } from '../utils/scoring';
 import { FormattedFormulaText } from './FormattedFormulaText';
+import { TIU_2026_SOURCE_NAME } from '../data/tiu2026Expansion';
 
 interface BankViewProps {
   activeTrack: ExamTrack;
@@ -71,7 +72,7 @@ export function BankView({
 }: BankViewProps) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | ExamCategory>('ALL');
-  const [selectedSet, setSelectedSet] = useState<'ALL' | '1' | '2' | '3'>('ALL');
+  const [selectedSet, setSelectedSet] = useState<'ALL' | '1' | '2' | '3' | 'TIU2026'>('ALL');
   const [selectedLevel, setSelectedLevel] = useState<'ALL' | CognitiveLevel>('ALL');
   const [editing, setEditing] = useState<UniversalQuestion | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -94,7 +95,11 @@ export function BankView({
     return questions.filter((item) => {
       if (activeTrack !== 'ALL' && CATEGORY_META[item.category].track !== activeTrack) return false;
       if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
-      if (selectedSet !== 'ALL' && String(item.examSet ?? '') !== selectedSet) return false;
+      if (selectedSet === 'TIU2026') {
+        if (item.sourceName !== TIU_2026_SOURCE_NAME && !item.id.startsWith('tiu2026-')) return false;
+      } else if (selectedSet !== 'ALL' && String(item.examSet ?? '') !== selectedSet) {
+        return false;
+      }
       const lvl = getEffectiveLevel(item);
       if (selectedLevel !== 'ALL' && lvl.difficultyLevel !== selectedLevel) return false;
       if (!q) return true;
@@ -270,12 +275,15 @@ export function BankView({
               id="bank-set-filter"
               className="select"
               value={selectedSet}
-              onChange={(e) => setSelectedSet(e.target.value as 'ALL' | '1' | '2' | '3')}
+              onChange={(e) =>
+                setSelectedSet(e.target.value as 'ALL' | '1' | '2' | '3' | 'TIU2026')
+              }
             >
               <option value="ALL">Semua Sesi</option>
               <option value="1">Sesi 1</option>
               <option value="2">Sesi 2</option>
               <option value="3">Sesi 3</option>
+              <option value="TIU2026">Update TIU 2026 (30 Soal)</option>
             </select>
           </div>
 
@@ -335,7 +343,11 @@ export function BankView({
                     <td>
                       <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
                         <span className="tag">{CATEGORY_META[q.category].short}</span>
-                        {q.examSet && <span className="tag">Sesi {q.examSet}</span>}
+                        {q.examSet ? (
+                          <span className="tag">Sesi {q.examSet}</span>
+                        ) : q.sourceName === TIU_2026_SOURCE_NAME || q.id.startsWith('tiu2026-') ? (
+                          <span className="tag tag-lime">TIU 2026</span>
+                        ) : null}
                         <span className={`tag ${lvlMeta.badgeClass}`} title={lvlMeta.description}>
                           {lvlMeta.short} · {lvl.bloomCode}
                         </span>
@@ -351,6 +363,12 @@ export function BankView({
                     </td>
                     <td style={{ maxWidth: '540px' }}>
                       <div style={{ fontWeight: 500 }}>{q.prompt}</div>
+                      {q.svgFigure && (
+                        <div
+                          className="bank-inline-svg"
+                          dangerouslySetInnerHTML={{ __html: q.svgFigure }}
+                        />
+                      )}
                       {q.mnemonic && (
                         <div className="bank-inline-note bank-inline-mnemonic">
                           <strong>Mnemonik:</strong>{' '}
