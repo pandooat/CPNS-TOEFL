@@ -65,7 +65,7 @@ function writeStringArray(key: string, values: string[]): void {
 
 export function App() {
   const [activeView, setActiveView] = useState<AppView>('dashboard');
-  const [activeTrack, setActiveTrack] = useState<ExamTrack>('ALL');
+  const [activeTrack, setActiveTrack] = useState<ExamTrack>('CPNS');
   const [materialGroup, setMaterialGroup] = useState<MaterialGroupPreset>('ALL');
   const [questions, setQuestions] = useState<UniversalQuestion[]>(() =>
     loadSavedBank(ALL_STARTER_QUESTIONS)

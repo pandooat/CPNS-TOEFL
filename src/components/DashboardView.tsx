@@ -14,10 +14,7 @@ import {
   formatDuration,
   getEffectiveLevel,
 } from '../utils/scoring';
-import {
-  getActiveAndNextStages,
-  getDaysUntil,
-} from '../data/sscasnTimeline';
+import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
 import { GoogleLogoIcon } from './AuthModal';
 
@@ -41,10 +38,10 @@ interface DashboardViewProps {
 const EXAM_SETS: (1 | 2 | 3)[] = [1, 2, 3];
 
 const FRIENDLY_LEVEL_LABEL: Record<string, string> = {
-  LOTS: 'Dasar (Mudah)',
+  LOTS: 'Dasar',
   MOTS: 'Menengah',
-  HOTS: 'Sulit (Analisis)',
-  'HOTS+': 'Tantangan Tinggi',
+  HOTS: 'Analisis',
+  HOTS_PLUS: 'Lanjutan',
 };
 
 export function DashboardView({
@@ -65,8 +62,11 @@ export function DashboardView({
 }: DashboardViewProps) {
   const [selectedSet, setSelectedSet] = useState<1 | 2 | 3>(1);
   const [shuffleOptions, setShuffleOptions] = useState(true);
-  const [progressTab, setProgressTab] = useState<'scores' | 'history' | 'errors'>('scores');
-  const [showAdvancedPractice, setShowAdvancedPractice] = useState(false);
+  const [historyTab, setHistoryTab] = useState<'history' | 'errors'>('history');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Keep workspace focused on one track at a time (CPNS or TOEFL)
+  const focusedTrack: 'CPNS' | 'TOEFL' = activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS';
 
   const getSkdSetQuestions = (setNum: 1 | 2 | 3) => {
     const inSet = questions.filter((q) => (q.examSet ?? 1) === setNum);
@@ -107,24 +107,34 @@ export function DashboardView({
   const activeToeflStructure = activeToeflQuestions.filter((q) => q.category === 'TOEFL_STRUCTURE');
   const activeToeflReading = activeToeflQuestions.filter((q) => q.category === 'TOEFL_READING');
 
-  // 15-question beginner-friendly daily warm-up quiz (mixes CPNS & TOEFL from selected session)
-  const miniQuizQuestions = useMemo(() => {
-    const picks = [
-      ...activeTwk.slice(0, 3),
-      ...activeTiu.slice(0, 3),
-      ...activeTkp.slice(0, 3),
-      ...activeToeflStructure.slice(0, 3),
-      ...activeToeflReading.slice(0, 3),
-    ];
-    return picks.slice(0, 15);
-  }, [activeTwk, activeTiu, activeTkp, activeToeflStructure, activeToeflReading]);
+  // 15-question beginner warm-up tailored to the active track
+  const warmupQuestions = useMemo(() => {
+    if (focusedTrack === 'TOEFL') {
+      return [
+        ...activeToeflListening.slice(0, 5),
+        ...activeToeflStructure.slice(0, 5),
+        ...activeToeflReading.slice(0, 5),
+      ].slice(0, 15);
+    }
+    return [...activeTwk.slice(0, 5), ...activeTiu.slice(0, 5), ...activeTkp.slice(0, 5)].slice(
+      0,
+      15
+    );
+  }, [
+    focusedTrack,
+    activeTwk,
+    activeTiu,
+    activeTkp,
+    activeToeflListening,
+    activeToeflStructure,
+    activeToeflReading,
+  ]);
 
   const clozeQuestions = questions.filter((q) => q.type === 'cloze');
   const importedCustom = questions.filter(
     (q) => q.sourceFormat && q.sourceFormat !== 'STARTER' && q.sourceFormat !== 'ANKI'
   );
 
-  // Real SKD Stats from local session history
   const skdStats = (['TWK', 'TIU', 'TKP'] as const).map((cat) => {
     const meta = CATEGORY_META[cat];
     let earned = 0;
@@ -142,24 +152,16 @@ export function DashboardView({
     const passed =
       projectedOfficial !== null && meta.passingGrade ? projectedOfficial >= meta.passingGrade : false;
 
-    return {
-      cat,
-      meta,
-      bankCount: questions.filter((q) => q.category === cat).length,
-      pct,
-      projectedOfficial,
-      passed,
-    };
+    return { cat, meta, pct, projectedOfficial, passed };
   });
 
-  // Real TOEFL Stats from local session history
   const toeflStats = (
     [
-      { cat: 'TOEFL_LISTENING' as const, label: 'Listening', scaleRange: '31-68' },
-      { cat: 'TOEFL_STRUCTURE' as const, label: 'Structure & WE', scaleRange: '31-68' },
-      { cat: 'TOEFL_READING' as const, label: 'Reading', scaleRange: '31-67' },
+      { cat: 'TOEFL_LISTENING' as const, short: 'Listening' },
+      { cat: 'TOEFL_STRUCTURE' as const, short: 'Structure' },
+      { cat: 'TOEFL_READING' as const, short: 'Reading' },
     ] as const
-  ).map(({ cat, label, scaleRange }) => {
+  ).map(({ cat, short }) => {
     let correct = 0;
     let total = 0;
     for (const s of sessions) {
@@ -169,20 +171,11 @@ export function DashboardView({
         total += b.total;
       }
     }
-    const pct = total > 0 ? Math.round((correct / total) * 100) : null;
     const scaled = total > 0 ? convertToeflSectionScore(cat, correct, total) : null;
-    return {
-      cat,
-      label,
-      scaleRange,
-      bankCount: questions.filter((q) => q.category === cat).length,
-      pct,
-      scaled,
-    };
+    return { cat, short, scaled };
   });
 
-  const toeflSessions = sessions.filter((s) => Boolean(s.toeflScore));
-  const latestToeflSession = toeflSessions[0];
+  const latestToeflSession = sessions.find((s) => Boolean(s.toeflScore));
   const projectedToeflTotal =
     toeflStats.every((t) => t.scaled !== null)
       ? Math.round(
@@ -194,16 +187,13 @@ export function DashboardView({
         )
       : latestToeflSession?.toeflScore?.totalScaled ?? null;
 
-  // Cognitive difficulty breakdown (for advanced collapsible)
   const levelStats = ALL_COGNITIVE_LEVELS.map((lvl) => {
     const matched = questions.filter((q) => getEffectiveLevel(q).difficultyLevel === lvl);
-    const pct = questions.length > 0 ? Math.round((matched.length / questions.length) * 100) : 0;
     return {
       level: lvl,
       meta: LEVEL_META[lvl],
       friendlyName: FRIENDLY_LEVEL_LABEL[lvl] ?? lvl,
       count: matched.length,
-      pct,
       questionIds: matched.map((q) => q.id),
     };
   });
@@ -214,7 +204,6 @@ export function DashboardView({
   }));
   const totalTaggedErrors = errorTotals.reduce((a, b) => a + b.count, 0);
 
-  // Live SSCASN 2026 Timeline Snapshot
   const sscasnSnapshot = useMemo(() => {
     const today = new Date();
     const { activeStages, nextStage } = getActiveAndNextStages(today);
@@ -233,729 +222,586 @@ export function DashboardView({
   const formatDayBadge = (days: number) =>
     days > 0 ? `H-${days}` : days === 0 ? 'Hari ini' : 'Selesai';
 
-  const showCpns = activeTrack === 'ALL' || activeTrack === 'CPNS';
-  const showToefl = activeTrack === 'ALL' || activeTrack === 'TOEFL';
-
-  const launchMiniQuiz = () => {
-    if (miniQuizQuestions.length === 0) return;
+  const launchWarmup = () => {
+    if (warmupQuestions.length === 0) return;
     onStartExam({
-      title: `Mini Quiz Harian Campuran Sesi ${selectedSet} (${miniQuizQuestions.length} Soal · 15 Menit)`,
+      title: `Latihan Cepat ${focusedTrack} Sesi ${selectedSet} (${warmupQuestions.length} Soal · 15 Menit)`,
       mode: 'active',
       examSet: selectedSet,
-      shuffleOptions,
+      shuffleOptions: focusedTrack === 'CPNS' ? shuffleOptions : false,
       durationMin: 15,
-      questionIds: miniQuizQuestions.map((q) => q.id),
+      questionIds: warmupQuestions.map((q) => q.id),
     });
   };
 
   return (
     <div>
-      {/* ===================== 1. HERO SECTION (design.md 4.2) ===================== */}
-      <section className="edtech-hero blueprint-surface" aria-labelledby="hero-main-heading">
-        <div className="edtech-hero-copy">
-          <h1 id="hero-main-heading" className="hero-headline">
-            <span className="hero-headline-blue">
-              {activeTrack === 'CPNS'
-                ? 'Siap Lulus Tes'
-                : activeTrack === 'TOEFL'
-                  ? 'Raih Skor Tinggi'
-                  : 'Siap Lulus Tes'}
-            </span>
-            <span>
-              {activeTrack === 'CPNS' ? (
-                <>
-                  CPNS <span className="hero-highlight-word">2026</span>
-                </>
-              ) : activeTrack === 'TOEFL' ? (
-                <>
-                  Tes <span className="hero-highlight-word">TOEFL ITP</span>
-                </>
-              ) : (
-                <>
-                  CPNS &amp; <span className="hero-highlight-word">TOEFL</span>
-                </>
-              )}
-            </span>
-          </h1>
-
-          <p className="hero-subtitle">
-            Platform latihan soal berbasis CAT dan simulasi TOEFL ITP dengan pembahasan lengkap,
-            timer otomatis, dan proyeksi skor langsung. Gratis, tanpa login, dan progres tersimpan
-            otomatis di perangkatmu.
+      {/* 1. Clean Workspace Header: Pick Track (CPNS / TOEFL) & Session (1 / 2 / 3) */}
+      <div className="workspace-header">
+        <div>
+          <h1 className="page-title">Latihan Ujian</h1>
+          <p className="workspace-subtitle">
+            Pilih jalur tes dan paket soal, lalu mulai simulasi CAT atau latihan per bagian.
           </p>
+        </div>
 
-          <div className="hero-actions">
+        <div className="workspace-controls">
+          <div className="track-tabs" role="tablist" aria-label="Pilih jalur ujian">
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                document.getElementById('tryout-populer')?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              role="tab"
+              aria-selected={focusedTrack === 'CPNS'}
+              className={`track-tab-btn ${focusedTrack === 'CPNS' ? 'active' : ''}`}
+              onClick={() => onSelectTrack('CPNS')}
             >
-              Mulai Latihan
+              CPNS 2026
             </button>
             <button
               type="button"
-              className="btn btn-lime"
-              onClick={() => {
-                document.getElementById('progres-saya')?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              role="tab"
+              aria-selected={focusedTrack === 'TOEFL'}
+              className={`track-tab-btn ${focusedTrack === 'TOEFL' ? 'active' : ''}`}
+              onClick={() => onSelectTrack('TOEFL')}
             >
-              <span>Lihat Skor Saya</span>
-              <span className="btn-lime-arrow" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
-              </span>
+              TOEFL ITP
             </button>
           </div>
 
-          {/* Friendly Live SSCASN 2026 Strip */}
-          {showCpns && (
-            <div className="hero-sscasn-bar">
-              <div className="hero-sscasn-info">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span className={sscasnSnapshot.isActive ? 'tag tag-pass' : 'tag tag-blue'}>
-                    {sscasnSnapshot.isActive ? 'Sedang Berlangsung' : 'Jadwal SSCASN 2026'}
-                  </span>
-                  <span className="hero-sscasn-title">
-                    {sscasnSnapshot.primaryStage
-                      ? `Tahap ${sscasnSnapshot.primaryStage.step}/15: ${sscasnSnapshot.primaryStage.title}`
-                      : 'Seleksi CASN Nasional 2026'}
-                  </span>
-                </div>
-                <div className="hero-sscasn-meta mono">
-                  Tutup daftar 21 Des 2026 ({formatDayBadge(sscasnSnapshot.daysToRegClose)}) · SKD 2 Feb 2027 ({formatDayBadge(sscasnSnapshot.daysToSkd)})
-                </div>
+          <div className="session-selector" role="group" aria-label="Pilih sesi paket soal">
+            {EXAM_SETS.map((setNum) => (
+              <button
+                key={`sess-${setNum}`}
+                type="button"
+                className={`session-selector-btn ${selectedSet === setNum ? 'active' : ''}`}
+                aria-pressed={selectedSet === setNum}
+                onClick={() => setSelectedSet(setNum)}
+              >
+                Sesi {setNum}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Primary Focus Split: Main Simulation Card + Quiet Readiness Box */}
+      <div className="workspace-primary-grid">
+        {focusedTrack === 'CPNS' ? (
+          <section className="sim-primary-card" aria-labelledby="main-sim-heading">
+            <div className="sim-primary-meta">
+              <span className="tag tag-blue">Simulasi CAT BKN</span>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                Sesi {selectedSet} dari 3
+              </span>
+            </div>
+
+            <div>
+              <h2 id="main-sim-heading" className="sim-primary-title">
+                Simulasi Penuh SKD CPNS 2026
+              </h2>
+              <p className="sim-primary-desc" style={{ marginTop: '6px' }}>
+                Kerjakan soal TWK, TIU, dan TKP dengan batas waktu 100 menit dan penilaian ambang
+                batas resmi BKN.
+              </p>
+            </div>
+
+            <div className="sim-specs-row">
+              <div className="sim-spec-item">
+                <span className="sim-spec-label">Jumlah soal</span>
+                <span className="sim-spec-value">{activeSkdQuestions.length} soal</span>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onGoTimeline}>
-                Cek 15 Jadwal BKN
+              <div className="sim-spec-item">
+                <span className="sim-spec-label">Waktu</span>
+                <span className="sim-spec-value">100 menit</span>
+              </div>
+              <div className="sim-spec-item">
+                <span className="sim-spec-label">Ambang batas</span>
+                <span className="sim-spec-value">65 / 80 / 166</span>
+              </div>
+            </div>
+
+            <div className="sim-primary-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={activeSkdQuestions.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Simulasi SKD CPNS 2026 Sesi ${selectedSet} (${activeSkdQuestions.length} Soal · 100 Menit)`,
+                    mode: 'cat',
+                    officialType: 'skd_real',
+                    examSet: selectedSet,
+                    shuffleOptions,
+                    durationMin: 100,
+                    questionIds: activeSkdQuestions.map((q) => q.id),
+                  })
+                }
+              >
+                Mulai Simulasi CAT
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={activeSkdQuestions.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Belajar SKD Sesi ${selectedSet} (${activeSkdQuestions.length} Soal)`,
+                    mode: 'active',
+                    officialType: 'skd_real',
+                    examSet: selectedSet,
+                    shuffleOptions,
+                    durationMin: 100,
+                    questionIds: activeSkdQuestions.map((q) => q.id),
+                  })
+                }
+              >
+                Mode Belajar + Pembahasan
               </button>
             </div>
-          )}
-        </div>
-
-        {/* Right: Live Score Preview Card framed in Neon Lime (design.md 4.2) */}
-        <div className="hero-preview-stage" aria-label="Ringkasan kesiapan skor saat ini">
-          <div className="hero-preview-backdrop" aria-hidden="true" />
-          <div className="hero-preview-card">
-            <div className="hero-preview-top">
-              <div>
-                <div className="hero-preview-title">Papan Skor Kamu</div>
-                <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                  {sessions.length > 0
-                    ? `Diperbarui dari ${sessions.length} sesi latihan`
-                    : 'Belum ada tes selesai. Coba paket pertama di bawah'}
-                </div>
-              </div>
-              <span className="tag tag-lime mono">{questions.length} soal</span>
+          </section>
+        ) : (
+          <section className="sim-primary-card" aria-labelledby="main-sim-heading">
+            <div className="sim-primary-meta">
+              <span className="tag tag-blue">Skala ETS 310-677</span>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                Sesi {selectedSet} dari 3
+              </span>
             </div>
 
-            <div className="hero-preview-metrics">
+            <div>
+              <h2 id="main-sim-heading" className="sim-primary-title">
+                Simulasi Penuh TOEFL ITP
+              </h2>
+              <p className="sim-primary-desc" style={{ marginTop: '6px' }}>
+                Mencakup Listening (audio 1x putar), Structure &amp; Written Expression, dan Reading
+                Comprehension dengan konversi skor skala ETS.
+              </p>
+            </div>
+
+            <div className="sim-specs-row">
+              <div className="sim-spec-item">
+                <span className="sim-spec-label">Jumlah soal</span>
+                <span className="sim-spec-value">{activeToeflQuestions.length} soal</span>
+              </div>
+              <div className="sim-spec-item">
+                <span className="sim-spec-label">Waktu</span>
+                <span className="sim-spec-value">50 menit</span>
+              </div>
+              <div className="sim-spec-item">
+                <span className="sim-spec-label">Target CPNS</span>
+                <span className="sim-spec-value">450 - 500+</span>
+              </div>
+            </div>
+
+            <div className="sim-primary-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={activeToeflQuestions.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Simulasi TOEFL ITP Sesi ${selectedSet} (${activeToeflQuestions.length} Soal · 50 Menit)`,
+                    mode: 'cat',
+                    officialType: 'toefl_real',
+                    examSet: selectedSet,
+                    shuffleOptions: false,
+                    durationMin: 50,
+                    questionIds: activeToeflQuestions.map((q) => q.id),
+                  })
+                }
+              >
+                Mulai Simulasi TOEFL
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={activeToeflQuestions.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Belajar TOEFL Sesi ${selectedSet} + Transkrip (${activeToeflQuestions.length} Soal)`,
+                    mode: 'active',
+                    officialType: 'toefl_real',
+                    examSet: selectedSet,
+                    shuffleOptions: false,
+                    durationMin: 60,
+                    questionIds: activeToeflQuestions.map((q) => q.id),
+                  })
+                }
+              >
+                Mode Belajar + Transkrip
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Right: Calm Readiness Card */}
+        <aside className="sim-readiness-card" aria-label="Ringkasan kesiapan skor">
+          <div>
+            <div className="section-kicker">Proyeksi skor saat ini</div>
+            <h2 className="section-title">
+              {focusedTrack === 'CPNS' ? 'Ambang Batas SKD' : 'Skor Skala ETS'}
+            </h2>
+          </div>
+
+          {focusedTrack === 'CPNS' ? (
+            <div className="readiness-score-grid">
               {skdStats.map(({ cat, meta, projectedOfficial, passed }) => (
-                <div key={cat} className="hero-metric-box">
-                  <div className="hero-metric-label">{cat}</div>
-                  <div className="hero-metric-val">
+                <div key={cat} className="readiness-cell">
+                  <div className="readiness-cell-label">{cat}</div>
+                  <div className="readiness-cell-val">
                     {projectedOfficial !== null ? projectedOfficial : '--'}
                   </div>
-                  <div className="hero-metric-pg">
+                  <div
+                    className="readiness-cell-sub"
+                    style={{ color: passed ? 'var(--status-pass)' : undefined }}
+                  >
                     {projectedOfficial !== null
                       ? passed
                         ? 'Lulus PG'
-                        : `Target ${meta.passingGrade}`
-                      : `Target ${meta.passingGrade}`}
+                        : `PG ${meta.passingGrade}`
+                      : `PG ${meta.passingGrade}`}
                   </div>
                 </div>
               ))}
             </div>
-
-            <div className="hero-preview-toefl">
-              <div>
-                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--brand-blue-ink)' }}>
-                  Proyeksi TOEFL ITP (310-677)
-                </div>
-                <div className="mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--ink-primary)' }}>
-                  {projectedToeflTotal !== null ? `${projectedToeflTotal} / 677` : 'Belum diuji'}
-                </div>
+          ) : (
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  marginBottom: '10px',
+                }}
+              >
+                <span className="mono" style={{ fontSize: '26px', fontWeight: 600 }}>
+                  {projectedToeflTotal !== null ? `${projectedToeflTotal}` : '--'}
+                  <span style={{ fontSize: '14px', color: 'var(--ink-muted)' }}> / 677</span>
+                </span>
+                <span className="tag">
+                  {latestToeflSession?.toeflScore
+                    ? `CEFR ${latestToeflSession.toeflScore.cefrLevel}`
+                    : 'Belum diuji'}
+                </span>
               </div>
-              <span className="tag tag-blue">
-                {latestToeflSession?.toeflScore
-                  ? `CEFR ${latestToeflSession.toeflScore.cefrLevel}`
-                  : 'Target >= 500'}
-              </span>
-            </div>
-
-            <div className="hero-preview-foot">
-              <span>Baru pertama kali? Mulai pemanasan ringan</span>
-              <button type="button" className="btn btn-ink btn-sm" onClick={launchMiniQuiz}>
-                Coba 15 Soal
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== 2. TRYOUT POPULER (design.md 4.3) ===================== */}
-      <section id="tryout-populer" className="featured-gradient-shell" aria-labelledby="tryout-populer-heading">
-        <div className="featured-white-canvas">
-          <div className="featured-header-row">
-            <h2 id="tryout-populer-heading" className="section-pill-heading">
-              <span>Tryout Populer</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </h2>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                Pilih paket soal:
-              </span>
-              <div className="session-inline-switcher" role="group" aria-label="Pilih sesi paket soal">
-                {EXAM_SETS.map((setNum) => (
-                  <button
-                    key={`main-set-${setNum}`}
-                    type="button"
-                    className={`session-tab-btn ${selectedSet === setNum ? 'active' : ''}`}
-                    aria-pressed={selectedSet === setNum}
-                    onClick={() => setSelectedSet(setNum)}
-                  >
-                    Sesi {setNum}
-                  </button>
+              <div className="readiness-score-grid">
+                {toeflStats.map(({ cat, short, scaled }) => (
+                  <div key={cat} className="readiness-cell">
+                    <div className="readiness-cell-label">{short}</div>
+                    <div className="readiness-cell-val">{scaled !== null ? scaled : '--'}</div>
+                    <div className="readiness-cell-sub">31-68</div>
+                  </div>
                 ))}
               </div>
             </div>
+          )}
+
+          <div className="warmup-row">
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 600 }}>Latihan cepat 15 menit</div>
+              <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                15 soal {focusedTrack} dengan pembahasan langsung
+              </div>
+            </div>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={launchWarmup}>
+              Mulai
+            </button>
           </div>
+        </aside>
+      </div>
 
-          <div className="tryout-grid-3">
-            {/* Card 1: Tryout Akbar SKD CPNS 2026 */}
-            <article className="tryout-card">
-              <div className="tryout-card-top">
-                <span className="tag tag-blue">CAT BKN</span>
-                <span className="tag">Sesi {selectedSet}</span>
-              </div>
-              <h3 className="tryout-card-title">Tryout Akbar SKD CPNS 2026</h3>
-              <div className="tryout-card-meta">
-                {activeSkdQuestions.length} Soal · 100 Menit
-              </div>
-              <p className="tryout-card-desc">
-                Simulasi penuh seperti ujian asli BKN ({activeTwk.length} TWK, {activeTiu.length} TIU,{' '}
-                {activeTkp.length} TKP) lengkap dengan cek kelulusan nilai ambang batas 65, 80, dan 166.
-              </p>
-              <div className="tryout-card-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={activeSkdQuestions.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Tryout Akbar SKD CPNS 2026 Sesi ${selectedSet} (${activeSkdQuestions.length} Soal · 100 Menit)`,
-                      mode: 'cat',
-                      officialType: 'skd_real',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 100,
-                      questionIds: activeSkdQuestions.map((q) => q.id),
-                    })
-                  }
-                >
-                  Mulai Tryout SKD
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={activeSkdQuestions.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Belajar Santai SKD Sesi ${selectedSet} (${activeSkdQuestions.length} Soal)`,
-                      mode: 'active',
-                      officialType: 'skd_real',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 100,
-                      questionIds: activeSkdQuestions.map((q) => q.id),
-                    })
-                  }
-                >
-                  Mode Belajar + Pembahasan
-                </button>
-              </div>
-            </article>
+      {/* 3. Subtest Practice List (Clean rows instead of heavy multi-button card grids) */}
+      <section className="subtest-section" aria-labelledby="subtest-heading">
+        <div className="subtest-section-head">
+          <div>
+            <h2 id="subtest-heading" className="section-title">
+              {focusedTrack === 'CPNS' ? 'Latihan per Subtes CPNS' : 'Latihan per Section TOEFL'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onGoMaterials(focusedTrack === 'TOEFL' ? 'TOEFL' : 'SKD')}
+          >
+            Baca Materi {focusedTrack}
+          </button>
+        </div>
 
-            {/* Card 2: TOEFL ITP Prediction Full Test */}
-            <article className="tryout-card">
-              <div className="tryout-card-top">
-                <span className="tag tag-blue">SKALA ETS</span>
-                <span className="tag">Sesi {selectedSet}</span>
-              </div>
-              <h3 className="tryout-card-title">TOEFL ITP Prediction Full Test</h3>
-              <div className="tryout-card-meta">
-                {activeToeflQuestions.length} Soal · 50 Menit · Skor 310-677
-              </div>
-              <p className="tryout-card-desc">
-                Paket lengkap Listening ({activeToeflListening.length} soal dengan pemutar audio),
-                Structure ({activeToeflStructure.length} soal), dan Reading ({activeToeflReading.length} soal).
-              </p>
-              <div className="tryout-card-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={activeToeflQuestions.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Simulasi Real TOEFL ITP Sesi ${selectedSet} (${activeToeflQuestions.length} Soal · 50 Menit)`,
-                      mode: 'cat',
-                      officialType: 'toefl_real',
-                      examSet: selectedSet,
-                      shuffleOptions: false,
-                      durationMin: 50,
-                      questionIds: activeToeflQuestions.map((q) => q.id),
-                    })
-                  }
-                >
-                  Mulai Tes TOEFL
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={activeToeflQuestions.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Belajar Aktif TOEFL Sesi ${selectedSet} + Transkrip (${activeToeflQuestions.length} Soal)`,
-                      mode: 'active',
-                      officialType: 'toefl_real',
-                      examSet: selectedSet,
-                      shuffleOptions: false,
-                      durationMin: 60,
-                      questionIds: activeToeflQuestions.map((q) => q.id),
-                    })
-                  }
-                >
-                  Mode Belajar + Transkrip
-                </button>
-              </div>
-            </article>
-
-            {/* Card 3: Mini Quiz Harian (Campuran) */}
-            <article className="tryout-card">
-              <div className="tryout-card-top">
-                <span className="tag tag-lime">COCOK PEMULA</span>
-                <span className="tag">Gratis</span>
-              </div>
-              <h3 className="tryout-card-title">Mini Quiz Harian (Campuran)</h3>
-              <div className="tryout-card-meta">
-                {miniQuizQuestions.length} Soal · 15 Menit
-              </div>
-              <p className="tryout-card-desc">
-                Latihan singkat untuk pemanasan setiap hari. Menggabungkan soal pilihan TWK, TIU,
-                TKP, Structure, dan Reading dengan pembahasan langsung di tiap nomor.
-              </p>
-              <div className="tryout-card-actions">
-                <button
-                  type="button"
-                  className="btn btn-lime"
-                  style={{ justifyContent: 'space-between', paddingLeft: '20px' }}
-                  disabled={miniQuizQuestions.length === 0}
-                  onClick={launchMiniQuiz}
-                >
-                  <span>Mulai Quiz 15 Menit</span>
-                  <span className="btn-lime-arrow" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
+        <div className="subtest-list">
+          {focusedTrack === 'CPNS' ? (
+            <>
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>TWK</span>
+                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
+                      Tes Wawasan Kebangsaan
+                    </span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    Pancasila, UUD 1945, pilar negara, nasionalisme, integritas, dan bahasa Indonesia.
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeTwk.length} soal · 25 mnt · PG 65
                   </span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => onGoMaterials(activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL')}
-                >
-                  Baca Materi Dulu (36 Topik)
-                </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={activeTwk.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Latihan TWK Sesi ${selectedSet} (${activeTwk.length} Soal)`,
+                        mode: 'active',
+                        examSet: selectedSet,
+                        shuffleOptions,
+                        durationMin: 25,
+                        questionIds: activeTwk.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Latih TWK
+                  </button>
+                </div>
               </div>
-            </article>
-          </div>
+
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>TIU</span>
+                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
+                      Tes Intelegensia Umum
+                    </span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    Analogi, silogisme, deret angka, soal cerita hitung cepat, dan figural.
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeTiu.length} soal · 35 mnt · PG 80
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={activeTiu.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Latihan TIU Sesi ${selectedSet} (${activeTiu.length} Soal)`,
+                        mode: 'active',
+                        examSet: selectedSet,
+                        shuffleOptions,
+                        durationMin: 35,
+                        questionIds: activeTiu.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Latih TIU
+                  </button>
+                </div>
+              </div>
+
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>TKP</span>
+                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
+                      Tes Karakteristik Pribadi
+                    </span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    Pelayanan publik, jejaring kerja, sosial budaya, teknologi kerja, dan anti-radikalisme.
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeTkp.length} soal · 40 mnt · PG 166
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={activeTkp.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Latihan TKP Sesi ${selectedSet} (${activeTkp.length} Soal)`,
+                        mode: 'active',
+                        examSet: selectedSet,
+                        shuffleOptions,
+                        durationMin: 40,
+                        questionIds: activeTkp.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Latih TKP
+                  </button>
+                </div>
+              </div>
+
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>SKB</span>
+                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
+                      Seleksi Kompetensi Bidang (BPKP, Kemenkeu, CAATs)
+                    </span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    Simulasi bidang akuntansi pemerintahan, pengawasan intern, APBN, dan audit berbantuan komputer.
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeSkbQuestions.length} soal · 90 mnt
+                  </span>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-sm"
+                      disabled={activeSkbQuestions.length === 0}
+                      onClick={() =>
+                        onStartExam({
+                          title: `Simulasi SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal · 90 Menit)`,
+                          mode: 'cat',
+                          officialType: 'skb_real',
+                          examSet: selectedSet,
+                          shuffleOptions,
+                          durationMin: 90,
+                          questionIds: activeSkbQuestions.map((q) => q.id),
+                        })
+                      }
+                    >
+                      CAT SKB
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={activeSkbQuestions.length === 0}
+                      onClick={() =>
+                        onStartExam({
+                          title: `Belajar SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal)`,
+                          mode: 'active',
+                          officialType: 'skb_real',
+                          examSet: selectedSet,
+                          shuffleOptions,
+                          durationMin: 90,
+                          questionIds: activeSkbQuestions.map((q) => q.id),
+                        })
+                      }
+                    >
+                      Belajar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>Section 1 · Listening Comprehension</span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    Pemutar audio untuk dialog pendek (Part A), percakapan kampus (Part B), dan kuliah singkat (Part C).
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeToeflListening.length} soal · 18 mnt
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={activeToeflListening.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Latihan TOEFL Listening Sesi ${selectedSet} (${activeToeflListening.length} Soal)`,
+                        mode: 'active',
+                        officialType: 'toefl_real',
+                        examSet: selectedSet,
+                        durationMin: 18,
+                        questionIds: activeToeflListening.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Latih Listening
+                  </button>
+                </div>
+              </div>
+
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>Section 2 · Structure &amp; Written Expression</span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    Melengkapi kalimat dan mencari bagian kalimat yang salah secara tata bahasa.
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeToeflStructure.length} soal · 15 mnt
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={activeToeflStructure.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Latihan TOEFL Structure Sesi ${selectedSet} (${activeToeflStructure.length} Soal)`,
+                        mode: 'active',
+                        officialType: 'toefl_real',
+                        examSet: selectedSet,
+                        durationMin: 15,
+                        questionIds: activeToeflStructure.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Latih Structure
+                  </button>
+                </div>
+              </div>
+
+              <div className="subtest-row">
+                <div className="subtest-row-main">
+                  <div className="subtest-row-title">
+                    <span>Section 3 · Reading Comprehension</span>
+                  </div>
+                  <div className="subtest-row-desc">
+                    4 bacaan akademik lengkap untuk melatih ide utama, kosakata konteks, dan kesimpulan.
+                  </div>
+                </div>
+                <div className="subtest-row-meta">
+                  <span className="subtest-row-specs">
+                    {activeToeflReading.length} soal · 22 mnt
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={activeToeflReading.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Latihan TOEFL Reading Sesi ${selectedSet} (${activeToeflReading.length} Soal)`,
+                        mode: 'active',
+                        officialType: 'toefl_real',
+                        examSet: selectedSet,
+                        durationMin: 22,
+                        questionIds: activeToeflReading.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Latih Reading
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
-      {/* ===================== 3. LATIHAN SOAL CPNS (SKD & SKB) (design.md 4.4) ===================== */}
-      {showCpns && (
-        <section className="category-grid-section blueprint-surface" aria-labelledby="cpns-cat-heading">
-          <div className="category-section-head">
-            <div>
-              <div className="section-kicker">Latihan per bagian tes (Sesi {selectedSet})</div>
-              <h2 id="cpns-cat-heading" className="section-title">
-                Latihan Soal CPNS (SKD &amp; SKB)
-              </h2>
-              <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginTop: '4px' }}>
-                Fokus perbaiki bagian yang masih lemah tanpa harus mengerjakan 110 soal sekaligus.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => onGoMaterials('SKD')}
-              >
-                Materi Sering Keluar CPNS
-              </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onGoTimeline}>
-                Jadwal SSCASN 2026
-              </button>
-            </div>
-          </div>
-
-          <div className="cpns-grid-4">
-            {/* 1. TWK */}
-            <article className="portrait-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                </span>
-                <span className="tag">PG 65</span>
-              </div>
-              <div>
-                <div className="portrait-card-code">TWK</div>
-                <div className="portrait-card-name">Tes Wawasan Kebangsaan</div>
-              </div>
-              <p className="portrait-card-desc">
-                Pancasila, UUD 1945, pilar negara, nasionalisme, integritas, dan bahasa Indonesia.
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeTwk.length} soal</span>
-                <span>25 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={activeTwk.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan TWK Sesi ${selectedSet} (${activeTwk.length} Soal)`,
-                      mode: 'active',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 25,
-                      questionIds: activeTwk.map((q) => q.id),
-                    })
-                  }
-                >
-                  Latih TWK
-                </button>
-              </div>
-            </article>
-
-            {/* 2. TIU */}
-            <article className="portrait-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M9 9h.01M15 9h.01M9 15h6" />
-                  </svg>
-                </span>
-                <span className="tag">PG 80</span>
-              </div>
-              <div>
-                <div className="portrait-card-code">TIU</div>
-                <div className="portrait-card-name">Tes Intelegensia Umum</div>
-              </div>
-              <p className="portrait-card-desc">
-                Analogi kata, logika silogisme, deret angka, soal cerita hitung cepat, dan figural.
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeTiu.length} soal</span>
-                <span>35 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={activeTiu.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan TIU Sesi ${selectedSet} (${activeTiu.length} Soal)`,
-                      mode: 'active',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 35,
-                      questionIds: activeTiu.map((q) => q.id),
-                    })
-                  }
-                >
-                  Latih TIU
-                </button>
-              </div>
-            </article>
-
-            {/* 3. TKP */}
-            <article className="portrait-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                </span>
-                <span className="tag">PG 166</span>
-              </div>
-              <div>
-                <div className="portrait-card-code">TKP</div>
-                <div className="portrait-card-name">Tes Karakteristik Pribadi</div>
-              </div>
-              <p className="portrait-card-desc">
-                Pelayanan publik, jejaring kerja, sosial budaya, teknologi kerja, dan anti-radikalisme.
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeTkp.length} soal</span>
-                <span>40 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={activeTkp.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan TKP Sesi ${selectedSet} (${activeTkp.length} Soal)`,
-                      mode: 'active',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 40,
-                      questionIds: activeTkp.map((q) => q.id),
-                    })
-                  }
-                >
-                  Latih TKP
-                </button>
-              </div>
-            </article>
-
-            {/* 4. SKB */}
-            <article className="portrait-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="2" y="7" width="20" height="14" rx="2" />
-                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                  </svg>
-                </span>
-                <span className="tag tag-blue">CAT BKN</span>
-              </div>
-              <div>
-                <div className="portrait-card-code">SKB</div>
-                <div className="portrait-card-name">Seleksi Kompetensi Bidang</div>
-              </div>
-              <p className="portrait-card-desc">
-                Paket bidang BPKP, Kemenkeu, APBN, pengadaan barang/jasa, dan audit berbasis komputer.
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeSkbQuestions.length} soal</span>
-                <span>90 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-ink btn-sm"
-                  disabled={activeSkbQuestions.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Simulasi Real SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal · 90 Menit)`,
-                      mode: 'cat',
-                      officialType: 'skb_real',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 90,
-                      questionIds: activeSkbQuestions.map((q) => q.id),
-                    })
-                  }
-                >
-                  Mulai CAT SKB
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={activeSkbQuestions.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Belajar Aktif SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal)`,
-                      mode: 'active',
-                      officialType: 'skb_real',
-                      examSet: selectedSet,
-                      shuffleOptions,
-                      durationMin: 90,
-                      questionIds: activeSkbQuestions.map((q) => q.id),
-                    })
-                  }
-                >
-                  Mode Belajar
-                </button>
-              </div>
-            </article>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== 4. PERSIAPAN TOEFL (design.md 4.5) ===================== */}
-      {showToefl && (
-        <section className="toefl-featured-box" aria-labelledby="toefl-cat-heading">
-          <div className="toefl-featured-head">
-            <h2 id="toefl-cat-heading" className="toefl-heading-pill">
-              Persiapan TOEFL ITP
-            </h2>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => onGoMaterials('TOEFL')}
-              >
-                Baca 12 Materi TOEFL
-              </button>
-              <button
-                type="button"
-                className="btn btn-ink btn-sm"
-                onClick={() => {
-                  onSelectTrack('TOEFL');
-                  onGoMnemonics();
-                }}
-              >
-                Rumus Cepat Grammar
-              </button>
-            </div>
-          </div>
-
-          <div className="toefl-grid-3">
-            {/* Section 1: Listening */}
-            <article className="toefl-section-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 14v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H4a1 1 0 0 1-1-1v-1a9 9 0 0 1 18 0v1a1 1 0 0 1-1 1h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3" />
-                  </svg>
-                </span>
-                <span className="tag tag-blue">Section 1 · Audio</span>
-              </div>
-              <h3 className="tryout-card-title">Listening Comprehension</h3>
-              <p className="tryout-card-desc">
-                Dilengkapi pemutar audio otomatis untuk dialog pendek, percakapan kampus, dan kuliah
-                akademik (Part A, B, dan C).
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeToeflListening.length} soal (Sesi {selectedSet})</span>
-                <span>18 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={activeToeflListening.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan TOEFL Listening Sesi ${selectedSet} (${activeToeflListening.length} Soal · Audio)`,
-                      mode: 'active',
-                      officialType: 'toefl_real',
-                      examSet: selectedSet,
-                      durationMin: 18,
-                      questionIds: activeToeflListening.map((q) => q.id),
-                    })
-                  }
-                >
-                  Latih Listening
-                </button>
-              </div>
-            </article>
-
-            {/* Section 2: Structure */}
-            <article className="toefl-section-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                </span>
-                <span className="tag tag-blue">Section 2 · Grammar</span>
-              </div>
-              <h3 className="tryout-card-title">Structure &amp; Written Expression</h3>
-              <p className="tryout-card-desc">
-                Latihan melengkapi kalimat dan menemukan kata yang salah struktur dengan pembahasan
-                tata bahasa yang mudah dipahami.
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeToeflStructure.length} soal (Sesi {selectedSet})</span>
-                <span>15 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={activeToeflStructure.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan TOEFL Structure Sesi ${selectedSet} (${activeToeflStructure.length} Soal)`,
-                      mode: 'active',
-                      officialType: 'toefl_real',
-                      examSet: selectedSet,
-                      durationMin: 15,
-                      questionIds: activeToeflStructure.map((q) => q.id),
-                    })
-                  }
-                >
-                  Latih Structure
-                </button>
-              </div>
-            </article>
-
-            {/* Section 3: Reading */}
-            <article className="toefl-section-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="portrait-card-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                  </svg>
-                </span>
-                <span className="tag tag-blue">Section 3 · 4 Teks</span>
-              </div>
-              <h3 className="tryout-card-title">Reading Comprehension</h3>
-              <p className="tryout-card-desc">
-                4 bacaan akademik lengkap dengan nomor paragraf untuk melatih ide utama, kosakata
-                konteks, dan kesimpulan cepat.
-              </p>
-              <div className="portrait-card-stat mono">
-                <span>{activeToeflReading.length} soal (Sesi {selectedSet})</span>
-                <span>22 menit</span>
-              </div>
-              <div className="portrait-card-foot">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={activeToeflReading.length === 0}
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan TOEFL Reading Sesi ${selectedSet} (${activeToeflReading.length} Soal · 4 Teks)`,
-                      mode: 'active',
-                      officialType: 'toefl_real',
-                      examSet: selectedSet,
-                      durationMin: 22,
-                      questionIds: activeToeflReading.map((q) => q.id),
-                    })
-                  }
-                >
-                  Latih Reading
-                </button>
-              </div>
-            </article>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== 5. PROGRES SAYA & ALAT BELAJAR (Progressive Disclosure) ===================== */}
-      <div id="progres-saya" className="progress-tools-section">
-        {/* Left: Progress & History with Clear Tabs */}
-        <section className="ledger-panel" aria-labelledby="progres-heading">
+      {/* 4. Lower Split: History + Compact Schedule / Extra Tools */}
+      <div id="progres-saya" className="workspace-lower-grid">
+        <section className="ledger-panel" aria-labelledby="history-heading">
           <div
             style={{
               display: 'flex',
@@ -963,62 +809,47 @@ export function DashboardView({
               alignItems: 'center',
               gap: '12px',
               flexWrap: 'wrap',
-              marginBottom: '16px',
+              marginBottom: '14px',
             }}
           >
-            <div>
-              <div className="section-kicker">Rekam Jejak Belajarmu</div>
-              <h2 id="progres-heading" className="section-title">
-                Progres &amp; Riwayat Nilai
-              </h2>
-            </div>
+            <h2 id="history-heading" className="section-title">
+              Riwayat Latihan
+            </h2>
 
-            <div className="segmented-group" role="tablist" aria-label="Pilih tab progres">
+            <div className="segmented-group" role="tablist" aria-label="Tab riwayat">
               <button
                 type="button"
                 role="tab"
-                aria-selected={progressTab === 'scores'}
-                className={`segmented-btn ${progressTab === 'scores' ? 'active' : ''}`}
-                onClick={() => setProgressTab('scores')}
-              >
-                Skor
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={progressTab === 'history'}
-                className={`segmented-btn ${progressTab === 'history' ? 'active' : ''}`}
-                onClick={() => setProgressTab('history')}
+                aria-selected={historyTab === 'history'}
+                className={`segmented-btn ${historyTab === 'history' ? 'active' : ''}`}
+                onClick={() => setHistoryTab('history')}
               >
                 Riwayat ({sessions.length})
               </button>
               <button
                 type="button"
                 role="tab"
-                aria-selected={progressTab === 'errors'}
-                className={`segmented-btn ${progressTab === 'errors' ? 'active' : ''}`}
-                onClick={() => setProgressTab('errors')}
+                aria-selected={historyTab === 'errors'}
+                className={`segmented-btn ${historyTab === 'errors' ? 'active' : ''}`}
+                onClick={() => setHistoryTab('errors')}
               >
-                Evaluasi
+                Catatan Salah
               </button>
             </div>
           </div>
 
-          {/* Cloud Sync Banner (Beginner-Friendly Google Auth Prompt) */}
           <div className="cloud-sync-bar">
             {user ? (
               <>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink-primary)' }}>
-                    Tersimpan otomatis ke akun {user.name}
-                  </div>
+                  <div style={{ fontSize: '13px', fontWeight: 600 }}>{user.name}</div>
                   <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                    {user.email} · Database Neon PostgreSQL
+                    Riwayat tersimpan di akun Google
                   </div>
                 </div>
                 <span className={`tag ${syncState === 'error' ? 'tag-err' : 'tag-pass'}`}>
                   {syncState === 'syncing'
-                    ? 'Menyimpan...'
+                    ? 'Menyimpan'
                     : syncState === 'error'
                       ? 'Gagal sinkron'
                       : 'Tersinkron'}
@@ -1026,14 +857,9 @@ export function DashboardView({
               </>
             ) : (
               <>
-                <div style={{ minWidth: 0, flex: '1 1 220px' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink-primary)' }}>
-                    Simpan riwayat skor lintas perangkat
-                  </div>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                    Masuk dengan Google agar riwayat latihan aman di cloud dan tidak hilang saat
-                    ganti HP atau browser.
-                  </div>
+                <div style={{ fontSize: '13px', color: 'var(--ink-secondary)', flex: '1 1 200px' }}>
+                  Riwayat saat ini tersimpan di browser ini. Masuk dengan Google agar tetap aman di
+                  perangkat lain.
                 </div>
                 <button
                   type="button"
@@ -1048,314 +874,248 @@ export function DashboardView({
             )}
           </div>
 
-          {progressTab === 'scores' && (
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--ink-secondary)', marginBottom: '8px' }}>
-                Proyeksi Ambang Batas SKD CPNS
+          {historyTab === 'history' ? (
+            sessions.length === 0 ? (
+              <div className="state-box">
+                <p style={{ fontWeight: 600, marginBottom: '4px' }}>Belum ada riwayat ujian</p>
+                <p style={{ fontSize: '13px', color: 'var(--ink-secondary)', marginBottom: '12px' }}>
+                  Selesaikan satu sesi latihan untuk melihat skor dan riwayat pengerjaan di sini.
+                </p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={launchWarmup}>
+                  Coba 15 Soal {focusedTrack}
+                </button>
               </div>
-              <div className="telemetry-strip" style={{ marginTop: 0 }}>
-                {skdStats.map(({ cat, meta, bankCount, pct, projectedOfficial, passed }) => (
-                  <div key={cat} className="telemetry-cell">
-                    <div className="telemetry-label">
-                      <span>{cat}</span>
-                      <span>PG {meta.passingGrade}</span>
-                    </div>
-                    <div className="telemetry-value">
-                      {projectedOfficial !== null ? projectedOfficial : 'Belum diuji'}
-                    </div>
-                    <div className="telemetry-sub">
-                      {pct !== null
-                        ? `Akurasi ${pct}% (${passed ? 'Lulus PG' : 'Perlu naik'})`
-                        : `${bankCount} soal siap latih`}
-                    </div>
-                    <div className="meter-bar" aria-hidden="true">
-                      <div
-                        className={`meter-fill ${passed ? 'passed' : ''}`}
-                        style={{ width: `${pct ?? 0}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  color: 'var(--ink-secondary)',
-                  marginTop: '18px',
-                  marginBottom: '8px',
-                }}
-              >
-                Proyeksi Skor TOEFL ITP (Skala ETS 310-677)
-              </div>
-              <div className="telemetry-strip" style={{ marginTop: 0 }}>
-                {toeflStats.map(({ cat, label, scaleRange, bankCount, pct, scaled }) => (
-                  <div key={cat} className="telemetry-cell">
-                    <div className="telemetry-label">
-                      <span>{label}</span>
-                      <span>{scaleRange}</span>
-                    </div>
-                    <div className="telemetry-value">{scaled !== null ? scaled : 'Belum diuji'}</div>
-                    <div className="telemetry-sub">
-                      {pct !== null ? `Akurasi ${pct}%` : `${bankCount} soal siap latih`}
-                    </div>
-                    <div className="meter-bar" aria-hidden="true">
-                      <div
-                        className={`meter-fill ${(scaled ?? 0) >= 50 ? 'passed' : ''}`}
-                        style={{ width: `${pct ?? 0}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {progressTab === 'history' && (
-            <>
-              {sessions.length === 0 ? (
-                <div className="state-box">
-                  <p style={{ fontWeight: 700, marginBottom: '6px' }}>Belum ada riwayat ujian tersimpan</p>
-                  <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '14px' }}>
-                    Mulai dari Mini Quiz 15 menit atau Tryout SKD/TOEFL untuk melihat riwayat skor kamu di sini.
-                  </p>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={launchMiniQuiz}>
-                    Mulai Mini Quiz 15 Menit
-                  </button>
-                </div>
-              ) : (
-                <div className="table-wrap">
-                  <table className="ledger-table">
-                    <thead>
-                      <tr>
-                        <th>Paket Ujian</th>
-                        <th>Skor</th>
-                        <th>Durasi</th>
-                        <th>Aksi</th>
+            ) : (
+              <div className="table-wrap">
+                <table className="ledger-table">
+                  <thead>
+                    <tr>
+                      <th>Paket</th>
+                      <th>Skor</th>
+                      <th>Waktu</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sessions.slice(0, 8).map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          <div style={{ fontWeight: 500 }}>{s.title}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                            {new Date(s.completedAt).toLocaleDateString('id-ID', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </div>
+                        </td>
+                        <td className="mono">
+                          {s.toeflScore ? `ETS ${s.toeflScore.totalScaled}` : `${s.totalScore}/${s.maxScore}`}
+                        </td>
+                        <td className="mono">{formatDuration(s.durationSec)}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => onDeleteSession(s.id)}
+                          >
+                            Hapus
+                          </button>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {sessions.slice(0, 8).map((s) => (
-                        <tr key={s.id}>
-                          <td>
-                            <div style={{ fontWeight: 600 }}>{s.title}</div>
-                            <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                              {new Date(s.completedAt).toLocaleDateString('id-ID', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </div>
-                          </td>
-                          <td className="mono">
-                            {s.toeflScore ? (
-                              <span className="tag tag-blue">ETS {s.toeflScore.totalScaled}</span>
-                            ) : (
-                              `${s.totalScore}/${s.maxScore}`
-                            )}
-                          </td>
-                          <td className="mono">{formatDuration(s.durationSec)}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => onDeleteSession(s.id)}
-                            >
-                              Hapus
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
-          )}
-
-          {progressTab === 'errors' && (
-            <>
-              {totalTaggedErrors === 0 ? (
-                <div className="state-box">
-                  <p style={{ fontWeight: 700, marginBottom: '6px' }}>Belum ada catatan pola kesalahan</p>
-                  <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
-                    Saat berlatih dengan Mode Belajar atau meninjau hasil ujian, tandai alasan
-                    kesalahanmu (lupa aturan, terkecoh soal, salah hitung, atau kurang teliti) agar
-                    terlihat bagian mana yang perlu diperbaiki.
-                  </p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {errorTotals.map((item) => {
-                    const pct =
-                      totalTaggedErrors > 0 ? Math.round((item.count / totalTaggedErrors) * 100) : 0;
-                    return (
-                      <div key={item.tag}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            fontSize: '14px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          <span>{item.tag}</span>
-                          <span className="mono">
-                            {item.count} ({pct}%)
-                          </span>
-                        </div>
-                        <div className="meter-bar" aria-hidden="true">
-                          <div className="meter-fill" style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          ) : totalTaggedErrors === 0 ? (
+            <div className="state-box">
+              <p style={{ fontWeight: 600, marginBottom: '4px' }}>Belum ada catatan kesalahan</p>
+              <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
+                Saat memeriksa jawaban di Mode Belajar, pilih alasan kesalahan agar pola kelemahan
+                terkumpul di sini.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {errorTotals.map((item) => {
+                const pct =
+                  totalTaggedErrors > 0 ? Math.round((item.count / totalTaggedErrors) * 100) : 0;
+                return (
+                  <div key={item.tag}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                      }}
+                    >
+                      <span>{item.tag}</span>
+                      <span className="mono">
+                        {item.count} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="meter-bar" aria-hidden="true">
+                      <div className="meter-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
 
-        {/* Right: Beginner-Friendly Tools Hub + Collapsible Advanced Drills */}
-        <section className="ledger-panel" aria-labelledby="tools-heading">
-          <div className="section-kicker">Semua Fitur Tetap Lengkap</div>
-          <h2 id="tools-heading" className="section-title">
-            Alat Belajar Pendukung
-          </h2>
-          <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginTop: '4px' }}>
-            Buka ringkasan materi, jadwal resmi BKN, rumus cepat, atau kelola soal milikmu sendiri.
-          </p>
-
-          <div className="tools-shortcut-grid">
-            <button
-              type="button"
-              className="tool-tile-btn"
-              onClick={() => onGoMaterials(activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL')}
-            >
-              <strong>Materi Sering Keluar</strong>
-              <span>36 ringkasan materi CPNS (SKD/SKB) dan TOEFL lengkap</span>
-            </button>
-
-            <button type="button" className="tool-tile-btn" onClick={onGoTimeline}>
-              <strong>Jadwal SSCASN 2026</strong>
-              <span>15 tahap resmi BKN, tautan 12 instansi, dan sesi CAT</span>
-            </button>
-
-            <button type="button" className="tool-tile-btn" onClick={onGoMnemonics}>
-              <strong>Rumus &amp; Jembatan Keledai</strong>
-              <span>Cara cepat menghafal pasal, hitung cepat, dan grammar</span>
-            </button>
-
-            <button type="button" className="tool-tile-btn" onClick={onGoBank}>
-              <strong>Bank Soal ({questions.length})</strong>
-              <span>Cari, tambah, edit, atau ekspor semua paket soal</span>
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onGoImport}>
-              Import Soal (PDF / Word / Excel / CSV)
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled={clozeQuestions.length === 0}
-              onClick={() =>
-                onStartExam({
-                  title: 'Kartu Hafalan Cepat (Isian Regulasi)',
-                  mode: 'active',
-                  durationMin: 10,
-                  questionIds: clozeQuestions.map((q) => q.id),
-                })
-              }
-            >
-              Kartu Hafalan ({clozeQuestions.length})
-            </button>
-            {importedCustom.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() =>
-                  onStartExam({
-                    title: `Latihan Soal Import (${importedCustom.length} Soal)`,
-                    mode: 'active',
-                    durationMin: Math.max(10, importedCustom.length),
-                    questionIds: importedCustom.map((q) => q.id),
-                  })
-                }
-              >
-                Latih Soal Import ({importedCustom.length})
-              </button>
-            )}
-          </div>
-
-          {/* Progressive Disclosure for Advanced Settings & Difficulty Drills */}
-          <button
-            type="button"
-            className="advanced-drawer-toggle"
-            aria-expanded={showAdvancedPractice}
-            onClick={() => setShowAdvancedPractice((v) => !v)}
-          >
-            <span>Latihan Berdasarkan Tingkat Kesulitan &amp; Pengaturan Acak Opsi</span>
-            <span>{showAdvancedPractice ? 'Tutup ▴' : 'Buka ▾'}</span>
-          </button>
-
-          {showAdvancedPractice && (
-            <div style={{ marginTop: '14px' }}>
+        {/* Right: Compact Schedule + Quiet Extra Tools */}
+        <div className="compact-info-stack">
+          {focusedTrack === 'CPNS' && (
+            <section className="ledger-panel" aria-labelledby="sscasn-mini-heading">
               <div
                 style={{
                   display: 'flex',
-                  justifyContent: 'space-between',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
                   gap: '8px',
-                  flexWrap: 'wrap',
-                  marginBottom: '10px',
+                  marginBottom: '6px',
                 }}
               >
-                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                  Pilih level soal (klik untuk langsung berlatih 35 soal):
+                <span className="section-kicker" style={{ marginBottom: 0 }}>
+                  Jadwal Resmi BKN
                 </span>
-                <label className="shuffle-toggle">
-                  <input
-                    type="checkbox"
-                    checked={shuffleOptions}
-                    onChange={(e) => setShuffleOptions(e.target.checked)}
-                  />
-                  <span>Acak pilihan jawaban A-E</span>
-                </label>
+                <span className={sscasnSnapshot.isActive ? 'tag tag-pass' : 'tag'}>
+                  {sscasnSnapshot.isActive ? 'Berlangsung' : '2026'}
+                </span>
               </div>
-
-              <div className="level-strip" role="group" aria-label="Pilih latihan berdasarkan tingkat kesulitan">
-                {levelStats.map(({ level, meta, friendlyName, count, pct, questionIds }) => (
-                  <button
-                    key={level}
-                    type="button"
-                    className="level-tile"
-                    disabled={count === 0}
-                    title={`${meta.label}: ${meta.description}`}
-                    onClick={() => {
-                      const drillIds = questionIds.slice(0, 35);
-                      onStartExam({
-                        title: `Latihan Level ${friendlyName} (${drillIds.length} Soal)`,
-                        mode: 'active',
-                        shuffleOptions,
-                        durationMin: Math.max(15, drillIds.length),
-                        questionIds: drillIds,
-                      });
-                    }}
-                  >
-                    <span className={`tag ${meta.badgeClass}`}>{friendlyName}</span>
-                    <span className="level-tile-count">{count} soal</span>
-                    <span className="level-tile-meta">
-                      {meta.short} · {pct}%
-                    </span>
-                  </button>
-                ))}
+              <h2 id="sscasn-mini-heading" className="section-title">
+                {sscasnSnapshot.primaryStage
+                  ? `Tahap ${sscasnSnapshot.primaryStage.step}/15: ${sscasnSnapshot.primaryStage.title}`
+                  : 'Seleksi SSCASN 2026'}
+              </h2>
+              <p className="mono" style={{ fontSize: '12px', color: 'var(--ink-secondary)', marginTop: '6px' }}>
+                Tutup daftar 21 Des 2026 ({formatDayBadge(sscasnSnapshot.daysToRegClose)}) · SKD 2
+                Feb 2027 ({formatDayBadge(sscasnSnapshot.daysToSkd)})
+              </p>
+              <div style={{ marginTop: '12px' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onGoTimeline}>
+                  Lihat 15 Tahap &amp; Sesi CAT
+                </button>
               </div>
-            </div>
+            </section>
           )}
-        </section>
+
+          <section className="ledger-panel" aria-labelledby="tools-mini-heading">
+            <h2 id="tools-mini-heading" className="section-title">
+              Alat Belajar Lainnya
+            </h2>
+            <div className="quiet-link-list">
+              <button
+                type="button"
+                className="quiet-link-row"
+                onClick={() => onGoMaterials(focusedTrack === 'TOEFL' ? 'TOEFL' : 'ALL')}
+              >
+                <span>Materi Sering Keluar</span>
+                <span className="quiet-link-meta">36 topik</span>
+              </button>
+              <button type="button" className="quiet-link-row" onClick={onGoMnemonics}>
+                <span>Rumus &amp; Jembatan Keledai</span>
+                <span className="quiet-link-meta">Pola cepat</span>
+              </button>
+              <button
+                type="button"
+                className="quiet-link-row"
+                disabled={clozeQuestions.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: 'Kartu Hafalan Regulasi',
+                    mode: 'active',
+                    durationMin: 10,
+                    questionIds: clozeQuestions.map((q) => q.id),
+                  })
+                }
+              >
+                <span>Kartu Hafalan Cepat</span>
+                <span className="quiet-link-meta">{clozeQuestions.length} kartu</span>
+              </button>
+              <button type="button" className="quiet-link-row" onClick={onGoBank}>
+                <span>Kelola Bank Soal</span>
+                <span className="quiet-link-meta">{questions.length} soal</span>
+              </button>
+              <button type="button" className="quiet-link-row" onClick={onGoImport}>
+                <span>Import Soal Sendiri</span>
+                <span className="quiet-link-meta">PDF / DOCX / XLSX</span>
+              </button>
+              {importedCustom.length > 0 && (
+                <button
+                  type="button"
+                  className="quiet-link-row"
+                  onClick={() =>
+                    onStartExam({
+                      title: `Latihan Soal Import (${importedCustom.length} Soal)`,
+                      mode: 'active',
+                      durationMin: Math.max(10, importedCustom.length),
+                      questionIds: importedCustom.map((q) => q.id),
+                    })
+                  }
+                >
+                  <span>Latih Soal Import</span>
+                  <span className="quiet-link-meta">{importedCustom.length} soal</span>
+                </button>
+              )}
+            </div>
+
+            <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-hairline)' }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ width: '100%', justifyContent: 'space-between' }}
+                aria-expanded={showAdvanced}
+                onClick={() => setShowAdvanced((v) => !v)}
+              >
+                <span>Opsi Lanjutan (Level Soal &amp; Acak Opsi)</span>
+                <span>{showAdvanced ? 'Tutup' : 'Buka'}</span>
+              </button>
+
+              {showAdvanced && (
+                <div style={{ marginTop: '12px' }}>
+                  <label className="shuffle-toggle">
+                    <input
+                      type="checkbox"
+                      checked={shuffleOptions}
+                      onChange={(e) => setShuffleOptions(e.target.checked)}
+                    />
+                    <span>Acak urutan pilihan jawaban A-E</span>
+                  </label>
+
+                  <div className="level-strip" role="group" aria-label="Drill berdasarkan tingkat kesulitan">
+                    {levelStats.map(({ level, meta, friendlyName, count, questionIds }) => (
+                      <button
+                        key={level}
+                        type="button"
+                        className="level-tile"
+                        disabled={count === 0}
+                        onClick={() => {
+                          const drillIds = questionIds.slice(0, 35);
+                          onStartExam({
+                            title: `Latihan Level ${friendlyName} (${drillIds.length} Soal)`,
+                            mode: 'active',
+                            shuffleOptions,
+                            durationMin: Math.max(15, drillIds.length),
+                            questionIds: drillIds,
+                          });
+                        }}
+                      >
+                        <span className="level-tile-count">{friendlyName}</span>
+                        <span className="level-tile-meta mono">
+                          {count} soal · {meta.short}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );
