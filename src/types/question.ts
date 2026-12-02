@@ -152,6 +152,7 @@ export interface StudyMaterialItem {
 }
 
 export interface ExamLaunchConfig {
+  sessionId?: string;
   title: string;
   mode: 'cat' | 'active';
   officialType?: 'skd_real' | 'skb_real' | 'toefl_real';

@@ -35,6 +35,12 @@ import type {
   UniversalQuestion,
 } from './types/question';
 import { CATEGORY_META, loadSavedBank, loadSavedSessions, saveBank, saveSessions } from './utils/scoring';
+import {
+  clearActiveExamDraft,
+  createExamSessionId,
+  loadActiveExamDraft,
+  type ActiveExamDraft,
+} from './utils/examDraft';
 
 const ALL_STARTER_QUESTIONS: UniversalQuestion[] = [
   ...STARTER_QUESTIONS,
@@ -71,7 +77,10 @@ export function App() {
     loadSavedBank(ALL_STARTER_QUESTIONS)
   );
   const [sessions, setSessions] = useState<ExamSessionResult[]>(() => loadSavedSessions());
-  const [activeExam, setActiveExam] = useState<ExamLaunchConfig | null>(null);
+  const [activeDraft, setActiveDraft] = useState<ActiveExamDraft | null>(() => loadActiveExamDraft());
+  const [activeExam, setActiveExam] = useState<ExamLaunchConfig | null>(
+    () => loadActiveExamDraft()?.config ?? null
+  );
   const [isExamRunning, setIsExamRunning] = useState(false);
 
   // Google Auth + Neon Cloud Sync state
@@ -173,11 +182,33 @@ export function App() {
   }, [hydrateAndMergeCloud]);
 
   const handleStartExam = (config: ExamLaunchConfig) => {
-    setActiveExam({ ...config });
+    clearActiveExamDraft();
+    setActiveDraft(null);
+    const stamped: ExamLaunchConfig = {
+      ...config,
+      sessionId: createExamSessionId(),
+    };
+    setActiveExam(stamped);
     setActiveView('exam');
   };
 
+  const handleResumeExam = () => {
+    if (!activeExam && activeDraft) {
+      setActiveExam(activeDraft.config);
+    }
+    setActiveView('exam');
+  };
+
+  const handleDiscardActiveExam = () => {
+    clearActiveExamDraft();
+    setActiveDraft(null);
+    setActiveExam(null);
+    setIsExamRunning(false);
+  };
+
   const handleCompleteSession = (result: ExamSessionResult) => {
+    clearActiveExamDraft();
+    setActiveDraft(null);
     setSessions((prev) => [result, ...prev]);
     if (user) {
       setSyncState('syncing');
@@ -215,13 +246,12 @@ export function App() {
     const nextBank = replaceAll ? incoming : [...incoming, ...questions];
     setQuestions(nextBank);
     if (startImmediately) {
-      setActiveExam({
+      handleStartExam({
         title: `Latihan Import (${incoming.length} Soal)`,
         mode: 'active',
         durationMin: Math.max(10, Math.ceil(incoming.length * 1.2)),
         questionIds: incoming.map((q) => q.id),
       });
-      setActiveView('exam');
     }
   };
 
@@ -267,7 +297,7 @@ export function App() {
         cpnsCount={cpnsCount}
         toeflCount={toeflCount}
         sessionsCount={sessions.length}
-        hasActiveExam={Boolean(activeExam)}
+        hasActiveExam={Boolean(activeExam && activeDraft)}
         hideMobileBottomNav={activeView === 'exam' && isExamRunning}
         user={user}
         syncState={syncState}
@@ -308,6 +338,9 @@ export function App() {
             onSelectTrack={setActiveTrack}
             questions={questions}
             sessions={sessions}
+            activeDraft={activeDraft}
+            onResumeExam={handleResumeExam}
+            onDiscardActiveExam={handleDiscardActiveExam}
             user={user}
             syncState={syncState}
             onOpenLogin={() => setAuthModalOpen(true)}
@@ -364,8 +397,12 @@ export function App() {
             activeConfig={activeExam}
             onStartExam={handleStartExam}
             onCompleteSession={handleCompleteSession}
-            onExitToDashboard={() => setActiveView('dashboard')}
+            onExitToDashboard={() => {
+              if (!activeDraft) setActiveExam(null);
+              setActiveView('dashboard');
+            }}
             onRunningChange={setIsExamRunning}
+            onDraftChange={setActiveDraft}
           />
         )}
 

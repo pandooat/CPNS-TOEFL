@@ -18,8 +18,15 @@ import {
   formatDuration,
   getEffectiveLevel,
   scoreSingleQuestion,
-  shuffleQuestionOptions,
 } from '../utils/scoring';
+import {
+  buildExamQuestionsWithSnapshots,
+  clearActiveExamDraft,
+  loadActiveExamDraft,
+  saveActiveExamDraft,
+  type ActiveExamDraft,
+  type SavedQuestionOrder,
+} from '../utils/examDraft';
 
 interface ExamViewProps {
   activeTrack: ExamTrack;
@@ -29,6 +36,7 @@ interface ExamViewProps {
   onCompleteSession: (result: ExamSessionResult) => void;
   onExitToDashboard: () => void;
   onRunningChange?: (running: boolean) => void;
+  onDraftChange?: (draft: ActiveExamDraft | null) => void;
 }
 
 function renderClozePrompt(prompt: string, revealed: boolean): string {
@@ -48,15 +56,32 @@ export function ExamView({
   onCompleteSession,
   onExitToDashboard,
   onRunningChange,
+  onDraftChange,
 }: ExamViewProps) {
-  const questions = useMemo(() => {
-    if (!activeConfig) return [];
-    const byId = new Map(allQuestions.map((q) => [q.id, q]));
-    const ordered = activeConfig.questionIds
-      .map((id) => byId.get(id))
-      .filter((q): q is UniversalQuestion => Boolean(q));
-    return activeConfig.shuffleOptions ? ordered.map(shuffleQuestionOptions) : ordered;
-  }, [allQuestions, activeConfig]);
+  const initialDraft = useMemo(() => {
+    if (!activeConfig?.sessionId) return null;
+    const saved = loadActiveExamDraft();
+    return saved && saved.sessionId === activeConfig.sessionId ? saved : null;
+  }, [activeConfig?.sessionId]);
+
+  const [sessionBundle, setSessionBundle] = useState<{
+    sessionId: string;
+    questions: UniversalQuestion[];
+    optionSnapshots: Record<string, SavedQuestionOrder>;
+  }>(() => {
+    const built = buildExamQuestionsWithSnapshots(
+      allQuestions,
+      activeConfig,
+      initialDraft?.optionSnapshots
+    );
+    return {
+      sessionId: activeConfig?.sessionId ?? '',
+      questions: built.questions,
+      optionSnapshots: built.optionSnapshots,
+    };
+  });
+
+  const questions = sessionBundle.questions;
 
   // Build section ranges for quick-jumping across 100-110 question real CAT exams
   const sectionRanges = useMemo(() => {
@@ -72,12 +97,18 @@ export function ExamView({
     return groups;
   }, [questions]);
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, UserAnswerRecord>>({});
-  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
-  const [secondsLeft, setSecondsLeft] = useState((activeConfig?.durationMin ?? 15) * 60);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(() => initialDraft?.currentIndex ?? 0);
+  const [answers, setAnswers] = useState<Record<string, UserAnswerRecord>>(
+    () => initialDraft?.answers ?? {}
+  );
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>(
+    () => initialDraft?.revealedIds ?? {}
+  );
+  const [secondsLeft, setSecondsLeft] = useState(
+    () => initialDraft?.secondsLeft ?? (activeConfig?.durationMin ?? 15) * 60
+  );
+  const [elapsedSec, setElapsedSec] = useState(() => initialDraft?.elapsedSec ?? 0);
+  const [isPaused, setIsPaused] = useState(() => initialDraft?.isPaused ?? false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [navPinned, setNavPinned] = useState(false);
@@ -88,9 +119,12 @@ export function ExamView({
   const [reviewCategory, setReviewCategory] = useState<'ALL' | ExamCategory>('ALL');
   const [reviewLevel, setReviewLevel] = useState<'ALL' | CognitiveLevel>('ALL');
   const navTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const initializedSessionIdRef = useRef<string>(activeConfig?.sessionId ?? '');
 
   // TOEFL Listening Web Speech API audio engine state
-  const [audioPlays, setAudioPlays] = useState<Record<string, number>>({});
+  const [audioPlays, setAudioPlays] = useState<Record<string, number>>(
+    () => initialDraft?.audioPlays ?? {}
+  );
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [activeSpeaker, setActiveSpeaker] = useState<string>('');
   const [audioRate, setAudioRate] = useState<number>(1.0);
@@ -193,19 +227,43 @@ export function ExamView({
     };
   }, [navOpen, navPinned]);
 
-  // Reset state whenever a new exam config starts
+  // Synchronize state ONLY when switching to a different exam sessionId (never wipe on resume!)
   useEffect(() => {
-    if (!activeConfig) return;
+    if (!activeConfig) {
+      initializedSessionIdRef.current = '';
+      setSessionBundle({ sessionId: '', questions: [], optionSnapshots: {} });
+      return;
+    }
+    const targetSessionId = activeConfig.sessionId ?? '';
+    if (initializedSessionIdRef.current === targetSessionId && sessionBundle.questions.length > 0) {
+      return;
+    }
+
     stopAudio();
-    setCurrentIndex(0);
-    setAnswers({});
-    setRevealedIds({});
-    setAudioPlays({});
+    const saved = loadActiveExamDraft();
+    const matching =
+      saved && targetSessionId && saved.sessionId === targetSessionId ? saved : null;
+    const built = buildExamQuestionsWithSnapshots(
+      allQuestions,
+      activeConfig,
+      matching?.optionSnapshots
+    );
+
+    initializedSessionIdRef.current = targetSessionId;
+    setSessionBundle({
+      sessionId: targetSessionId,
+      questions: built.questions,
+      optionSnapshots: built.optionSnapshots,
+    });
+    setCurrentIndex(matching?.currentIndex ?? 0);
+    setAnswers(matching?.answers ?? {});
+    setRevealedIds(matching?.revealedIds ?? {});
+    setAudioPlays(matching?.audioPlays ?? {});
     setShowTranscript(false);
     setShowRationaleInput(false);
-    setSecondsLeft(activeConfig.durationMin * 60);
-    setElapsedSec(0);
-    setIsPaused(false);
+    setSecondsLeft(matching?.secondsLeft ?? activeConfig.durationMin * 60);
+    setElapsedSec(matching?.elapsedSec ?? 0);
+    setIsPaused(matching?.isPaused ?? false);
     setConfirmOpen(false);
     setNavOpen(false);
     setNavFilter('all');
@@ -213,12 +271,55 @@ export function ExamView({
     setReviewFilter('all');
     setReviewCategory('ALL');
     setReviewLevel('ALL');
-  }, [activeConfig, stopAudio]);
+  }, [activeConfig, allQuestions, sessionBundle.questions.length, stopAudio]);
+
+  // Continuously persist active exam progress so navigating Home and resuming keeps answers & timer
+  useEffect(() => {
+    if (
+      !activeConfig?.sessionId ||
+      completedResult ||
+      questions.length === 0 ||
+      sessionBundle.sessionId !== activeConfig.sessionId
+    ) {
+      return;
+    }
+    const draft: ActiveExamDraft = {
+      sessionId: activeConfig.sessionId,
+      config: activeConfig,
+      optionSnapshots: sessionBundle.optionSnapshots,
+      currentIndex,
+      answers,
+      revealedIds,
+      audioPlays,
+      secondsLeft,
+      elapsedSec,
+      isPaused,
+      updatedAt: Date.now(),
+    };
+    saveActiveExamDraft(draft);
+    onDraftChange?.(draft);
+  }, [
+    activeConfig,
+    answers,
+    audioPlays,
+    completedResult,
+    currentIndex,
+    elapsedSec,
+    isPaused,
+    onDraftChange,
+    questions.length,
+    revealedIds,
+    secondsLeft,
+    sessionBundle.optionSnapshots,
+    sessionBundle.sessionId,
+  ]);
 
   const finalizeExam = useCallback(() => {
     if (!activeConfig || completedResult) return;
     stopAudio();
     setConfirmOpen(false);
+    clearActiveExamDraft();
+    onDraftChange?.(null);
     const result = evaluateExamSession(
       activeConfig.title,
       activeConfig.mode,
@@ -230,7 +331,16 @@ export function ExamView({
     );
     setCompletedResult(result);
     onCompleteSession(result);
-  }, [activeConfig, answers, completedResult, elapsedSec, onCompleteSession, questions, stopAudio]);
+  }, [
+    activeConfig,
+    answers,
+    completedResult,
+    elapsedSec,
+    onCompleteSession,
+    onDraftChange,
+    questions,
+    stopAudio,
+  ]);
 
   // Countdown timer
   useEffect(() => {
@@ -594,7 +704,7 @@ export function ExamView({
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => onStartExam({ ...activeConfig })}
+              onClick={() => onStartExam({ ...activeConfig, sessionId: undefined })}
             >
               Ulangi Sesi Ini
             </button>

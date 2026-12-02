@@ -16,6 +16,7 @@ import {
 } from '../utils/scoring';
 import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
+import { countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
 import { GoogleLogoIcon } from './AuthModal';
 
 interface DashboardViewProps {
@@ -23,6 +24,9 @@ interface DashboardViewProps {
   onSelectTrack: (track: ExamTrack) => void;
   questions: UniversalQuestion[];
   sessions: ExamSessionResult[];
+  activeDraft: ActiveExamDraft | null;
+  onResumeExam: () => void;
+  onDiscardActiveExam: () => void;
   user: CloudUser | null;
   syncState: 'idle' | 'syncing' | 'saved' | 'error';
   onOpenLogin: () => void;
@@ -49,6 +53,9 @@ export function DashboardView({
   onSelectTrack,
   questions,
   sessions,
+  activeDraft,
+  onResumeExam,
+  onDiscardActiveExam,
   user,
   syncState,
   onOpenLogin,
@@ -234,8 +241,34 @@ export function DashboardView({
     });
   };
 
+  const activeDraftAnswered = countDraftAnswered(activeDraft);
+
   return (
     <div>
+      {/* Active Exam Resume Banner (appears whenever user returns to Home mid-exam) */}
+      {activeDraft && (
+        <section className="resume-exam-banner" role="region" aria-label="Lanjutkan sesi ujian aktif">
+          <div className="resume-exam-info">
+            <div className="resume-exam-badges">
+              <span className="tag tag-lime">Sesi Sedang Berlangsung</span>
+              <span className="mono resume-exam-meta">
+                Soal {activeDraft.currentIndex + 1}/{activeDraft.config.questionIds.length} ·{' '}
+                {activeDraftAnswered} dijawab · Sisa {formatDuration(activeDraft.secondsLeft)}
+              </span>
+            </div>
+            <div className="resume-exam-title">{activeDraft.config.title}</div>
+          </div>
+          <div className="resume-exam-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={onResumeExam}>
+              Lanjutkan Ujian
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onDiscardActiveExam}>
+              Batalkan Sesi
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* 1. Hero Section (design.md Section 4.2 — Vibrant Modern EdTech + Clean Focus) */}
       <section className="edtech-hero" aria-labelledby="hero-heading">
         <div className="edtech-hero-copy">
