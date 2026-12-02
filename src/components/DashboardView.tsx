@@ -236,566 +236,598 @@ export function DashboardView({
 
   return (
     <div>
-      {/* 1. Clean Workspace Header: Pick Track (CPNS / TOEFL) & Session (1 / 2 / 3) */}
-      <div className="workspace-header">
-        <div>
-          <h1 className="page-title">Latihan Ujian</h1>
-          <p className="workspace-subtitle">
-            Pilih jalur tes dan paket soal, lalu mulai simulasi CAT atau latihan per bagian.
-          </p>
-        </div>
-
-        <div className="workspace-controls">
-          <div className="track-tabs" role="tablist" aria-label="Pilih jalur ujian">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={focusedTrack === 'CPNS'}
-              className={`track-tab-btn ${focusedTrack === 'CPNS' ? 'active' : ''}`}
-              onClick={() => onSelectTrack('CPNS')}
-            >
-              CPNS 2026
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={focusedTrack === 'TOEFL'}
-              className={`track-tab-btn ${focusedTrack === 'TOEFL' ? 'active' : ''}`}
-              onClick={() => onSelectTrack('TOEFL')}
-            >
-              TOEFL ITP
-            </button>
-          </div>
-
-          <div className="session-selector" role="group" aria-label="Pilih sesi paket soal">
-            {EXAM_SETS.map((setNum) => (
+      {/* 1. Hero Section (design.md Section 4.2 — Vibrant Modern EdTech + Clean Focus) */}
+      <section className="edtech-hero" aria-labelledby="hero-heading">
+        <div className="edtech-hero-copy">
+          <div className="workspace-controls">
+            <div className="track-tabs" role="tablist" aria-label="Pilih jalur fokus skor">
               <button
-                key={`sess-${setNum}`}
                 type="button"
-                className={`session-selector-btn ${selectedSet === setNum ? 'active' : ''}`}
-                aria-pressed={selectedSet === setNum}
-                onClick={() => setSelectedSet(setNum)}
+                role="tab"
+                aria-selected={focusedTrack === 'CPNS'}
+                className={`track-tab-btn ${focusedTrack === 'CPNS' ? 'active' : ''}`}
+                onClick={() => onSelectTrack('CPNS')}
               >
-                Sesi {setNum}
+                CPNS 2026
               </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Primary Focus Split: Main Simulation Card + Quiet Readiness Box */}
-      <div className="workspace-primary-grid">
-        {focusedTrack === 'CPNS' ? (
-          <section className="sim-primary-card" aria-labelledby="main-sim-heading">
-            <div className="sim-primary-meta">
-              <span className="tag tag-blue">Simulasi CAT BKN</span>
-              <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                Sesi {selectedSet} dari 3
-              </span>
-            </div>
-
-            <div>
-              <h2 id="main-sim-heading" className="sim-primary-title">
-                Simulasi Penuh SKD CPNS 2026
-              </h2>
-              <p className="sim-primary-desc" style={{ marginTop: '6px' }}>
-                Kerjakan soal TWK, TIU, dan TKP dengan batas waktu 100 menit dan penilaian ambang
-                batas resmi BKN.
-              </p>
-            </div>
-
-            <div className="sim-specs-row">
-              <div className="sim-spec-item">
-                <span className="sim-spec-label">Jumlah soal</span>
-                <span className="sim-spec-value">{activeSkdQuestions.length} soal</span>
-              </div>
-              <div className="sim-spec-item">
-                <span className="sim-spec-label">Waktu</span>
-                <span className="sim-spec-value">100 menit</span>
-              </div>
-              <div className="sim-spec-item">
-                <span className="sim-spec-label">Ambang batas</span>
-                <span className="sim-spec-value">65 / 80 / 166</span>
-              </div>
-            </div>
-
-            <div className="sim-primary-actions">
               <button
                 type="button"
-                className="btn btn-primary"
-                disabled={activeSkdQuestions.length === 0}
-                onClick={() =>
+                role="tab"
+                aria-selected={focusedTrack === 'TOEFL'}
+                className={`track-tab-btn ${focusedTrack === 'TOEFL' ? 'active' : ''}`}
+                onClick={() => onSelectTrack('TOEFL')}
+              >
+                TOEFL ITP
+              </button>
+            </div>
+
+            <div className="session-selector" role="group" aria-label="Pilih sesi paket soal">
+              {EXAM_SETS.map((setNum) => (
+                <button
+                  key={`sess-${setNum}`}
+                  type="button"
+                  className={`session-selector-btn ${selectedSet === setNum ? 'active' : ''}`}
+                  aria-pressed={selectedSet === setNum}
+                  onClick={() => setSelectedSet(setNum)}
+                >
+                  Sesi {setNum}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <h1 id="hero-heading" className="edtech-hero-title">
+            <span className="edtech-hero-line1">Siap Lulus Tes</span>
+            <span className="edtech-hero-line2">
+              <span>CPNS &amp;</span>
+              <span className="hero-lime-highlight">TOEFL</span>
+              <span className="hero-cursor-badge" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M4 3l7.5 18 2.6-6.9L21 11.5 4 3z" />
+                </svg>
+              </span>
+            </span>
+          </h1>
+
+          <p className="edtech-hero-desc">
+            Platform latihan soal berbasis CAT BKN dan simulasi TOEFL ITP Prediction dengan
+            pembahasan lengkap, timer otomatis, dan analisis skor real-time.
+          </p>
+
+          <div className="edtech-hero-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={
+                focusedTrack === 'CPNS'
+                  ? activeSkdQuestions.length === 0
+                  : activeToeflQuestions.length === 0
+              }
+              onClick={() => {
+                if (focusedTrack === 'CPNS') {
                   onStartExam({
-                    title: `Simulasi SKD CPNS 2026 Sesi ${selectedSet} (${activeSkdQuestions.length} Soal · 100 Menit)`,
+                    title: `Tryout Akbar SKD CPNS 2026 Sesi ${selectedSet} (${activeSkdQuestions.length} Soal · 100 Menit)`,
                     mode: 'cat',
                     officialType: 'skd_real',
                     examSet: selectedSet,
                     shuffleOptions,
                     durationMin: 100,
                     questionIds: activeSkdQuestions.map((q) => q.id),
-                  })
-                }
-              >
-                Mulai Simulasi CAT
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={activeSkdQuestions.length === 0}
-                onClick={() =>
+                  });
+                } else {
                   onStartExam({
-                    title: `Belajar SKD Sesi ${selectedSet} (${activeSkdQuestions.length} Soal)`,
-                    mode: 'active',
-                    officialType: 'skd_real',
-                    examSet: selectedSet,
-                    shuffleOptions,
-                    durationMin: 100,
-                    questionIds: activeSkdQuestions.map((q) => q.id),
-                  })
-                }
-              >
-                Mode Belajar + Pembahasan
-              </button>
-            </div>
-          </section>
-        ) : (
-          <section className="sim-primary-card" aria-labelledby="main-sim-heading">
-            <div className="sim-primary-meta">
-              <span className="tag tag-blue">Skala ETS 310-677</span>
-              <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                Sesi {selectedSet} dari 3
-              </span>
-            </div>
-
-            <div>
-              <h2 id="main-sim-heading" className="sim-primary-title">
-                Simulasi Penuh TOEFL ITP
-              </h2>
-              <p className="sim-primary-desc" style={{ marginTop: '6px' }}>
-                Mencakup Listening (audio 1x putar), Structure &amp; Written Expression, dan Reading
-                Comprehension dengan konversi skor skala ETS.
-              </p>
-            </div>
-
-            <div className="sim-specs-row">
-              <div className="sim-spec-item">
-                <span className="sim-spec-label">Jumlah soal</span>
-                <span className="sim-spec-value">{activeToeflQuestions.length} soal</span>
-              </div>
-              <div className="sim-spec-item">
-                <span className="sim-spec-label">Waktu</span>
-                <span className="sim-spec-value">50 menit</span>
-              </div>
-              <div className="sim-spec-item">
-                <span className="sim-spec-label">Target CPNS</span>
-                <span className="sim-spec-value">450 - 500+</span>
-              </div>
-            </div>
-
-            <div className="sim-primary-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={activeToeflQuestions.length === 0}
-                onClick={() =>
-                  onStartExam({
-                    title: `Simulasi TOEFL ITP Sesi ${selectedSet} (${activeToeflQuestions.length} Soal · 50 Menit)`,
+                    title: `TOEFL ITP Prediction Sesi ${selectedSet} (${activeToeflQuestions.length} Soal · 50 Menit)`,
                     mode: 'cat',
                     officialType: 'toefl_real',
                     examSet: selectedSet,
                     shuffleOptions: false,
                     durationMin: 50,
                     questionIds: activeToeflQuestions.map((q) => q.id),
-                  })
+                  });
                 }
-              >
-                Mulai Simulasi TOEFL
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={activeToeflQuestions.length === 0}
-                onClick={() =>
-                  onStartExam({
-                    title: `Belajar TOEFL Sesi ${selectedSet} + Transkrip (${activeToeflQuestions.length} Soal)`,
-                    mode: 'active',
-                    officialType: 'toefl_real',
-                    examSet: selectedSet,
-                    shuffleOptions: false,
-                    durationMin: 60,
-                    questionIds: activeToeflQuestions.map((q) => q.id),
-                  })
-                }
-              >
-                Mode Belajar + Transkrip
-              </button>
-            </div>
-          </section>
-        )}
+              }}
+            >
+              Mulai Latihan {focusedTrack}
+            </button>
 
-        {/* Right: Calm Readiness Card */}
-        <aside className="sim-readiness-card" aria-label="Ringkasan kesiapan skor">
-          <div>
-            <div className="section-kicker">Proyeksi skor saat ini</div>
-            <h2 className="section-title">
-              {focusedTrack === 'CPNS' ? 'Ambang Batas SKD' : 'Skor Skala ETS'}
-            </h2>
+            <a href="#progres-saya" className="btn btn-lime">
+              <span>Lihat Skor Saya</span>
+              <span className="btn-arrow-circle" aria-hidden="true">
+                →
+              </span>
+            </a>
           </div>
+        </div>
 
-          {focusedTrack === 'CPNS' ? (
-            <div className="readiness-score-grid">
-              {skdStats.map(({ cat, meta, projectedOfficial, passed }) => (
-                <div key={cat} className="readiness-cell">
-                  <div className="readiness-cell-label">{cat}</div>
-                  <div className="readiness-cell-val">
-                    {projectedOfficial !== null ? projectedOfficial : '--'}
-                  </div>
-                  <div
-                    className="readiness-cell-sub"
-                    style={{ color: passed ? 'var(--status-pass)' : undefined }}
-                  >
-                    {projectedOfficial !== null
-                      ? passed
-                        ? 'Lulus PG'
-                        : `PG ${meta.passingGrade}`
-                      : `PG ${meta.passingGrade}`}
-                  </div>
+        {/* Hero Right: Live Exam Readiness Card inside Neon Lime-Yellow Frame (#E6F000) */}
+        <div className="hero-lime-frame">
+          <aside className="sim-readiness-card" aria-label="Ringkasan kesiapan skor">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <div>
+                <div className="section-kicker" style={{ marginBottom: '2px' }}>
+                  Proyeksi skor real-time
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  marginBottom: '10px',
-                }}
-              >
-                <span className="mono" style={{ fontSize: '26px', fontWeight: 600 }}>
-                  {projectedToeflTotal !== null ? `${projectedToeflTotal}` : '--'}
-                  <span style={{ fontSize: '14px', color: 'var(--ink-muted)' }}> / 677</span>
-                </span>
-                <span className="tag">
-                  {latestToeflSession?.toeflScore
-                    ? `CEFR ${latestToeflSession.toeflScore.cefrLevel}`
-                    : 'Belum diuji'}
-                </span>
+                <h2 className="section-title" style={{ fontSize: '18px' }}>
+                  {focusedTrack === 'CPNS' ? 'Ambang Batas SKD' : 'Skor Skala ETS'}
+                </h2>
               </div>
+              <span className="tag tag-blue">Sesi {selectedSet}</span>
+            </div>
+
+            {focusedTrack === 'CPNS' ? (
               <div className="readiness-score-grid">
-                {toeflStats.map(({ cat, short, scaled }) => (
+                {skdStats.map(({ cat, meta, projectedOfficial, passed }) => (
                   <div key={cat} className="readiness-cell">
-                    <div className="readiness-cell-label">{short}</div>
-                    <div className="readiness-cell-val">{scaled !== null ? scaled : '--'}</div>
-                    <div className="readiness-cell-sub">31-68</div>
+                    <div className="readiness-cell-label">{cat}</div>
+                    <div className="readiness-cell-val">
+                      {projectedOfficial !== null ? projectedOfficial : '--'}
+                    </div>
+                    <div
+                      className="readiness-cell-sub"
+                      style={{ color: passed ? 'var(--status-pass)' : undefined }}
+                    >
+                      {projectedOfficial !== null
+                        ? passed
+                          ? 'Lulus PG'
+                          : `PG ${meta.passingGrade}`
+                        : `PG ${meta.passingGrade}`}
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          <div className="warmup-row">
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 600 }}>Latihan cepat 15 menit</div>
-              <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                15 soal {focusedTrack} dengan pembahasan langsung
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    marginBottom: '10px',
+                  }}
+                >
+                  <span className="mono" style={{ fontSize: '26px', fontWeight: 700 }}>
+                    {projectedToeflTotal !== null ? `${projectedToeflTotal}` : '--'}
+                    <span style={{ fontSize: '14px', color: 'var(--ink-muted)' }}> / 677</span>
+                  </span>
+                  <span className="tag tag-blue">
+                    {latestToeflSession?.toeflScore
+                      ? `CEFR ${latestToeflSession.toeflScore.cefrLevel}`
+                      : 'Belum diuji'}
+                  </span>
+                </div>
+                <div className="readiness-score-grid">
+                  {toeflStats.map(({ cat, short, scaled }) => (
+                    <div key={cat} className="readiness-cell">
+                      <div className="readiness-cell-label">{short}</div>
+                      <div className="readiness-cell-val">{scaled !== null ? scaled : '--'}</div>
+                      <div className="readiness-cell-sub">31-68</div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={launchWarmup}>
-              Mulai
-            </button>
-          </div>
-        </aside>
-      </div>
+            )}
 
-      {/* 3. Subtest Practice List (Clean rows instead of heavy multi-button card grids) */}
-      <section className="subtest-section" aria-labelledby="subtest-heading">
+            <div className="warmup-row">
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 700 }}>Mini Quiz Harian 15 menit</div>
+                <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                  15 soal {focusedTrack} dengan pembahasan langsung
+                </div>
+              </div>
+              <button type="button" className="btn btn-ink btn-sm" onClick={launchWarmup}>
+                Mulai
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* 2. Seksi Unggulan: "Tryout Populer" (design.md Section 4.3 — Vibrant Gradient Container) */}
+      <section className="featured-gradient-shell" aria-labelledby="featured-tryout-heading">
+        <div className="featured-inner-card">
+          <div className="featured-section-head">
+            <h2 id="featured-tryout-heading" className="featured-pill-heading">
+              <span>Tryout Populer</span>
+              <span className="featured-pill-arrow" aria-hidden="true">
+                →
+              </span>
+            </h2>
+            <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+              Paket aktif: Sesi {selectedSet} dari 3 · Timer CAT &amp; Skor Otomatis
+            </span>
+          </div>
+
+          <div className="featured-3col-grid">
+            <article className="edtech-package-card">
+              <div className="edtech-package-card-head">
+                <span className="tag tag-blue">CAT BKN</span>
+                <span className="edtech-card-meta">
+                  {activeSkdQuestions.length} Soal · 100 Menit
+                </span>
+              </div>
+              <h3 className="edtech-card-title">Tryout Akbar SKD CPNS 2026</h3>
+              <p className="edtech-card-desc">
+                Simulasi penuh TWK (30), TIU (35), dan TKP (45) sesuai ambang batas KemenPAN-RB
+                65 / 80 / 166.
+              </p>
+              <div className="edtech-card-footer">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={activeSkdQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `Tryout Akbar SKD CPNS 2026 Sesi ${selectedSet} (${activeSkdQuestions.length} Soal · 100 Menit)`,
+                      mode: 'cat',
+                      officialType: 'skd_real',
+                      examSet: selectedSet,
+                      shuffleOptions,
+                      durationMin: 100,
+                      questionIds: activeSkdQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  Mulai Tryout
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={activeSkdQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `Belajar SKD Sesi ${selectedSet} (${activeSkdQuestions.length} Soal)`,
+                      mode: 'active',
+                      officialType: 'skd_real',
+                      examSet: selectedSet,
+                      shuffleOptions,
+                      durationMin: 100,
+                      questionIds: activeSkdQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  Mode Belajar
+                </button>
+              </div>
+            </article>
+
+            <article className="edtech-package-card">
+              <div className="edtech-package-card-head">
+                <span className="tag tag-blue">ETS 310-677</span>
+                <span className="edtech-card-meta">
+                  {activeToeflQuestions.length} Soal · 50 Menit
+                </span>
+              </div>
+              <h3 className="edtech-card-title">TOEFL ITP Prediction Full Test</h3>
+              <p className="edtech-card-desc">
+                Listening audio 1x putar, Structure &amp; Written Expression, dan Reading akademik
+                dengan konversi skor ETS.
+              </p>
+              <div className="edtech-card-footer">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={activeToeflQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `TOEFL ITP Prediction Sesi ${selectedSet} (${activeToeflQuestions.length} Soal · 50 Menit)`,
+                      mode: 'cat',
+                      officialType: 'toefl_real',
+                      examSet: selectedSet,
+                      shuffleOptions: false,
+                      durationMin: 50,
+                      questionIds: activeToeflQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  Mulai TOEFL
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={activeToeflQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `Belajar TOEFL Sesi ${selectedSet} + Transkrip (${activeToeflQuestions.length} Soal)`,
+                      mode: 'active',
+                      officialType: 'toefl_real',
+                      examSet: selectedSet,
+                      shuffleOptions: false,
+                      durationMin: 60,
+                      questionIds: activeToeflQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  + Transkrip
+                </button>
+              </div>
+            </article>
+
+            <article className="edtech-package-card">
+              <div className="edtech-package-card-head">
+                <span className="tag tag-lime">HOTS HARIAN</span>
+                <span className="edtech-card-meta">15 Soal · 15 Menit</span>
+              </div>
+              <h3 className="edtech-card-title">Mini Quiz Harian ({focusedTrack})</h3>
+              <p className="edtech-card-desc">
+                Pemanasan cepat campuran subtes dengan pembahasan instan agar konsisten latihan
+                setiap hari.
+              </p>
+              <div className="edtech-card-footer">
+                <button type="button" className="btn btn-lime btn-sm" onClick={launchWarmup}>
+                  <span>Kerjakan Quiz</span>
+                  <span className="btn-arrow-circle" style={{ width: '24px', height: '24px', fontSize: '12px' }} aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Seksi Kategori 1: "Latihan Soal CPNS (SKD & SKB)" (design.md Section 4.4 — 4-Col Grid) */}
+      <section className="cpns-section" aria-labelledby="cpns-section-heading">
         <div className="subtest-section-head">
           <div>
-            <h2 id="subtest-heading" className="section-title">
-              {focusedTrack === 'CPNS' ? 'Latihan per Subtes CPNS' : 'Latihan per Section TOEFL'}
+            <h2 id="cpns-section-heading" className="section-title">
+              Latihan Soal CPNS (SKD &amp; SKB)
             </h2>
+            <p className="workspace-subtitle">
+              Pilih subtes spesifik untuk melatih kecepatan dan ketepatan sesuai kisi-kisi BKN.
+            </p>
           </div>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => onGoMaterials(focusedTrack === 'TOEFL' ? 'TOEFL' : 'SKD')}
+            onClick={() => onGoMaterials('SKD')}
           >
-            Baca Materi {focusedTrack}
+            Baca Materi CPNS
           </button>
         </div>
 
-        <div className="subtest-list">
-          {focusedTrack === 'CPNS' ? (
-            <>
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>TWK</span>
-                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
-                      Tes Wawasan Kebangsaan
-                    </span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    Pancasila, UUD 1945, pilar negara, nasionalisme, integritas, dan bahasa Indonesia.
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeTwk.length} soal · 25 mnt · PG 65
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={activeTwk.length === 0}
-                    onClick={() =>
-                      onStartExam({
-                        title: `Latihan TWK Sesi ${selectedSet} (${activeTwk.length} Soal)`,
-                        mode: 'active',
-                        examSet: selectedSet,
-                        shuffleOptions,
-                        durationMin: 25,
-                        questionIds: activeTwk.map((q) => q.id),
-                      })
-                    }
-                  >
-                    Latih TWK
-                  </button>
-                </div>
-              </div>
+        <div className="cpns-4col-grid">
+          <article className="cpns-portrait-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">TWK</span>
+              <span className="edtech-card-meta">PG 65</span>
+            </div>
+            <h3 className="edtech-card-title">Tes Wawasan Kebangsaan</h3>
+            <p className="edtech-card-desc">
+              Pancasila, UUD 1945, pilar negara, nasionalisme, integritas, dan bahasa Indonesia.
+            </p>
+            <div className="edtech-card-meta" style={{ marginTop: 'auto' }}>
+              {activeTwk.length} soal · 25 menit
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%' }}
+              disabled={activeTwk.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Latihan TWK Sesi ${selectedSet} (${activeTwk.length} Soal)`,
+                  mode: 'active',
+                  examSet: selectedSet,
+                  shuffleOptions,
+                  durationMin: 25,
+                  questionIds: activeTwk.map((q) => q.id),
+                })
+              }
+            >
+              Latih TWK
+            </button>
+          </article>
 
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>TIU</span>
-                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
-                      Tes Intelegensia Umum
-                    </span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    Analogi, silogisme, deret angka, soal cerita hitung cepat, dan figural.
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeTiu.length} soal · 35 mnt · PG 80
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={activeTiu.length === 0}
-                    onClick={() =>
-                      onStartExam({
-                        title: `Latihan TIU Sesi ${selectedSet} (${activeTiu.length} Soal)`,
-                        mode: 'active',
-                        examSet: selectedSet,
-                        shuffleOptions,
-                        durationMin: 35,
-                        questionIds: activeTiu.map((q) => q.id),
-                      })
-                    }
-                  >
-                    Latih TIU
-                  </button>
-                </div>
-              </div>
+          <article className="cpns-portrait-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">TIU</span>
+              <span className="edtech-card-meta">PG 80</span>
+            </div>
+            <h3 className="edtech-card-title">Tes Intelegensia Umum</h3>
+            <p className="edtech-card-desc">
+              Analogi, silogisme, deret angka, soal cerita hitung cepat, dan penalaran figural.
+            </p>
+            <div className="edtech-card-meta" style={{ marginTop: 'auto' }}>
+              {activeTiu.length} soal · 35 menit
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%' }}
+              disabled={activeTiu.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Latihan TIU Sesi ${selectedSet} (${activeTiu.length} Soal)`,
+                  mode: 'active',
+                  examSet: selectedSet,
+                  shuffleOptions,
+                  durationMin: 35,
+                  questionIds: activeTiu.map((q) => q.id),
+                })
+              }
+            >
+              Latih TIU
+            </button>
+          </article>
 
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>TKP</span>
-                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
-                      Tes Karakteristik Pribadi
-                    </span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    Pelayanan publik, jejaring kerja, sosial budaya, teknologi kerja, dan anti-radikalisme.
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeTkp.length} soal · 40 mnt · PG 166
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={activeTkp.length === 0}
-                    onClick={() =>
-                      onStartExam({
-                        title: `Latihan TKP Sesi ${selectedSet} (${activeTkp.length} Soal)`,
-                        mode: 'active',
-                        examSet: selectedSet,
-                        shuffleOptions,
-                        durationMin: 40,
-                        questionIds: activeTkp.map((q) => q.id),
-                      })
-                    }
-                  >
-                    Latih TKP
-                  </button>
-                </div>
-              </div>
+          <article className="cpns-portrait-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">TKP</span>
+              <span className="edtech-card-meta">PG 166</span>
+            </div>
+            <h3 className="edtech-card-title">Tes Karakteristik Pribadi</h3>
+            <p className="edtech-card-desc">
+              Pelayanan publik, jejaring kerja, sosial budaya, TIK kerja, dan anti-radikalisme.
+            </p>
+            <div className="edtech-card-meta" style={{ marginTop: 'auto' }}>
+              {activeTkp.length} soal · 40 menit
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%' }}
+              disabled={activeTkp.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Latihan TKP Sesi ${selectedSet} (${activeTkp.length} Soal)`,
+                  mode: 'active',
+                  examSet: selectedSet,
+                  shuffleOptions,
+                  durationMin: 40,
+                  questionIds: activeTkp.map((q) => q.id),
+                })
+              }
+            >
+              Latih TKP
+            </button>
+          </article>
 
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>SKB</span>
-                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
-                      Seleksi Kompetensi Bidang (BPKP, Kemenkeu, CAATs)
-                    </span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    Simulasi bidang akuntansi pemerintahan, pengawasan intern, APBN, dan audit berbantuan komputer.
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeSkbQuestions.length} soal · 90 mnt
-                  </span>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-ink btn-sm"
-                      disabled={activeSkbQuestions.length === 0}
-                      onClick={() =>
-                        onStartExam({
-                          title: `Simulasi SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal · 90 Menit)`,
-                          mode: 'cat',
-                          officialType: 'skb_real',
-                          examSet: selectedSet,
-                          shuffleOptions,
-                          durationMin: 90,
-                          questionIds: activeSkbQuestions.map((q) => q.id),
-                        })
-                      }
-                    >
-                      CAT SKB
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      disabled={activeSkbQuestions.length === 0}
-                      onClick={() =>
-                        onStartExam({
-                          title: `Belajar SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal)`,
-                          mode: 'active',
-                          officialType: 'skb_real',
-                          examSet: selectedSet,
-                          shuffleOptions,
-                          durationMin: 90,
-                          questionIds: activeSkbQuestions.map((q) => q.id),
-                        })
-                      }
-                    >
-                      Belajar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>Section 1 · Listening Comprehension</span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    Pemutar audio untuk dialog pendek (Part A), percakapan kampus (Part B), dan kuliah singkat (Part C).
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeToeflListening.length} soal · 18 mnt
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={activeToeflListening.length === 0}
-                    onClick={() =>
-                      onStartExam({
-                        title: `Latihan TOEFL Listening Sesi ${selectedSet} (${activeToeflListening.length} Soal)`,
-                        mode: 'active',
-                        officialType: 'toefl_real',
-                        examSet: selectedSet,
-                        durationMin: 18,
-                        questionIds: activeToeflListening.map((q) => q.id),
-                      })
-                    }
-                  >
-                    Latih Listening
-                  </button>
-                </div>
-              </div>
+          <article className="cpns-portrait-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-lime">SKB</span>
+              <span className="edtech-card-meta">Bobot 60%</span>
+            </div>
+            <h3 className="edtech-card-title">Seleksi Kompetensi Bidang</h3>
+            <p className="edtech-card-desc">
+              Auditor BPKP, Kemenkeu, akuntansi pemerintahan, pengawasan intern, dan CAATs.
+            </p>
+            <div className="edtech-card-meta" style={{ marginTop: 'auto' }}>
+              {activeSkbQuestions.length} soal · 90 menit
+            </div>
+            <button
+              type="button"
+              className="btn btn-ink btn-sm"
+              style={{ width: '100%' }}
+              disabled={activeSkbQuestions.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Simulasi SKB Sesi ${selectedSet} (${activeSkbQuestions.length} Soal · 90 Menit)`,
+                  mode: 'cat',
+                  officialType: 'skb_real',
+                  examSet: selectedSet,
+                  shuffleOptions,
+                  durationMin: 90,
+                  questionIds: activeSkbQuestions.map((q) => q.id),
+                })
+              }
+            >
+              Mulai CAT SKB
+            </button>
+          </article>
+        </div>
+      </section>
 
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>Section 2 · Structure &amp; Written Expression</span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    Melengkapi kalimat dan mencari bagian kalimat yang salah secara tata bahasa.
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeToeflStructure.length} soal · 15 mnt
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={activeToeflStructure.length === 0}
-                    onClick={() =>
-                      onStartExam({
-                        title: `Latihan TOEFL Structure Sesi ${selectedSet} (${activeToeflStructure.length} Soal)`,
-                        mode: 'active',
-                        officialType: 'toefl_real',
-                        examSet: selectedSet,
-                        durationMin: 15,
-                        questionIds: activeToeflStructure.map((q) => q.id),
-                      })
-                    }
-                  >
-                    Latih Structure
-                  </button>
-                </div>
-              </div>
+      {/* 4. Seksi Kategori 2: "Persiapan TOEFL" (design.md Section 4.5 — Cyan-to-Lime Gradient Container) */}
+      <section className="toefl-gradient-shell" aria-labelledby="toefl-section-heading">
+        <div className="toefl-gradient-head">
+          <h2 id="toefl-section-heading" className="toefl-gradient-title">
+            Persiapan TOEFL ITP
+          </h2>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onGoMaterials('TOEFL')}
+          >
+            Baca Materi TOEFL (12 Topik)
+          </button>
+        </div>
 
-              <div className="subtest-row">
-                <div className="subtest-row-main">
-                  <div className="subtest-row-title">
-                    <span>Section 3 · Reading Comprehension</span>
-                  </div>
-                  <div className="subtest-row-desc">
-                    4 bacaan akademik lengkap untuk melatih ide utama, kosakata konteks, dan kesimpulan.
-                  </div>
-                </div>
-                <div className="subtest-row-meta">
-                  <span className="subtest-row-specs">
-                    {activeToeflReading.length} soal · 22 mnt
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={activeToeflReading.length === 0}
-                    onClick={() =>
-                      onStartExam({
-                        title: `Latihan TOEFL Reading Sesi ${selectedSet} (${activeToeflReading.length} Soal)`,
-                        mode: 'active',
-                        officialType: 'toefl_real',
-                        examSet: selectedSet,
-                        durationMin: 22,
-                        questionIds: activeToeflReading.map((q) => q.id),
-                      })
-                    }
-                  >
-                    Latih Reading
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
+        <div className="toefl-3col-grid">
+          <article className="toefl-white-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">Section 1</span>
+              <span className="edtech-card-meta">{activeToeflListening.length} soal · 18 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">Listening Comprehension</h3>
+            <p className="edtech-card-desc">
+              Pemutar audio interaktif untuk dialog pendek (Part A), percakapan kampus (Part B), dan
+              kuliah akademik (Part C).
+            </p>
+            <div className="edtech-card-footer">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ width: '100%' }}
+                disabled={activeToeflListening.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Latihan TOEFL Listening Sesi ${selectedSet} (${activeToeflListening.length} Soal)`,
+                    mode: 'active',
+                    officialType: 'toefl_real',
+                    examSet: selectedSet,
+                    durationMin: 18,
+                    questionIds: activeToeflListening.map((q) => q.id),
+                  })
+                }
+              >
+                Latih Listening
+              </button>
+            </div>
+          </article>
+
+          <article className="toefl-white-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">Section 2</span>
+              <span className="edtech-card-meta">{activeToeflStructure.length} soal · 15 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">Structure &amp; Written Expression</h3>
+            <p className="edtech-card-desc">
+              Fokus tata bahasa: melengkapi klausa akademik, inversion, parallelism, dan deteksi
+              kesalahan struktur kalimat.
+            </p>
+            <div className="edtech-card-footer">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ width: '100%' }}
+                disabled={activeToeflStructure.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Latihan TOEFL Structure Sesi ${selectedSet} (${activeToeflStructure.length} Soal)`,
+                    mode: 'active',
+                    officialType: 'toefl_real',
+                    examSet: selectedSet,
+                    durationMin: 15,
+                    questionIds: activeToeflStructure.map((q) => q.id),
+                  })
+                }
+              >
+                Latih Structure
+              </button>
+            </div>
+          </article>
+
+          <article className="toefl-white-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">Section 3</span>
+              <span className="edtech-card-meta">{activeToeflReading.length} soal · 22 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">Reading Comprehension</h3>
+            <p className="edtech-card-desc">
+              Bacaan akademik terstruktur untuk melatih ide utama, kosakata konteks, inferensi, dan
+              referensi pronomina.
+            </p>
+            <div className="edtech-card-footer">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ width: '100%' }}
+                disabled={activeToeflReading.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Latihan TOEFL Reading Sesi ${selectedSet} (${activeToeflReading.length} Soal)`,
+                    mode: 'active',
+                    officialType: 'toefl_real',
+                    examSet: selectedSet,
+                    durationMin: 22,
+                    questionIds: activeToeflReading.map((q) => q.id),
+                  })
+                }
+              >
+                Latih Reading
+              </button>
+            </div>
+          </article>
         </div>
       </section>
 

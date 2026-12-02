@@ -257,7 +257,7 @@ export function App() {
   const toeflCount = questions.filter((q) => CATEGORY_META[q.category].track === 'TOEFL').length;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${activeView === 'exam' ? 'app-shell-exam' : ''}`}>
       <TopBar
         activeView={activeView}
         activeTrack={activeTrack}
