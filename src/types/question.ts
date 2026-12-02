@@ -131,6 +131,7 @@ export interface ImportReport {
 
 export type AppView =
   | 'dashboard'
+  | 'progress'
   | 'materials'
   | 'timeline'
   | 'blog'

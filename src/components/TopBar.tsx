@@ -90,7 +90,7 @@ export function TopBar({
     setMobileSheetOpen(false);
   };
 
-  const isMoreActive = ['mnemonics', 'bank', 'import'].includes(activeView);
+  const isMoreActive = ['progress', 'mnemonics', 'bank', 'import'].includes(activeView);
 
   return (
     <>
@@ -172,6 +172,15 @@ export function TopBar({
 
               {openMenu === 'MORE' && (
                 <div className="nav-dropdown-panel" role="menu" aria-label="Alat belajar tambahan">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
+                    onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                  >
+                    <strong>Dashboard Peserta</strong>
+                    <span>Target skor, keketatan formasi &amp; riwayat latihan</span>
+                  </button>
                   <button
                     type="button"
                     role="menuitem"
@@ -262,6 +271,15 @@ export function TopBar({
                     <div style={{ padding: '4px 10px 8px', fontSize: '12px', color: 'var(--ink-muted)' }}>
                       {user.email} · {sessionsCount} riwayat
                     </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
+                      onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                    >
+                      <strong>Dashboard Peserta</strong>
+                      <span>Target skor, keketatan formasi &amp; tren latihan</span>
+                    </button>
                     <button
                       type="button"
                       role="menuitem"
@@ -418,6 +436,20 @@ export function TopBar({
                     <span>Masuk dengan Google</span>
                   </button>
                 )}
+              </div>
+
+              <div className="mobile-sheet-section">
+                <div className="mobile-sheet-label">
+                  <span>Profil &amp; Dashboard</span>
+                </div>
+                <button
+                  type="button"
+                  className={`mobile-sheet-item ${activeView === 'progress' ? 'active' : ''}`}
+                  onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                >
+                  <strong>Dashboard Peserta</strong>
+                  <span>Target skor, keketatan formasi &amp; riwayat latihan</span>
+                </button>
               </div>
 
               <div className="mobile-sheet-section">

@@ -37,6 +37,7 @@ interface DashboardViewProps {
   onGoMaterials: (group?: 'ALL' | 'SKD' | 'SKB' | 'TOEFL') => void;
   onGoTimeline: () => void;
   onGoBlog: () => void;
+  onGoProgress: () => void;
   onGoMnemonics: () => void;
 }
 
@@ -67,6 +68,7 @@ export function DashboardView({
   onGoMaterials,
   onGoTimeline,
   onGoBlog,
+  onGoProgress,
   onGoMnemonics,
 }: DashboardViewProps) {
   const [selectedSet, setSelectedSet] = useState<1 | 2 | 3>(1);
@@ -381,12 +383,12 @@ export function DashboardView({
               Mulai Latihan {focusedTrack}
             </button>
 
-            <a href="#progres-saya" className="btn btn-lime">
+            <button type="button" className="btn btn-lime" onClick={onGoProgress}>
               <span>Lihat Skor Saya</span>
               <span className="btn-arrow-circle" aria-hidden="true">
                 →
               </span>
-            </a>
+            </button>
           </div>
         </div>
 
@@ -1107,6 +1109,10 @@ export function DashboardView({
               Alat Belajar Lainnya
             </h2>
             <div className="quiet-link-list">
+              <button type="button" className="quiet-link-row" onClick={onGoProgress}>
+                <span>Dashboard Peserta &amp; Formasi</span>
+                <span className="quiet-link-meta">Target &amp; analisis</span>
+              </button>
               <button type="button" className="quiet-link-row" onClick={onGoBlog}>
                 <span>Blog &amp; Playbook 1x Tes Lolos</span>
                 <span className="quiet-link-meta">8 panduan</span>

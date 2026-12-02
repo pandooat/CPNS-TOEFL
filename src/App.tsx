@@ -30,6 +30,11 @@ const TimelineView = lazy(() =>
 const BlogView = lazy(() =>
   import('./components/BlogView').then((m) => ({ default: m.BlogView }))
 );
+const ParticipantDashboardView = lazy(() =>
+  import('./components/ParticipantDashboardView').then((m) => ({
+    default: m.ParticipantDashboardView,
+  }))
+);
 import type {
   AppView,
   ExamLaunchConfig,
@@ -390,8 +395,87 @@ export function App() {
             onGoBlog={() => {
               setActiveView('blog');
             }}
+            onGoProgress={() => {
+              setActiveView('progress');
+            }}
             onGoMnemonics={() => {
               setActiveView('mnemonics');
+            }}
+          />
+        )}
+
+        {activeView === 'progress' && (
+          <ParticipantDashboardView
+            user={user}
+            sessions={sessions}
+            onDeleteSession={handleDeleteSession}
+            onOpenLogin={() => setAuthModalOpen(true)}
+            onGoTimeline={() => {
+              setActiveTrack('CPNS');
+              setActiveView('timeline');
+            }}
+            onGoBlogPlaybook={() => {
+              setInitialBlogSlug('playbook-lulus-cpns-2026-1x-tes');
+              setActiveView('blog');
+            }}
+            onStartSubtestPractice={(cat) => {
+              if (cat === 'TOEFL') {
+                const toeflQs = questions.filter(
+                  (q) => CATEGORY_META[q.category].track === 'TOEFL' && (q.examSet ?? 1) === 1
+                );
+                if (toeflQs.length > 0) {
+                  handleStartExam({
+                    title: `Simulasi TOEFL ITP Sesi 1 (${toeflQs.length} Soal · 50 Menit)`,
+                    mode: 'active',
+                    officialType: 'toefl_real',
+                    examSet: 1,
+                    shuffleOptions: false,
+                    durationMin: 50,
+                    questionIds: toeflQs.map((q) => q.id),
+                  });
+                  return;
+                }
+                setActiveTrack('TOEFL');
+                setActiveView('exam');
+                return;
+              }
+              if (cat === 'SKD') {
+                const inSet = questions.filter((q) => (q.examSet ?? 1) === 1);
+                const skdQs = [
+                  ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
+                  ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
+                  ...inSet.filter((q) => q.category === 'TKP').slice(0, 45),
+                ];
+                if (skdQs.length > 0) {
+                  handleStartExam({
+                    title: `Simulasi SKD CPNS 2026 (${skdQs.length} Soal · 100 Menit)`,
+                    mode: 'cat',
+                    officialType: 'skd_real',
+                    examSet: 1,
+                    shuffleOptions: true,
+                    durationMin: 100,
+                    questionIds: skdQs.map((q) => q.id),
+                  });
+                  return;
+                }
+              } else {
+                const subQs = questions
+                  .filter((q) => q.category === cat && (q.examSet ?? 1) === 1)
+                  .slice(0, 20);
+                if (subQs.length > 0) {
+                  handleStartExam({
+                    title: `Latihan Fokus ${cat} (${subQs.length} Soal)`,
+                    mode: 'active',
+                    examSet: 1,
+                    shuffleOptions: true,
+                    durationMin: Math.max(15, subQs.length),
+                    questionIds: subQs.map((q) => q.id),
+                  });
+                  return;
+                }
+              }
+              setActiveTrack('CPNS');
+              setActiveView('exam');
             }}
           />
         )}
