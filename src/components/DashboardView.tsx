@@ -457,14 +457,23 @@ export function DashboardView({
             )}
 
             <div className="warmup-row">
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '13px', fontWeight: 700 }}>Mini Quiz Harian 15 menit</div>
                 <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
                   15 soal {focusedTrack} dengan pembahasan langsung
                 </div>
               </div>
-              <button type="button" className="btn btn-ink btn-sm" onClick={launchWarmup}>
-                Mulai
+              <button
+                type="button"
+                className="btn btn-ink btn-sm btn-mobile-icon"
+                onClick={launchWarmup}
+                aria-label="Mulai Mini Quiz Harian 15 menit"
+                title="Mulai Mini Quiz Harian"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ marginLeft: '1px' }}>
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <span className="btn-label-desktop">Mulai</span>
               </button>
             </div>
           </aside>
@@ -997,10 +1006,17 @@ export function DashboardView({
                         <td style={{ textAlign: 'right' }}>
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className="btn btn-danger btn-icon-only"
                             onClick={() => onDeleteSession(s.id)}
+                            aria-label={`Hapus riwayat ${s.title}`}
+                            title="Hapus riwayat"
                           >
-                            Hapus
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6M14 11v6" />
+                              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                            </svg>
                           </button>
                         </td>
                       </tr>

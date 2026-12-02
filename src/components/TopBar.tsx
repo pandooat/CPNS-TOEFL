@@ -293,15 +293,20 @@ export function TopBar({
             )}
           </div>
 
-          {/* Mobile Compact Actions */}
+          {/* Mobile Compact Actions (Icon-first so narrow phones never clip text) */}
           <div className="mobile-header-actions">
             {hasActiveExam && activeView !== 'exam' && (
               <button
                 type="button"
                 className="mobile-live-btn"
+                aria-label="Lanjutkan ujian yang sedang berlangsung"
+                title="Lanjutkan Ujian"
                 onClick={() => handleSelect({ view: 'exam', track: safeTrack })}
               >
-                Lanjutkan
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <span className="mobile-live-label">Lanjut</span>
               </button>
             )}
             <button
@@ -310,9 +315,21 @@ export function TopBar({
               className="mobile-menu-trigger"
               aria-expanded={mobileSheetOpen}
               aria-controls="mobile-nav-sheet"
+              aria-label={mobileSheetOpen ? 'Tutup menu' : 'Buka menu'}
               onClick={() => setMobileSheetOpen((v) => !v)}
             >
-              <span>{mobileSheetOpen ? 'Tutup' : 'Menu'}</span>
+              {mobileSheetOpen ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="4" y1="7" x2="20" y2="7" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="17" x2="20" y2="17" />
+                </svg>
+              )}
             </button>
           </div>
         </div>

@@ -231,6 +231,15 @@ export const SSCASN_2026_STAGES: SscasnTimelineStage[] = [
  */
 export const SSCASN_2026_AGENCIES: SscasnAgencyItem[] = [
   {
+    id: 'umum',
+    name: 'Umum · Seluruh Instansi CPNS Nasional 2026',
+    shortName: 'Umum (Nasional)',
+    focusTag: 'SKD & SKB Nasional (154.052 Formasi Pusat & Daerah)',
+    portalUrl: 'https://sscasn.bkn.go.id/',
+    portalLabel: 'sscasn.bkn.go.id',
+    toeflNote: 'Acuan jadwal resmi BKN berlaku umum untuk seluruh instansi peserta SSCASN 2026',
+  },
+  {
     id: 'bpkp',
     name: 'Badan Pengawasan Keuangan dan Pembangunan',
     shortName: 'BPKP',

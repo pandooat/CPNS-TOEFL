@@ -1282,12 +1282,31 @@ export function ExamView({
             <button
               type="button"
               className="btn btn-ghost btn-sm"
+              aria-label={isPaused ? 'Lanjutkan timer ujian' : 'Jeda timer ujian'}
               onClick={() => setIsPaused((p) => !p)}
             >
-              {isPaused ? 'Lanjut' : 'Jeda'}
+              {isPaused ? (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              )}
+              <span>{isPaused ? 'Lanjut' : 'Jeda'}</span>
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={requestFinish}>
-              Selesai
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              aria-label="Selesai dan kumpulkan ujian"
+              onClick={requestFinish}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>Selesai</span>
             </button>
           </div>
         </div>

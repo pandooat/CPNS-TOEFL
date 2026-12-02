@@ -604,6 +604,22 @@ p {
   background-color: #fee2e2;
 }
 
+.btn-icon-only {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
 /* ======================== Quiet Tags ======================== */
 .tag {
   display: inline-flex;
@@ -2900,7 +2916,274 @@ p {
   border-radius: var(--radius-control);
 }
 
-/* Timeline SSCASN 2026 */
+/* Timeline SSCASN 2026 — Dropdown Instansi & Diagram Alur 15 Tahap */
+.timeline-head-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agency-dropdown-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+  padding: 16px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+}
+
+.agency-dropdown-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.agency-dropdown-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.agency-dropdown-info {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.agency-dropdown-focus {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.agency-dropdown-note {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+.flowchart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.flowchart-hint {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin-top: 4px;
+}
+
+.flowchart-progress-pill {
+  flex-shrink: 0;
+}
+
+.flowchart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.flowchart-phase-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.flowchart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.flowchart-node {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.flowchart-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.flowchart-step-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.flowchart-step-dot.dot-active {
+  background-color: var(--brand-lime);
+  border-color: var(--brand-lime-border);
+  color: var(--ink-primary);
+  box-shadow: 0 0 0 4px rgba(230, 240, 0, 0.28);
+}
+
+.flowchart-step-dot.dot-checked {
+  background-color: var(--status-pass);
+  border-color: var(--status-pass);
+  color: #ffffff;
+}
+
+.flowchart-step-dot.dot-done {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-hairline);
+  color: var(--ink-muted);
+}
+
+.flowchart-connector {
+  width: 2px;
+  flex: 1;
+  min-height: 16px;
+  background-color: var(--brand-blue-border);
+  margin: 4px 0;
+  position: relative;
+}
+
+.flowchart-node.is-checked .flowchart-connector {
+  background-color: var(--status-pass-bright);
+}
+
+.flowchart-card {
+  margin-bottom: 10px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.flowchart-node.is-active .flowchart-card {
+  border-color: var(--brand-blue);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-desk);
+}
+
+.flowchart-node.is-expanded .flowchart-card {
+  border-color: var(--brand-blue);
+  background-color: var(--bg-surface);
+}
+
+.flowchart-node.is-checked .flowchart-card {
+  background-color: var(--status-pass-soft);
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+.flowchart-card-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 14px;
+}
+
+.flowchart-card-trigger {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flowchart-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flowchart-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-blue-ink);
+}
+
+.flowchart-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flowchart-stage-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-primary);
+  overflow-wrap: break-word;
+}
+
+.flowchart-chevron {
+  font-size: 12px;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.flowchart-check-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.flowchart-check-btn:hover {
+  background-color: rgba(0, 145, 255, 0.08);
+}
+
+.flowchart-check-btn input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--status-pass);
+  cursor: pointer;
+}
+
+.flowchart-detail-drawer {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .agency-chip-grid {
   display: flex;
   flex-wrap: wrap;
@@ -3284,29 +3567,28 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background-color: var(--bg-surface);
   color: var(--ink-primary);
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .mobile-live-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-height: 40px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  border: 1px solid rgba(21, 128, 61, 0.25);
-  background-color: var(--status-pass-soft);
-  color: var(--status-pass);
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--brand-lime-border);
+  background-color: var(--brand-lime);
+  color: var(--ink-primary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -3534,6 +3816,15 @@ p {
     padding: 10px 12px;
   }
 
+  .exam-strip-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+
   .exam-strip-controls {
     grid-column: 1 / -1;
     display: grid;
@@ -3753,6 +4044,56 @@ p {
   .material-card-footer {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .btn-label-desktop {
+    display: none;
+  }
+
+  .btn-mobile-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+  }
+
+  .btn-icon-only {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .agency-dropdown-card,
+  .modal-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .agency-dropdown-meta .btn {
+    width: 100%;
+  }
+
+  .flowchart-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .flowchart-toolbar > .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 370px) {
+  .mobile-live-label {
+    display: none;
+  }
+
+  .mobile-live-btn {
+    width: 42px;
+    height: 42px;
+    padding: 0;
   }
 }
 
