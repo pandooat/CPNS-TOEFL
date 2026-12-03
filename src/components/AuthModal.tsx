@@ -1,11 +1,20 @@
 import { useEffect } from 'react';
 import { startGoogleLogin } from '../services/cloudAuth';
 
+export interface AuthGateContext {
+  title: string;
+  description: string;
+  returnTo?: string;
+}
+
 interface AuthModalProps {
   open: boolean;
   cloudConfigured: boolean;
   localSessionsCount: number;
+  gateContext?: AuthGateContext | null;
   onClose: () => void;
+  onOpenPrivacy?: () => void;
+  onOpenTerms?: () => void;
 }
 
 export function GoogleLogoIcon() {
@@ -35,7 +44,10 @@ export function AuthModal({
   open,
   cloudConfigured,
   localSessionsCount,
+  gateContext,
   onClose,
+  onOpenPrivacy,
+  onOpenTerms,
 }: AuthModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -47,6 +59,11 @@ export function AuthModal({
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const title = gateContext?.title ?? 'Masuk & Buka Akses Member LokaUji';
+  const description =
+    gateContext?.description ??
+    'Masuk dengan Google lalu lengkapi biodata singkat (Nama, WA, Domisili, Tanggal Lahir) untuk membuka Sesi 2 penuh, Dashboard Analisis Formasi, dan sinkronisasi riwayat lintas perangkat.';
 
   return (
     <div
@@ -61,7 +78,7 @@ export function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        style={{ maxWidth: '460px' }}
+        style={{ maxWidth: '480px' }}
       >
         <div
           style={{
@@ -69,13 +86,15 @@ export function AuthModal({
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             gap: '12px',
-            marginBottom: '16px',
+            marginBottom: '14px',
           }}
         >
           <div>
-            <div className="section-kicker">Sinkronisasi Akun Aman</div>
+            <div className="section-kicker">
+              {gateContext ? 'Langkah 1 dari 2 · Masuk Akun' : 'Akun Member LokaUji'}
+            </div>
             <h2 id="auth-modal-title" className="section-title">
-              Simpan Riwayat Latihan ke Cloud
+              {title}
             </h2>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
@@ -83,17 +102,27 @@ export function AuthModal({
           </button>
         </div>
 
-        <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '16px' }}>
-          Masuk sekali klik menggunakan akun Google agar seluruh riwayat skor CPNS, TOEFL ITP, dan
-          progres belajarmu tersimpan aman di database Neon PostgreSQL dan bisa dibuka di HP maupun
-          laptop.
+        <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '14px' }}>
+          {description}
         </p>
+
+        <div className="funnel-step-strip" aria-label="Alur aktivasi member">
+          <div className="funnel-step-pill active">
+            <span className="mono">1</span> Masuk Google
+          </div>
+          <div className="funnel-step-pill">
+            <span className="mono">2</span> Isi Nama, WA, Domisili &amp; Tgl Lahir
+          </div>
+          <div className="funnel-step-pill">
+            <span className="mono">✓</span> Sesi 2 &amp; Fitur Member Terbuka
+          </div>
+        </div>
 
         <ul
           style={{
-            margin: '0 0 18px',
+            margin: '14px 0 18px',
             paddingLeft: '18px',
-            fontSize: '14px',
+            fontSize: '13.5px',
             color: 'var(--ink-primary)',
             display: 'flex',
             flexDirection: 'column',
@@ -101,12 +130,15 @@ export function AuthModal({
           }}
         >
           <li>
-            {localSessionsCount > 0
-              ? `${localSessionsCount} riwayat latihan lokalmu akan otomatis digabungkan saat masuk.`
-              : 'Setiap hasil tryout baru akan tersimpan otomatis tanpa perlu ekspor manual.'}
+            <strong>Terbuka Gratis Setelah Profil Lengkap:</strong> Tryout Sesi 2 (CPNS SKD/SKB &amp;
+            TOEFL), ulangi Sesi 1 tanpa batas, Dashboard Keketatan Formasi &amp; Rumus Lengkap.
           </li>
-          <li>Sesi login dilindungi OAuth 2.0 + PKCE dan cookie HttpOnly terenkripsi di server.</li>
-          <li>Tetap bisa dipakai tanpa login kapan saja dengan mode tamu lokal.</li>
+          <li>
+            {localSessionsCount > 0
+              ? `${localSessionsCount} riwayat latihan lokalmu akan otomatis digabungkan ke cloud.`
+              : 'Setiap hasil tryout otomatis tersimpan aman di database Neon PostgreSQL.'}
+          </li>
+          <li>Dilindungi Google OAuth 2.0 + PKCE dan cookie HttpOnly terenkripsi di server.</li>
         </ul>
 
         {cloudConfigured ? (
@@ -114,21 +146,45 @@ export function AuthModal({
             <button
               type="button"
               className="google-signin-btn"
-              onClick={startGoogleLogin}
+              onClick={() => startGoogleLogin(gateContext?.returnTo)}
             >
               <GoogleLogoIcon />
               <span>Lanjutkan dengan Google</span>
             </button>
             <p style={{ fontSize: '12px', color: 'var(--ink-muted)', textAlign: 'center' }}>
-              Kami hanya membaca nama, email terverifikasi, dan foto profil Google untuk identitas
-              akun belajarmu.
+              Dengan melanjutkan, kamu menyetujui{' '}
+              <a
+                href="/syarat-ketentuan"
+                onClick={(e) => {
+                  if (onOpenTerms) {
+                    e.preventDefault();
+                    onClose();
+                    onOpenTerms();
+                  }
+                }}
+              >
+                Syarat &amp; Ketentuan
+              </a>{' '}
+              serta{' '}
+              <a
+                href="/kebijakan-privasi"
+                onClick={(e) => {
+                  if (onOpenPrivacy) {
+                    e.preventDefault();
+                    onClose();
+                    onOpenPrivacy();
+                  }
+                }}
+              >
+                Kebijakan Privasi
+              </a>
+              .
             </p>
           </div>
         ) : (
           <div className="alert-box alert-warn" style={{ marginBottom: 0 }}>
             <strong>Mode Preview Lokal / Secret Belum Diisi</strong>
             <p style={{ marginTop: '6px', lineHeight: 1.5 }}>
-              Kamu tetap bisa mengerjakan semua 818 soal dan riwayat tersimpan lokal di browser ini.
               Untuk mengaktifkan tombol Login Google + Neon DB di produksi, masukkan{' '}
               <span className="mono">DATABASE_URL</span>,{' '}
               <span className="mono">GOOGLE_CLIENT_ID</span>, dan{' '}

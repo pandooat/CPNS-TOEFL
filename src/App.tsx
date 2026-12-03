@@ -1,6 +1,8 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { AuthModal } from './components/AuthModal';
+import { Suspense, lazy, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { AuthModal, type AuthGateContext } from './components/AuthModal';
 import { DashboardView } from './components/DashboardView';
+import { OnboardingProfileModal } from './components/OnboardingProfileModal';
+import { ProUpgradeModal } from './components/ProUpgradeModal';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { TOEFL_STARTER_QUESTIONS } from './data/toeflQuestions';
@@ -14,6 +16,22 @@ import {
   syncCloudBatch,
   type CloudUser,
 } from './services/cloudAuth';
+import {
+  detectSessionTrack,
+  evaluateExamLaunchAccess,
+  evaluateFeatureAccess,
+  isMemberVerified,
+  readPersistedGuestUsage,
+  recordGuestTrackUsed,
+  type AccessDecision,
+} from './utils/accessControl';
+import {
+  buildPathForView,
+  getDocumentTitleForRoute,
+  parseAppLocation,
+  pushAppRoute,
+  replaceAppRoute,
+} from './utils/router';
 
 const BankView = lazy(() => import('./components/BankView').then((m) => ({ default: m.BankView })));
 const ExamView = lazy(() => import('./components/ExamView').then((m) => ({ default: m.ExamView })));
@@ -35,6 +53,13 @@ const ParticipantDashboardView = lazy(() =>
     default: m.ParticipantDashboardView,
   }))
 );
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
+);
+const LegalView = lazy(() =>
+  import('./components/LegalView').then((m) => ({ default: m.LegalView }))
+);
+
 import type {
   AppView,
   ExamLaunchConfig,
@@ -78,14 +103,10 @@ function writeStringArray(key: string, values: string[]): void {
 }
 
 export function App() {
-  const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('blog');
-  });
-  const [activeView, setActiveView] = useState<AppView>(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('blog') ? 'blog' : 'dashboard';
-  });
+  const initialRoute = parseAppLocation(window.location.pathname, window.location.search);
+
+  const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(initialRoute.blogSlug);
+  const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
   const [activeTrack, setActiveTrack] = useState<ExamTrack>('CPNS');
   const [materialGroup, setMaterialGroup] = useState<MaterialGroupPreset>('ALL');
   const [questions, setQuestions] = useState<UniversalQuestion[]>(() =>
@@ -98,11 +119,25 @@ export function App() {
   );
   const [isExamRunning, setIsExamRunning] = useState(false);
 
-  // Google Auth + Neon Cloud Sync state
+  // Google Auth + Neon Cloud Sync + Onboarding + Pro Gate state
   const [user, setUser] = useState<CloudUser | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
   const [cloudConfigured, setCloudConfigured] = useState<boolean>(false);
   const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
+
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authGateContext, setAuthGateContext] = useState<AuthGateContext | null>(null);
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
+  const [onboardingContext, setOnboardingContext] = useState<{
+    title: string;
+    description: string;
+  } | null>(null);
+  const [proModalOpen, setProModalOpen] = useState(false);
+  const [proContext, setProContext] = useState<{ title: string; description: string } | null>(null);
+  const [pendingExamAfterOnboarding, setPendingExamAfterOnboarding] =
+    useState<ExamLaunchConfig | null>(null);
+  const [pendingViewAfterOnboarding, setPendingViewAfterOnboarding] = useState<AppView | null>(null);
+
   const [authNotice, setAuthNotice] = useState<{ type: 'success' | 'warn'; text: string } | null>(
     null
   );
@@ -114,6 +149,89 @@ export function App() {
   useEffect(() => {
     saveSessions(sessions);
   }, [sessions]);
+
+  // Keep browser document.title synced to active route
+  useEffect(() => {
+    document.title = getDocumentTitleForRoute(activeView);
+  }, [activeView]);
+
+  // Browser Back / Forward support for clean URLs
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseAppLocation(window.location.pathname, window.location.search);
+      setActiveView(parsed.view);
+      setInitialBlogSlug(parsed.blogSlug);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToView = useCallback(
+    (view: AppView, opts?: { blogSlug?: string | null; replace?: boolean }) => {
+      const slug = opts?.blogSlug !== undefined ? opts.blogSlug : view === 'blog' ? initialBlogSlug : null;
+      setActiveView(view);
+      setInitialBlogSlug(view === 'blog' ? slug : null);
+      if (opts?.replace) {
+        replaceAppRoute(view, slug);
+      } else {
+        pushAppRoute(view, slug);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [initialBlogSlug]
+  );
+
+  const handleAccessDenied = useCallback(
+    (decision: Extract<AccessDecision, { allowed: false }>) => {
+      if (decision.reason === 'SUPERADMIN_ONLY') {
+        navigateToView('dashboard', { replace: true });
+        return;
+      }
+      if (decision.reason === 'LOGIN_REQUIRED') {
+        setAuthGateContext({
+          title: decision.title,
+          description: decision.description,
+          returnTo: decision.returnTo,
+        });
+        setAuthModalOpen(true);
+        return;
+      }
+      if (decision.reason === 'PROFILE_INCOMPLETE') {
+        setOnboardingContext({
+          title: decision.title,
+          description: decision.description,
+        });
+        setOnboardingModalOpen(true);
+        return;
+      }
+      if (decision.reason === 'PRO_REQUIRED') {
+        setProContext({
+          title: decision.title,
+          description: decision.description,
+        });
+        setProModalOpen(true);
+      }
+    },
+    [navigateToView]
+  );
+
+  // Enforce hidden superadmin routes & member-gated direct URLs once auth state finishes loading
+  useEffect(() => {
+    if (!authLoaded) return;
+
+    if ((activeView === 'bank' || activeView === 'import') && !user?.isSuperadmin) {
+      navigateToView('dashboard', { replace: true });
+      return;
+    }
+
+    if (activeView === 'progress' && !isMemberVerified(user)) {
+      const decision = evaluateFeatureAccess('participant_dashboard', user);
+      if (!decision.allowed) {
+        navigateToView('dashboard', { replace: true });
+        handleAccessDenied(decision);
+      }
+    }
+  }, [authLoaded, activeView, user, navigateToView, handleAccessDenied]);
 
   const hydrateAndMergeCloud = useCallback(async () => {
     setSyncState('syncing');
@@ -160,16 +278,26 @@ export function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const authParam = params.get('auth');
+    const onboardingParam = params.get('onboarding');
+    const legacyBlog = params.get('blog');
+
+    if (legacyBlog) {
+      replaceAppRoute('blog', legacyBlog);
+    }
+
     if (authParam) {
       if (authParam === 'success') {
         setAuthNotice({
           type: 'success',
-          text: 'Berhasil masuk dengan Google. Riwayat latihan kamu kini tersinkron otomatis ke Neon DB.',
+          text:
+            onboardingParam === '1'
+              ? 'Berhasil masuk dengan Google! Lengkapi biodata singkat untuk membuka Sesi 2 & fitur Member.'
+              : 'Berhasil masuk dengan Google. Riwayat latihan kamu kini tersinkron otomatis ke Neon DB.',
         });
       } else if (authParam === 'cancelled') {
         setAuthNotice({
           type: 'warn',
-          text: 'Login Google dibatalkan. Kamu tetap bisa berlatih bebas dengan penyimpanan lokal.',
+          text: 'Login Google dibatalkan. Kamu tetap bisa mencoba 1× Sesi Gratis CPNS & TOEFL sebagai tamu.',
         });
       } else {
         setAuthNotice({
@@ -178,6 +306,7 @@ export function App() {
         });
       }
       params.delete('auth');
+      params.delete('onboarding');
       const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', nextUrl);
     }
@@ -187,8 +316,18 @@ export function App() {
       if (cancelled) return;
       setCloudConfigured(state.configured);
       setUser(state.user);
+      setAuthLoaded(true);
+
       if (state.user) {
         void hydrateAndMergeCloud();
+        if (!state.user.profileCompleted && !state.user.isSuperadmin) {
+          setOnboardingContext({
+            title: 'Lengkapi Biodata Peserta LokaUji',
+            description:
+              'Masukkan Nama Lengkap, Nomor WhatsApp, Domisili, dan Tanggal Lahir untuk langsung membuka Tryout Sesi 2, ulangi Sesi 1 tanpa batas, dan Dashboard Analisis Formasi.',
+          });
+          setOnboardingModalOpen(true);
+        }
       }
     });
     return () => {
@@ -196,22 +335,46 @@ export function App() {
     };
   }, [hydrateAndMergeCloud]);
 
-  const handleStartExam = (config: ExamLaunchConfig) => {
-    clearActiveExamDraft();
-    setActiveDraft(null);
-    const stamped: ExamLaunchConfig = {
-      ...config,
-      sessionId: createExamSessionId(),
-    };
-    setActiveExam(stamped);
-    setActiveView('exam');
-  };
+  const launchExamDirect = useCallback(
+    (config: ExamLaunchConfig) => {
+      clearActiveExamDraft();
+      setActiveDraft(null);
+      const stamped: ExamLaunchConfig = {
+        ...config,
+        sessionId: createExamSessionId(),
+      };
+      setActiveExam(stamped);
+      navigateToView('exam');
+    },
+    [navigateToView]
+  );
+
+  const handleStartExam = useCallback(
+    (config: ExamLaunchConfig) => {
+      const decision = evaluateExamLaunchAccess(
+        config,
+        user,
+        sessions,
+        questions,
+        readPersistedGuestUsage()
+      );
+      if (!decision.allowed) {
+        if (decision.reason === 'PROFILE_INCOMPLETE') {
+          setPendingExamAfterOnboarding(config);
+        }
+        handleAccessDenied(decision);
+        return;
+      }
+      launchExamDirect(config);
+    },
+    [user, sessions, questions, handleAccessDenied, launchExamDirect]
+  );
 
   const handleResumeExam = () => {
     if (!activeExam && activeDraft) {
       setActiveExam(activeDraft.config);
     }
-    setActiveView('exam');
+    navigateToView('exam');
   };
 
   const handleDiscardActiveExam = () => {
@@ -225,6 +388,13 @@ export function App() {
     clearActiveExamDraft();
     setActiveDraft(null);
     setSessions((prev) => [result, ...prev]);
+
+    // Persist 1x guest quota per track (CPNS / TOEFL) for non-warmup sessions
+    const isWarmup = /latihan cepat|kartu hafalan|mini quiz/i.test(result.title) && !result.officialType;
+    if (!user && !isWarmup) {
+      recordGuestTrackUsed(detectSessionTrack(result));
+    }
+
     if (user) {
       setSyncState('syncing');
       void saveCloudSession(result).then((ok) => {
@@ -247,10 +417,48 @@ export function App() {
     await logoutCloud();
     setUser(null);
     setSyncState('idle');
+    setOnboardingModalOpen(false);
+    if (activeView === 'bank' || activeView === 'import' || activeView === 'progress' || activeView === 'profile') {
+      navigateToView('dashboard', { replace: true });
+    }
     setAuthNotice({
       type: 'success',
       text: 'Kamu sudah keluar dari akun Google. Riwayat baru akan disimpan lokal di browser ini.',
     });
+  };
+
+  const handleOnboardingCompleted = (updatedUser: CloudUser) => {
+    setUser(updatedUser);
+    setOnboardingModalOpen(false);
+    setOnboardingContext(null);
+    setAuthNotice({
+      type: 'success',
+      text: 'Profil lengkap tersimpan! Sesi 2 (CPNS & TOEFL), Dashboard Keketatan Formasi, dan sinkronisasi cloud kini aktif.',
+    });
+
+    if (pendingExamAfterOnboarding) {
+      const nextExam = pendingExamAfterOnboarding;
+      setPendingExamAfterOnboarding(null);
+      const decision = evaluateExamLaunchAccess(
+        nextExam,
+        updatedUser,
+        sessions,
+        questions,
+        readPersistedGuestUsage()
+      );
+      if (decision.allowed) {
+        launchExamDirect(nextExam);
+        return;
+      }
+      handleAccessDenied(decision);
+      return;
+    }
+
+    if (pendingViewAfterOnboarding) {
+      const nextView = pendingViewAfterOnboarding;
+      setPendingViewAfterOnboarding(null);
+      navigateToView(nextView);
+    }
   };
 
   const handleImportQuestions = (
@@ -289,35 +497,49 @@ export function App() {
   };
 
   const handleNavigateTarget = (target: DropdownNavTarget) => {
-    setActiveTrack(target.track);
-    setActiveView(target.view);
-    if (target.view !== 'blog') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('blog')) {
-        params.delete('blog');
-        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
-        window.history.replaceState({}, '', nextUrl);
+    // Superadmin-only guard for hidden Bank & Import pages
+    if (target.view === 'bank' || target.view === 'import') {
+      const decision = evaluateFeatureAccess(
+        target.view === 'bank' ? 'bank_manager' : 'import_questions',
+        user
+      );
+      if (!decision.allowed) {
+        handleAccessDenied(decision);
+        return;
       }
-      setInitialBlogSlug(null);
     }
+
+    // Verified-member guard for Dashboard Peserta & Formasi
+    if (target.view === 'progress') {
+      const decision = evaluateFeatureAccess('participant_dashboard', user);
+      if (!decision.allowed) {
+        if (decision.reason === 'PROFILE_INCOMPLETE') {
+          setPendingViewAfterOnboarding('progress');
+        }
+        handleAccessDenied(decision);
+        return;
+      }
+    }
+
+    setActiveTrack(target.track);
     if (target.materialGroup) {
       setMaterialGroup(target.materialGroup);
     } else if (target.view === 'materials') {
       setMaterialGroup(target.track === 'TOEFL' ? 'TOEFL' : 'ALL');
     }
+    navigateToView(target.view, { blogSlug: target.view === 'blog' ? initialBlogSlug : null });
   };
 
   const handleBlogSlugChange = useCallback((slug: string | null) => {
     setInitialBlogSlug(slug);
-    const params = new URLSearchParams(window.location.search);
-    if (slug) {
-      params.set('blog', slug);
-    } else {
-      params.delete('blog');
-    }
-    const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
-    window.history.replaceState({}, '', nextUrl);
+    pushAppRoute('blog', slug);
   }, []);
+
+  const handleFooterLink = (e: ReactMouseEvent<HTMLAnchorElement>, view: AppView) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    handleNavigateTarget({ view, track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS' });
+  };
 
   const cpnsCount = questions.filter((q) => CATEGORY_META[q.category].track === 'CPNS').length;
   const toeflCount = questions.filter((q) => CATEGORY_META[q.category].track === 'TOEFL').length;
@@ -337,7 +559,14 @@ export function App() {
         hideMobileBottomNav={activeView === 'exam' && isExamRunning}
         user={user}
         syncState={syncState}
-        onOpenLogin={() => setAuthModalOpen(true)}
+        onOpenLogin={() => {
+          setAuthGateContext(null);
+          setAuthModalOpen(true);
+        }}
+        onOpenOnboarding={() => {
+          setOnboardingContext(null);
+          setOnboardingModalOpen(true);
+        }}
         onLogout={handleLogout}
         onManualSync={hydrateAndMergeCloud}
       />
@@ -368,226 +597,339 @@ export function App() {
             </div>
           }
         >
-        {activeView === 'dashboard' && (
-          <DashboardView
-            activeTrack={activeTrack}
-            onSelectTrack={setActiveTrack}
-            questions={questions}
-            sessions={sessions}
-            activeDraft={activeDraft}
-            onResumeExam={handleResumeExam}
-            onDiscardActiveExam={handleDiscardActiveExam}
-            user={user}
-            syncState={syncState}
-            onOpenLogin={() => setAuthModalOpen(true)}
-            onDeleteSession={handleDeleteSession}
-            onStartExam={handleStartExam}
-            onGoImport={() => setActiveView('import')}
-            onGoBank={() => setActiveView('bank')}
-            onGoMaterials={(group) => {
-              setMaterialGroup(group ?? (activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL'));
-              setActiveView('materials');
-            }}
-            onGoTimeline={() => {
-              setActiveTrack('CPNS');
-              setActiveView('timeline');
-            }}
-            onGoBlog={() => {
-              setActiveView('blog');
-            }}
-            onGoProgress={() => {
-              setActiveView('progress');
-            }}
-            onGoMnemonics={() => {
-              setActiveView('mnemonics');
-            }}
-          />
-        )}
-
-        {activeView === 'progress' && (
-          <ParticipantDashboardView
-            user={user}
-            sessions={sessions}
-            onDeleteSession={handleDeleteSession}
-            onOpenLogin={() => setAuthModalOpen(true)}
-            onGoTimeline={() => {
-              setActiveTrack('CPNS');
-              setActiveView('timeline');
-            }}
-            onGoBlogPlaybook={() => {
-              setInitialBlogSlug('playbook-lulus-cpns-2026-1x-tes');
-              setActiveView('blog');
-            }}
-            onStartSubtestPractice={(cat) => {
-              if (cat === 'TOEFL') {
-                const toeflQs = questions.filter(
-                  (q) => CATEGORY_META[q.category].track === 'TOEFL' && (q.examSet ?? 1) === 1
-                );
-                if (toeflQs.length > 0) {
-                  handleStartExam({
-                    title: `Simulasi TOEFL ITP Sesi 1 (${toeflQs.length} Soal · 50 Menit)`,
-                    mode: 'active',
-                    officialType: 'toefl_real',
-                    examSet: 1,
-                    shuffleOptions: false,
-                    durationMin: 50,
-                    questionIds: toeflQs.map((q) => q.id),
-                  });
-                  return;
-                }
-                setActiveTrack('TOEFL');
-                setActiveView('exam');
-                return;
+          {activeView === 'dashboard' && (
+            <DashboardView
+              activeTrack={activeTrack}
+              onSelectTrack={setActiveTrack}
+              questions={questions}
+              sessions={sessions}
+              activeDraft={activeDraft}
+              onResumeExam={handleResumeExam}
+              onDiscardActiveExam={handleDiscardActiveExam}
+              user={user}
+              syncState={syncState}
+              onOpenLogin={() => {
+                setAuthGateContext(null);
+                setAuthModalOpen(true);
+              }}
+              onOpenOnboarding={() => {
+                setOnboardingContext(null);
+                setOnboardingModalOpen(true);
+              }}
+              onAccessDenied={handleAccessDenied}
+              onDeleteSession={handleDeleteSession}
+              onStartExam={handleStartExam}
+              onGoImport={() =>
+                handleNavigateTarget({ view: 'import', track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS' })
               }
-              if (cat === 'SKD') {
-                const inSet = questions.filter((q) => (q.examSet ?? 1) === 1);
-                const skdQs = [
-                  ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
-                  ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
-                  ...inSet.filter((q) => q.category === 'TKP').slice(0, 45),
-                ];
-                if (skdQs.length > 0) {
-                  handleStartExam({
-                    title: `Simulasi SKD CPNS 2026 (${skdQs.length} Soal · 100 Menit)`,
-                    mode: 'cat',
-                    officialType: 'skd_real',
-                    examSet: 1,
-                    shuffleOptions: true,
-                    durationMin: 100,
-                    questionIds: skdQs.map((q) => q.id),
-                  });
-                  return;
-                }
-              } else {
-                const subQs = questions
-                  .filter((q) => q.category === cat && (q.examSet ?? 1) === 1)
-                  .slice(0, 20);
-                if (subQs.length > 0) {
-                  handleStartExam({
-                    title: `Latihan Fokus ${cat} (${subQs.length} Soal)`,
-                    mode: 'active',
-                    examSet: 1,
-                    shuffleOptions: true,
-                    durationMin: Math.max(15, subQs.length),
-                    questionIds: subQs.map((q) => q.id),
-                  });
-                  return;
-                }
+              onGoBank={() =>
+                handleNavigateTarget({ view: 'bank', track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS' })
               }
-              setActiveTrack('CPNS');
-              setActiveView('exam');
-            }}
-          />
-        )}
+              onGoMaterials={(group) => {
+                setMaterialGroup(group ?? (activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL'));
+                navigateToView('materials');
+              }}
+              onGoTimeline={() => {
+                setActiveTrack('CPNS');
+                navigateToView('timeline');
+              }}
+              onGoBlog={() => {
+                navigateToView('blog', { blogSlug: null });
+              }}
+              onGoProgress={() =>
+                handleNavigateTarget({
+                  view: 'progress',
+                  track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS',
+                })
+              }
+              onGoMnemonics={() => {
+                navigateToView('mnemonics');
+              }}
+            />
+          )}
 
-        {activeView === 'blog' && (
-          <BlogView
-            initialSlug={initialBlogSlug}
-            onActiveSlugChange={handleBlogSlugChange}
-            onTriggerCta={(actionType) => {
-              if (actionType === 'skd') {
+          {activeView === 'progress' && (
+            <ParticipantDashboardView
+              user={user}
+              sessions={sessions}
+              onDeleteSession={handleDeleteSession}
+              onOpenLogin={() => {
+                setAuthGateContext(null);
+                setAuthModalOpen(true);
+              }}
+              onGoTimeline={() => {
                 setActiveTrack('CPNS');
-                setActiveView('exam');
-              } else if (actionType === 'toefl') {
-                setActiveTrack('TOEFL');
-                setActiveView('exam');
-              } else if (actionType === 'timeline') {
+                navigateToView('timeline');
+              }}
+              onGoBlogPlaybook={() => {
+                navigateToView('blog', { blogSlug: 'playbook-lulus-cpns-2026-1x-tes' });
+              }}
+              onStartSubtestPractice={(cat) => {
+                if (cat === 'TOEFL') {
+                  const toeflQs = questions.filter(
+                    (q) => CATEGORY_META[q.category].track === 'TOEFL' && (q.examSet ?? 1) === 1
+                  );
+                  if (toeflQs.length > 0) {
+                    handleStartExam({
+                      title: `Simulasi TOEFL ITP Sesi 1 (${toeflQs.length} Soal · 50 Menit)`,
+                      mode: 'active',
+                      officialType: 'toefl_real',
+                      examSet: 1,
+                      shuffleOptions: false,
+                      durationMin: 50,
+                      questionIds: toeflQs.map((q) => q.id),
+                    });
+                    return;
+                  }
+                  setActiveTrack('TOEFL');
+                  navigateToView('exam');
+                  return;
+                }
+                if (cat === 'SKD') {
+                  const inSet = questions.filter((q) => (q.examSet ?? 1) === 1);
+                  const skdQs = [
+                    ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
+                    ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
+                    ...inSet.filter((q) => q.category === 'TKP').slice(0, 45),
+                  ];
+                  if (skdQs.length > 0) {
+                    handleStartExam({
+                      title: `Simulasi SKD CPNS 2026 (${skdQs.length} Soal · 100 Menit)`,
+                      mode: 'cat',
+                      officialType: 'skd_real',
+                      examSet: 1,
+                      shuffleOptions: true,
+                      durationMin: 100,
+                      questionIds: skdQs.map((q) => q.id),
+                    });
+                    return;
+                  }
+                } else {
+                  const subQs = questions
+                    .filter((q) => q.category === cat && (q.examSet ?? 1) === 1)
+                    .slice(0, 20);
+                  if (subQs.length > 0) {
+                    handleStartExam({
+                      title: `Latihan Fokus ${cat} (${subQs.length} Soal)`,
+                      mode: 'active',
+                      examSet: 1,
+                      shuffleOptions: true,
+                      durationMin: Math.max(15, subQs.length),
+                      questionIds: subQs.map((q) => q.id),
+                    });
+                    return;
+                  }
+                }
                 setActiveTrack('CPNS');
-                setActiveView('timeline');
-              } else if (actionType === 'materials_cpns') {
+                navigateToView('exam');
+              }}
+            />
+          )}
+
+          {activeView === 'blog' && (
+            <BlogView
+              initialSlug={initialBlogSlug}
+              onActiveSlugChange={handleBlogSlugChange}
+              onTriggerCta={(actionType) => {
+                if (actionType === 'skd') {
+                  setActiveTrack('CPNS');
+                  navigateToView('dashboard');
+                } else if (actionType === 'toefl') {
+                  setActiveTrack('TOEFL');
+                  navigateToView('dashboard');
+                } else if (actionType === 'timeline') {
+                  setActiveTrack('CPNS');
+                  navigateToView('timeline');
+                } else if (actionType === 'materials_cpns') {
+                  setActiveTrack('CPNS');
+                  setMaterialGroup('SKD');
+                  navigateToView('materials');
+                } else if (actionType === 'materials_toefl') {
+                  setActiveTrack('TOEFL');
+                  setMaterialGroup('TOEFL');
+                  navigateToView('materials');
+                } else if (actionType === 'mnemonics') {
+                  navigateToView('mnemonics');
+                }
+              }}
+            />
+          )}
+
+          {activeView === 'timeline' && (
+            <TimelineView
+              onGoExam={() => {
+                setActiveTrack('CPNS');
+                navigateToView('dashboard');
+              }}
+              onGoMaterials={() => {
                 setActiveTrack('CPNS');
                 setMaterialGroup('SKD');
-                setActiveView('materials');
-              } else if (actionType === 'materials_toefl') {
-                setActiveTrack('TOEFL');
-                setMaterialGroup('TOEFL');
-                setActiveView('materials');
-              } else if (actionType === 'mnemonics') {
-                setActiveView('mnemonics');
-              }
-            }}
-          />
-        )}
+                navigateToView('materials');
+              }}
+            />
+          )}
 
-        {activeView === 'timeline' && (
-          <TimelineView
-            onGoExam={() => {
-              setActiveTrack('CPNS');
-              setActiveView('exam');
-            }}
-            onGoMaterials={() => {
-              setActiveTrack('CPNS');
-              setMaterialGroup('SKD');
-              setActiveView('materials');
-            }}
-          />
-        )}
+          {activeView === 'materials' && (
+            <MaterialsView
+              activeTrack={activeTrack}
+              initialGroup={materialGroup}
+              onGroupChange={setMaterialGroup}
+              onSelectTrack={(track) => {
+                setActiveTrack(track);
+                setMaterialGroup(track === 'TOEFL' ? 'TOEFL' : 'ALL');
+              }}
+              questions={questions}
+              onStartExam={handleStartExam}
+            />
+          )}
 
-        {activeView === 'materials' && (
-          <MaterialsView
-            activeTrack={activeTrack}
-            initialGroup={materialGroup}
-            onGroupChange={setMaterialGroup}
-            onSelectTrack={(track) => {
-              setActiveTrack(track);
-              setMaterialGroup(track === 'TOEFL' ? 'TOEFL' : 'ALL');
-            }}
-            questions={questions}
-            onStartExam={handleStartExam}
-          />
-        )}
+          {activeView === 'exam' && (
+            <ExamView
+              activeTrack={activeTrack}
+              allQuestions={questions}
+              activeConfig={activeExam}
+              onStartExam={handleStartExam}
+              onCompleteSession={handleCompleteSession}
+              onExitToDashboard={() => {
+                if (!activeDraft) setActiveExam(null);
+                navigateToView('dashboard');
+              }}
+              onGoMaterials={() => {
+                if (!activeDraft) setActiveExam(null);
+                setMaterialGroup(activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL');
+                navigateToView('materials');
+              }}
+              onRunningChange={setIsExamRunning}
+              onDraftChange={setActiveDraft}
+            />
+          )}
 
-        {activeView === 'exam' && (
-          <ExamView
-            activeTrack={activeTrack}
-            allQuestions={questions}
-            activeConfig={activeExam}
-            onStartExam={handleStartExam}
-            onCompleteSession={handleCompleteSession}
-            onExitToDashboard={() => {
-              if (!activeDraft) setActiveExam(null);
-              setActiveView('dashboard');
-            }}
-            onGoMaterials={() => {
-              if (!activeDraft) setActiveExam(null);
-              setMaterialGroup(activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL');
-              setActiveView('materials');
-            }}
-            onRunningChange={setIsExamRunning}
-            onDraftChange={setActiveDraft}
-          />
-        )}
+          {activeView === 'mnemonics' && (
+            <MnemonicHubView
+              activeTrack={activeTrack}
+              questions={questions}
+              onStartExam={handleStartExam}
+            />
+          )}
 
-        {activeView === 'mnemonics' && (
-          <MnemonicHubView
-            activeTrack={activeTrack}
-            questions={questions}
-            onStartExam={handleStartExam}
-          />
-        )}
+          {activeView === 'profile' && (
+            <ProfileView
+              user={user}
+              sessionsCount={sessions.length}
+              syncState={syncState}
+              onOpenLogin={() => {
+                setAuthGateContext({
+                  title: 'Masuk untuk Kelola Profil',
+                  description: 'Login Google untuk mengakses halaman profil dan sinkronisasi cloud.',
+                  returnTo: '/profil',
+                });
+                setAuthModalOpen(true);
+              }}
+              onUserUpdated={(updatedUser) => setUser(updatedUser)}
+              onManualSync={hydrateAndMergeCloud}
+              onLogout={handleLogout}
+              onGoDashboard={() => navigateToView('dashboard')}
+            />
+          )}
 
-        {activeView === 'import' && (
-          <ImportView onImportQuestions={handleImportQuestions} />
-        )}
+          {(activeView === 'privacy' || activeView === 'terms') && (
+            <LegalView
+              mode={activeView}
+              onSwitchMode={(nextMode) => navigateToView(nextMode)}
+              onBackHome={() => navigateToView('dashboard')}
+            />
+          )}
 
-        {activeView === 'bank' && (
-          <BankView
-            activeTrack={activeTrack}
-            questions={questions}
-            onSaveQuestion={handleSaveQuestion}
-            onDeleteQuestion={handleDeleteQuestion}
-            onResetStarter={handleResetStarter}
-            onStartExam={handleStartExam}
-          />
-        )}
+          {activeView === 'import' && user?.isSuperadmin && (
+            <ImportView onImportQuestions={handleImportQuestions} />
+          )}
+
+          {activeView === 'bank' && user?.isSuperadmin && (
+            <BankView
+              activeTrack={activeTrack}
+              questions={questions}
+              onSaveQuestion={handleSaveQuestion}
+              onDeleteQuestion={handleDeleteQuestion}
+              onResetStarter={handleResetStarter}
+              onStartExam={handleStartExam}
+            />
+          )}
         </Suspense>
       </main>
+
+      {!(activeView === 'exam' && isExamRunning) && (
+        <footer className="footer-bar">
+          <div className="footer-inner">
+            <span>© 2026 LokaUji · Latihan CAT CPNS &amp; Simulasi TOEFL ITP</span>
+            <nav className="footer-links" aria-label="Tautan bawah">
+              <a href={buildPathForView('materials')} onClick={(e) => handleFooterLink(e, 'materials')}>
+                Materi
+              </a>
+              <a href={buildPathForView('timeline')} onClick={(e) => handleFooterLink(e, 'timeline')}>
+                Jadwal CPNS 2026
+              </a>
+              <a href="/api/jadwal/kalender.ics">Kalender .ics</a>
+              <a href={buildPathForView('blog')} onClick={(e) => handleFooterLink(e, 'blog')}>
+                Blog &amp; Playbook
+              </a>
+              <a href={buildPathForView('mnemonics')} onClick={(e) => handleFooterLink(e, 'mnemonics')}>
+                Rumus Cepat
+              </a>
+              <a href={buildPathForView('privacy')} onClick={(e) => handleFooterLink(e, 'privacy')}>
+                Kebijakan Privasi
+              </a>
+              <a href={buildPathForView('terms')} onClick={(e) => handleFooterLink(e, 'terms')}>
+                Syarat &amp; Ketentuan
+              </a>
+            </nav>
+          </div>
+        </footer>
+      )}
 
       <AuthModal
         open={authModalOpen}
         cloudConfigured={cloudConfigured}
         localSessionsCount={sessions.length}
-        onClose={() => setAuthModalOpen(false)}
+        gateContext={authGateContext}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthGateContext(null);
+        }}
+        onOpenPrivacy={() => navigateToView('privacy')}
+        onOpenTerms={() => navigateToView('terms')}
+      />
+
+      <OnboardingProfileModal
+        open={onboardingModalOpen}
+        user={user}
+        reasonTitle={onboardingContext?.title}
+        reasonDescription={onboardingContext?.description}
+        onCompleted={handleOnboardingCompleted}
+        onCancel={() => {
+          setOnboardingModalOpen(false);
+          setOnboardingContext(null);
+          setPendingExamAfterOnboarding(null);
+          setPendingViewAfterOnboarding(null);
+        }}
+        onOpenPrivacy={() => {
+          setOnboardingModalOpen(false);
+          navigateToView('privacy');
+        }}
+        onOpenTerms={() => {
+          setOnboardingModalOpen(false);
+          navigateToView('terms');
+        }}
+      />
+
+      <ProUpgradeModal
+        open={proModalOpen}
+        user={user}
+        featureTitle={proContext?.title}
+        featureDescription={proContext?.description}
+        onClose={() => {
+          setProModalOpen(false);
+          setProContext(null);
+        }}
       />
     </div>
   );

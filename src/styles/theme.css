@@ -6707,3 +6707,213 @@ p {
     animation: none !important;
   }
 }
+
+
+/* ======================== Progressive Gate, Onboarding & Legal Styles ======================== */
+.nav-link-btn,
+.nav-dropdown-item,
+.mobile-sheet-item,
+.mobile-bottom-item,
+.mobile-live-btn {
+  text-decoration: none;
+}
+
+.nav-link-btn:hover,
+.nav-dropdown-item:hover,
+.mobile-sheet-item:hover,
+.mobile-bottom-item:hover,
+.mobile-live-btn:hover {
+  text-decoration: none;
+}
+
+.session-selector-btn.locked {
+  opacity: 0.88;
+}
+
+.session-lock-icon {
+  margin-left: 4px;
+  font-size: 11px;
+}
+
+.lock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+}
+
+.lock-pill-warn {
+  background-color: var(--status-flag-soft);
+  color: var(--status-flag);
+}
+
+.tag-warn {
+  background-color: var(--status-flag-soft);
+  color: var(--status-flag);
+  border: 1px solid rgba(180, 83, 9, 0.2);
+}
+
+.funnel-step-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.funnel-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.funnel-step-pill.active {
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+}
+
+.onboarding-benefits-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--brand-blue-border);
+}
+
+.onboarding-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.profile-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 14px;
+  transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 3px rgba(0, 145, 255, 0.14);
+}
+
+.form-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.form-row-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tier-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tier-compare-card {
+  padding: 14px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-paper);
+}
+
+.tier-compare-card-pro {
+  border-color: var(--brand-blue-border);
+  background-color: #ffffff;
+  box-shadow: var(--shadow-desk);
+}
+
+.tier-compare-card ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.footer-links a {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.footer-links a:hover {
+  color: var(--brand-blue-ink);
+}
+
+.legal-prose h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--ink-primary);
+}
+
+.legal-prose p,
+.legal-prose li {
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+
+.legal-prose ul {
+  margin: 6px 0 12px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .form-row-2col,
+  .tier-compare-grid,
+  .onboarding-benefits-grid {
+    grid-template-columns: 1fr;
+  }
+}

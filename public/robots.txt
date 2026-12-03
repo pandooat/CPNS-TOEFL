@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /profil
+Disallow: /ujian
+Disallow: /bank-soal
+Disallow: /import-soal
+
+# Generative Engine Optimization (AI Search Context)
+# https://cpnstoefl.pages.dev/llms.txt
+
+Sitemap: https://cpnstoefl.pages.dev/sitemap.xml

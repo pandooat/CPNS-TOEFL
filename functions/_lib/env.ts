@@ -4,6 +4,18 @@ export interface CloudflareEnv {
   DATABASE_URL?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  SUPERADMIN_EMAILS?: string;
+}
+
+export function isSuperadminEmail(env: CloudflareEnv, email: string): boolean {
+  const raw = env.SUPERADMIN_EMAILS?.trim();
+  if (!raw || !email) return false;
+  const target = email.trim().toLowerCase();
+  return raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(target);
 }
 
 export function isCloudConfigured(env: CloudflareEnv): boolean {

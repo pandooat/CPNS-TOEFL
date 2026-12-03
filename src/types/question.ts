@@ -138,7 +138,10 @@ export type AppView =
   | 'exam'
   | 'mnemonics'
   | 'import'
-  | 'bank';
+  | 'bank'
+  | 'profile'
+  | 'privacy'
+  | 'terms';
 
 export type FrequencyTier = 'WAJIB_KUASAI' | 'SERING_KELUAR' | 'LUMBUNG_POIN';
 

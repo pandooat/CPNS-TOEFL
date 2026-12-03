@@ -8,9 +8,20 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   avatar_url TEXT,
+  whatsapp TEXT,
+  domicile_province TEXT,
+  domicile_city TEXT,
+  birth_date DATE,
+  profile_completed_at TIMESTAMPTZ,
+  tier TEXT NOT NULL DEFAULT 'member' CHECK (tier IN ('member', 'pro')),
+  tier_expires_at TIMESTAMPTZ,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'superadmin')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_users_profile_completed ON users(profile_completed_at);
+CREATE INDEX IF NOT EXISTS idx_users_tier ON users(tier);
 
 -- Menyimpan SHA-256 hash dari session cookie (bukan token mentah),
 -- sehingga session bisa dicabut seketika saat logout.
@@ -46,10 +57,11 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
 CREATE INDEX IF NOT EXISTS idx_exam_sessions_user_completed
   ON exam_sessions(user_id, completed_at DESC);
 
--- Progres belajar lintas perangkat: materi dikuasai & checklist alur SSCASN 2026.
+-- Progres belajar lintas perangkat: materi dikuasai, checklist SSCASN, & target formasi.
 CREATE TABLE IF NOT EXISTS user_progress (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   mastered_material_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
   sscasn_checklist_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  participant_profile JSONB,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -17,6 +17,14 @@ import {
 import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
 import { TIU_2026_SOURCE_NAME } from '../data/tiu2026Expansion';
 import type { CloudUser } from '../services/cloudAuth';
+import {
+  evaluateFeatureAccess,
+  getGuestTrackUsage,
+  isMemberVerified,
+  isProUser,
+  readPersistedGuestUsage,
+  type AccessDecision,
+} from '../utils/accessControl';
 import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
 import { GoogleLogoIcon } from './AuthModal';
 
@@ -31,6 +39,8 @@ interface DashboardViewProps {
   user: CloudUser | null;
   syncState: 'idle' | 'syncing' | 'saved' | 'error';
   onOpenLogin: () => void;
+  onOpenOnboarding: () => void;
+  onAccessDenied: (decision: Extract<AccessDecision, { allowed: false }>) => void;
   onDeleteSession: (sessionId: string) => void;
   onStartExam: (config: ExamLaunchConfig) => void;
   onGoImport: () => void;
@@ -62,6 +72,8 @@ export function DashboardView({
   user,
   syncState,
   onOpenLogin,
+  onOpenOnboarding,
+  onAccessDenied,
   onDeleteSession,
   onStartExam,
   onGoImport,
@@ -77,6 +89,41 @@ export function DashboardView({
   const [historyTab, setHistoryTab] = useState<'history' | 'errors'>('history');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const verifiedMember = isMemberVerified(user);
+  const proMember = isProUser(user);
+  const isSuperadmin = Boolean(user?.isSuperadmin);
+  const guestUsage = useMemo(
+    () => getGuestTrackUsage(sessions, readPersistedGuestUsage()),
+    [sessions]
+  );
+
+  // If user logs out while viewing Sesi 2/3, revert cleanly to Sesi 1
+  useEffect(() => {
+    if (selectedSet === 3 && !proMember) {
+      setSelectedSet(verifiedMember ? 2 : 1);
+    } else if (selectedSet === 2 && !verifiedMember) {
+      setSelectedSet(1);
+    }
+  }, [selectedSet, verifiedMember, proMember]);
+
+  const handleSelectSessionSet = (setNum: 1 | 2 | 3) => {
+    if (setNum === 2) {
+      const decision = evaluateFeatureAccess('session_2', user);
+      if (!decision.allowed) {
+        onAccessDenied(decision);
+        return;
+      }
+    }
+    if (setNum === 3) {
+      const decision = evaluateFeatureAccess('session_3', user);
+      if (!decision.allowed) {
+        onAccessDenied(decision);
+        return;
+      }
+    }
+    setSelectedSet(setNum);
+  };
 
   // Tick live on Dashboard while an unpaused exam draft is running
   useEffect(() => {
@@ -331,17 +378,40 @@ export function DashboardView({
             </div>
 
             <div className="session-selector" role="group" aria-label="Pilih sesi paket soal">
-              {EXAM_SETS.map((setNum) => (
-                <button
-                  key={`sess-${setNum}`}
-                  type="button"
-                  className={`session-selector-btn ${selectedSet === setNum ? 'active' : ''}`}
-                  aria-pressed={selectedSet === setNum}
-                  onClick={() => setSelectedSet(setNum)}
-                >
-                  Sesi {setNum}
-                </button>
-              ))}
+              {EXAM_SETS.map((setNum) => {
+                const locked =
+                  (setNum === 2 && !verifiedMember) || (setNum === 3 && !proMember);
+                return (
+                  <button
+                    key={`sess-${setNum}`}
+                    type="button"
+                    className={`session-selector-btn ${selectedSet === setNum ? 'active' : ''} ${locked ? 'locked' : ''}`}
+                    aria-pressed={selectedSet === setNum}
+                    onClick={() => handleSelectSessionSet(setNum)}
+                    title={
+                      setNum === 1
+                        ? 'Gratis 1x sesi CPNS & 1x sesi TOEFL untuk tamu'
+                        : setNum === 2
+                          ? verifiedMember
+                            ? 'Sesi 2 aktif untuk Member'
+                            : 'Login Google & lengkapi profil untuk membuka Sesi 2'
+                          : proMember
+                            ? 'Sesi 3 aktif untuk Member Pro'
+                            : 'Tersedia untuk Member Pro'
+                    }
+                  >
+                    <span>
+                      Sesi {setNum}
+                      {setNum === 3 && !proMember ? ' Pro' : ''}
+                    </span>
+                    {locked && (
+                      <span className="session-lock-icon" aria-hidden="true">
+                        🔒
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -801,6 +871,7 @@ export function DashboardView({
               <div className="tiu2026-spotlight-badges">
                 <span className="tag tag-lime">UPDATE KISI-KISI 2026</span>
                 <span className="tag tag-blue">{tiu2026Questions.length} Soal Baru · HOTS/HOTS+</span>
+                {!proMember && <span className="tag tag-warn">Member Pro 🔒</span>}
               </div>
               <h3 id="tiu2026-spotlight-heading" className="tiu2026-spotlight-title">
                 Paket Khusus TIU CPNS 2026: Induktif, Matriks 3×3 &amp; Penalaran Mendalam
@@ -1020,26 +1091,52 @@ export function DashboardView({
 
           <div className="cloud-sync-bar">
             {user ? (
-              <>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600 }}>{user.name}</div>
-                  <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                    Riwayat tersimpan di akun Google
+              !verifiedMember ? (
+                <>
+                  <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600 }}>
+                      Halo {user.name} — 1 langkah lagi!
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                      Lengkapi Nama, WhatsApp, Domisili &amp; Tanggal Lahir untuk buka Sesi 2 &amp; Dashboard Formasi.
+                    </div>
                   </div>
-                </div>
-                <span className={`tag ${syncState === 'error' ? 'tag-err' : 'tag-pass'}`}>
-                  {syncState === 'syncing'
-                    ? 'Menyimpan'
-                    : syncState === 'error'
-                      ? 'Gagal sinkron'
-                      : 'Tersinkron'}
-                </span>
-              </>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={onOpenOnboarding}>
+                    Lengkapi Profil
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600 }}>{user.name}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                      {isSuperadmin
+                        ? 'Superadmin · Semua fitur terbuka'
+                        : proMember
+                          ? 'Member Pro · Sesi 1–3 & TIU 2026 aktif'
+                          : 'Member Terverifikasi · Sesi 1–2 & Cloud aktif'}
+                    </div>
+                  </div>
+                  <span className={`tag ${syncState === 'error' ? 'tag-err' : 'tag-pass'}`}>
+                    {syncState === 'syncing'
+                      ? 'Menyimpan'
+                      : syncState === 'error'
+                        ? 'Gagal sinkron'
+                        : 'Tersinkron'}
+                  </span>
+                </>
+              )
             ) : (
               <>
                 <div style={{ fontSize: '13px', color: 'var(--ink-secondary)', flex: '1 1 200px' }}>
-                  Riwayat saat ini tersimpan di browser ini. Masuk dengan Google agar tetap aman di
-                  perangkat lain.
+                  {guestUsage.cpnsUsed || guestUsage.toeflUsed
+                    ? `Kuota gratis 1× sesi (${[
+                        guestUsage.cpnsUsed ? 'CPNS' : null,
+                        guestUsage.toeflUsed ? 'TOEFL' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' & ')}) sudah terpakai. Masuk Google & lengkapi profil untuk buka Sesi 2 + Dashboard Formasi.`
+                    : 'Mode tamu: gratis 1× Sesi CPNS & 1× Sesi TOEFL. Masuk Google + isi biodata untuk buka Sesi 2 & sinkron cloud.'}
                 </div>
                 <button
                   type="button"
@@ -1182,10 +1279,17 @@ export function DashboardView({
                 Tutup daftar 21 Des 2026 ({formatDayBadge(sscasnSnapshot.daysToRegClose)}) · SKD 2
                 Feb 2027 ({formatDayBadge(sscasnSnapshot.daysToSkd)})
               </p>
-              <div style={{ marginTop: '12px' }}>
+              <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={onGoTimeline}>
                   Lihat 15 Tahap &amp; Sesi CAT
                 </button>
+                <a
+                  href="/api/jadwal/kalender.ics"
+                  className="btn btn-ghost btn-sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Unduh Kalender .ics
+                </a>
               </div>
             </section>
           )}
@@ -1197,7 +1301,9 @@ export function DashboardView({
             <div className="quiet-link-list">
               <button type="button" className="quiet-link-row" onClick={onGoProgress}>
                 <span>Dashboard Peserta &amp; Formasi</span>
-                <span className="quiet-link-meta">Target &amp; analisis</span>
+                <span className="quiet-link-meta">
+                  {verifiedMember ? 'Target & analisis' : 'Member 🔒'}
+                </span>
               </button>
               <button type="button" className="quiet-link-row" onClick={onGoBlog}>
                 <span>Blog &amp; Playbook 1x Tes Lolos</span>
@@ -1231,30 +1337,34 @@ export function DashboardView({
                 <span>Kartu Hafalan Cepat</span>
                 <span className="quiet-link-meta">{clozeQuestions.length} kartu</span>
               </button>
-              <button type="button" className="quiet-link-row" onClick={onGoBank}>
-                <span>Kelola Bank Soal</span>
-                <span className="quiet-link-meta">{questions.length} soal</span>
-              </button>
-              <button type="button" className="quiet-link-row" onClick={onGoImport}>
-                <span>Import Soal Sendiri</span>
-                <span className="quiet-link-meta">PDF / DOCX / XLSX</span>
-              </button>
-              {importedCustom.length > 0 && (
-                <button
-                  type="button"
-                  className="quiet-link-row"
-                  onClick={() =>
-                    onStartExam({
-                      title: `Latihan Soal Import (${importedCustom.length} Soal)`,
-                      mode: 'active',
-                      durationMin: Math.max(10, importedCustom.length),
-                      questionIds: importedCustom.map((q) => q.id),
-                    })
-                  }
-                >
-                  <span>Latih Soal Import</span>
-                  <span className="quiet-link-meta">{importedCustom.length} soal</span>
-                </button>
+              {isSuperadmin && (
+                <>
+                  <button type="button" className="quiet-link-row" onClick={onGoBank}>
+                    <span>Kelola Bank Soal (Admin)</span>
+                    <span className="quiet-link-meta">{questions.length} soal</span>
+                  </button>
+                  <button type="button" className="quiet-link-row" onClick={onGoImport}>
+                    <span>Import Soal Sendiri (Admin)</span>
+                    <span className="quiet-link-meta">PDF / DOCX / XLSX</span>
+                  </button>
+                  {importedCustom.length > 0 && (
+                    <button
+                      type="button"
+                      className="quiet-link-row"
+                      onClick={() =>
+                        onStartExam({
+                          title: `Latihan Soal Import (${importedCustom.length} Soal)`,
+                          mode: 'active',
+                          durationMin: Math.max(10, importedCustom.length),
+                          questionIds: importedCustom.map((q) => q.id),
+                        })
+                      }
+                    >
+                      <span>Latih Soal Import</span>
+                      <span className="quiet-link-meta">{importedCustom.length} soal</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
 

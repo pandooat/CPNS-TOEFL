@@ -1,10 +1,28 @@
 import type { ExamSessionResult } from '../types/question';
 
+export type UserTier = 'member' | 'pro';
+
 export interface CloudUser {
   id: string;
   email: string;
   name: string;
   avatarUrl: string | null;
+  whatsapp?: string | null;
+  domicileProvince?: string | null;
+  domicileCity?: string | null;
+  birthDate?: string | null; // YYYY-MM-DD
+  profileCompleted?: boolean;
+  tier?: UserTier;
+  tierExpiresAt?: string | null;
+  isSuperadmin?: boolean;
+}
+
+export interface UserProfileInput {
+  name: string;
+  whatsapp: string;
+  domicileProvince: string;
+  domicileCity: string;
+  birthDate: string;
 }
 
 export interface AuthStateResponse {
@@ -22,8 +40,45 @@ export interface CloudHistoryResponse {
   progress: CloudProgress;
 }
 
-export function startGoogleLogin(): void {
-  window.location.assign('/api/auth/google/start');
+export function startGoogleLogin(returnTo?: string): void {
+  const safePath =
+    returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
+  const query = safePath !== '/' ? `?returnTo=${encodeURIComponent(safePath)}` : '';
+  window.location.assign(`/api/auth/google/start${query}`);
+}
+
+export async function submitUserProfile(
+  payload: UserProfileInput
+): Promise<{ ok: boolean; user?: CloudUser; message?: string }> {
+  try {
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      user?: CloudUser;
+      message?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.user) {
+      return {
+        ok: false,
+        message: data.message ?? 'Gagal menyimpan profil. Periksa kembali isianmu.',
+      };
+    }
+    return { ok: true, user: data.user };
+  } catch {
+    return {
+      ok: false,
+      message: 'Koneksi bermasalah saat menyimpan profil. Coba lagi beberapa saat.',
+    };
+  }
 }
 
 export async function fetchAuthState(): Promise<AuthStateResponse> {

@@ -16,6 +16,7 @@ import {
   isSecureRequest,
   type CloudflareEnv,
 } from '../../../_lib/env';
+import { sanitizeReturnTo } from '../../../_lib/validation';
 
 interface GoogleTokenResponse {
   access_token?: string;
@@ -66,12 +67,13 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
     return redirectWithCookies(`${url.origin}/?auth=invalid_state`, [clearOauthTx]);
   }
 
-  let savedTx: { state?: string; verifier?: string };
+  let savedTx: { state?: string; verifier?: string; returnTo?: string };
   try {
-    savedTx = JSON.parse(rawTx) as { state?: string; verifier?: string };
+    savedTx = JSON.parse(rawTx) as { state?: string; verifier?: string; returnTo?: string };
   } catch {
     return redirectWithCookies(`${url.origin}/?auth=invalid_state`, [clearOauthTx]);
   }
+  const returnTo = sanitizeReturnTo(savedTx.returnTo);
 
   if (
     !savedTx.state ||
@@ -128,15 +130,41 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
         : null;
 
     const sql = getSql(env);
-    await sql`
-      INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
-      VALUES (${userId}, ${profile.sub}, ${profile.email.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
-      ON CONFLICT (google_sub) DO UPDATE SET
-        email = EXCLUDED.email,
-        name = EXCLUDED.name,
-        avatar_url = EXCLUDED.avatar_url,
-        last_login_at = NOW()
-    `;
+    let profileCompleted = false;
+    try {
+      const upserted = await sql`
+        INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
+        VALUES (${userId}, ${profile.sub}, ${profile.email.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
+        ON CONFLICT (google_sub) DO UPDATE SET
+          email = EXCLUDED.email,
+          name = CASE
+            WHEN users.profile_completed_at IS NULL THEN EXCLUDED.name
+            ELSE users.name
+          END,
+          avatar_url = EXCLUDED.avatar_url,
+          last_login_at = NOW()
+        RETURNING profile_completed_at
+      `;
+      const row = upserted[0] as { profile_completed_at?: string | Date | null } | undefined;
+      profileCompleted = Boolean(row?.profile_completed_at);
+    } catch (upsertErr) {
+      // Fallback safely if migration 002 columns are not yet present in Neon DB
+      const code = (upsertErr as { code?: string })?.code;
+      const msg = upsertErr instanceof Error ? upsertErr.message : String(upsertErr);
+      if (code === '42703' || msg.includes('does not exist')) {
+        await sql`
+          INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
+          VALUES (${userId}, ${profile.sub}, ${profile.email.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
+          ON CONFLICT (google_sub) DO UPDATE SET
+            email = EXCLUDED.email,
+            name = EXCLUDED.name,
+            avatar_url = EXCLUDED.avatar_url,
+            last_login_at = NOW()
+        `;
+      } else {
+        throw upsertErr;
+      }
+    }
 
     const sessionToken = await createUserSession(env, userId);
     const sessionCookie = serializeCookie(SESSION_COOKIE_NAME, sessionToken, {
@@ -147,7 +175,13 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
       path: '/',
     });
 
-    return redirectWithCookies(`${url.origin}/?auth=success`, [clearOauthTx, sessionCookie]);
+    const dest = new URL(returnTo, url.origin);
+    dest.searchParams.set('auth', 'success');
+    if (!profileCompleted) {
+      dest.searchParams.set('onboarding', '1');
+    }
+
+    return redirectWithCookies(dest.toString(), [clearOauthTx, sessionCookie]);
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     return redirectWithCookies(`${url.origin}/?auth=server_error`, [clearOauthTx]);

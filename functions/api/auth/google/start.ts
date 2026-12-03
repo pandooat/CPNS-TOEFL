@@ -6,6 +6,7 @@ import {
   jsonResponse,
   type CloudflareEnv,
 } from '../../../_lib/env';
+import { sanitizeReturnTo } from '../../../_lib/validation';
 
 export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
   const { request, env } = context;
@@ -21,10 +22,11 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
 
   const url = new URL(request.url);
   const redirectUri = `${url.origin}/api/auth/google/callback`;
+  const returnTo = sanitizeReturnTo(url.searchParams.get('returnTo'));
   const state = randomToken(32);
   const { verifier, challenge } = await createPkcePair();
 
-  const txPayload = JSON.stringify({ state, verifier });
+  const txPayload = JSON.stringify({ state, verifier, returnTo });
   const oauthCookie = serializeCookie(OAUTH_COOKIE_NAME, txPayload, {
     maxAgeSec: OAUTH_TX_TTL_SECONDS,
     secure: isSecureRequest(request),

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { AppView, ExamTrack } from '../types/question';
 import type { CloudUser } from '../services/cloudAuth';
+import { isMemberVerified } from '../utils/accessControl';
+import { buildPathForView } from '../utils/router';
 import { GoogleLogoIcon } from './AuthModal';
 
 export type MaterialGroupPreset = 'ALL' | 'SKD' | 'SKB' | 'TOEFL';
@@ -25,6 +27,7 @@ interface TopBarProps {
   user: CloudUser | null;
   syncState: 'idle' | 'syncing' | 'saved' | 'error';
   onOpenLogin: () => void;
+  onOpenOnboarding: () => void;
   onLogout: () => void;
   onManualSync: () => void;
 }
@@ -42,6 +45,7 @@ export function TopBar({
   user,
   syncState,
   onOpenLogin,
+  onOpenOnboarding,
   onLogout,
   onManualSync,
 }: TopBarProps) {
@@ -49,6 +53,10 @@ export function TopBar({
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const navRef = useRef<HTMLDivElement | null>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const isSuperadmin = Boolean(user?.isSuperadmin);
+  const verifiedMember = isMemberVerified(user);
+  const needsProfile = Boolean(user && !verifiedMember);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -90,6 +98,17 @@ export function TopBar({
     setMobileSheetOpen(false);
   };
 
+  const handleLinkClick = (
+    e: ReactMouseEvent<HTMLAnchorElement>,
+    target: DropdownNavTarget
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    handleSelect(target);
+  };
+
   const isMoreActive = ['progress', 'mnemonics', 'bank', 'import'].includes(activeView);
 
   return (
@@ -97,10 +116,11 @@ export function TopBar({
       <header className="topbar">
         <div className="topbar-inner" ref={navRef}>
           {/* Left: Clean Flat App Wordmark */}
-          <button
-            type="button"
+          <a
+            href={buildPathForView('dashboard')}
             className="brand-wordmark-btn"
-            onClick={() => handleSelect({ view: 'dashboard', track: safeTrack })}
+            style={{ textDecoration: 'none' }}
+            onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
             title="Beranda Latihan LokaUji"
           >
             <span className="brand-mark-square" aria-hidden="true">
@@ -110,25 +130,25 @@ export function TopBar({
               </svg>
             </span>
             <span className="brand-title">LokaUji</span>
-          </button>
+          </a>
 
-          {/* Center: 4 Clean Direct App Destinations */}
+          {/* Center: 4 Clean Direct App Destinations with Real URLs */}
           <nav className="nav-main-links desktop-nav-only" aria-label="Navigasi utama">
-            <button
-              type="button"
+            <a
+              href={buildPathForView('dashboard')}
               className={`nav-link-btn ${activeView === 'dashboard' ? 'active' : ''}`}
               aria-current={activeView === 'dashboard' ? 'page' : undefined}
-              onClick={() => handleSelect({ view: 'dashboard', track: safeTrack })}
+              onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
             >
               Latihan
-            </button>
+            </a>
 
-            <button
-              type="button"
+            <a
+              href={buildPathForView('materials')}
               className={`nav-link-btn ${activeView === 'materials' ? 'active' : ''}`}
               aria-current={activeView === 'materials' ? 'page' : undefined}
-              onClick={() =>
-                handleSelect({
+              onClick={(e) =>
+                handleLinkClick(e, {
                   view: 'materials',
                   track: safeTrack,
                   materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
@@ -136,25 +156,25 @@ export function TopBar({
               }
             >
               Materi
-            </button>
+            </a>
 
-            <button
-              type="button"
+            <a
+              href={buildPathForView('timeline')}
               className={`nav-link-btn ${activeView === 'timeline' ? 'active' : ''}`}
               aria-current={activeView === 'timeline' ? 'page' : undefined}
-              onClick={() => handleSelect({ view: 'timeline', track: 'CPNS' })}
+              onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
             >
               Jadwal 2026
-            </button>
+            </a>
 
-            <button
-              type="button"
+            <a
+              href={buildPathForView('blog')}
               className={`nav-link-btn ${activeView === 'blog' ? 'active' : ''}`}
               aria-current={activeView === 'blog' ? 'page' : undefined}
-              onClick={() => handleSelect({ view: 'blog', track: safeTrack })}
+              onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
             >
               Blog
-            </button>
+            </a>
 
             <div className="nav-dropdown">
               <button
@@ -172,59 +192,69 @@ export function TopBar({
 
               {openMenu === 'MORE' && (
                 <div className="nav-dropdown-panel" role="menu" aria-label="Alat belajar tambahan">
-                  <button
-                    type="button"
+                  <a
+                    href={buildPathForView('progress')}
                     role="menuitem"
                     className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
-                    onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                    onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
                   >
-                    <strong>Dashboard Peserta</strong>
+                    <div className="nav-dropdown-item-top">
+                      <strong>Dashboard Peserta</strong>
+                      {!verifiedMember && <span className="lock-pill">Member</span>}
+                    </div>
                     <span>Target skor, keketatan formasi &amp; riwayat latihan</span>
-                  </button>
-                  <button
-                    type="button"
+                  </a>
+
+                  <a
+                    href={buildPathForView('mnemonics')}
                     role="menuitem"
                     className={`nav-dropdown-item ${activeView === 'mnemonics' ? 'active' : ''}`}
-                    onClick={() => handleSelect({ view: 'mnemonics', track: safeTrack })}
+                    onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
                   >
                     <strong>Rumus &amp; Jembatan Keledai</strong>
                     <span>Ringkasan pola soal CPNS dan TOEFL</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`nav-dropdown-item ${activeView === 'bank' ? 'active' : ''}`}
-                    onClick={() => handleSelect({ view: 'bank', track: safeTrack })}
-                  >
-                    <div className="nav-dropdown-item-top">
-                      <strong>Bank Soal</strong>
-                      <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                        {totalQuestions}
-                      </span>
-                    </div>
-                    <span>Cari, edit, atau ekspor {cpnsCount} CPNS dan {toeflCount} TOEFL</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`nav-dropdown-item ${activeView === 'import' ? 'active' : ''}`}
-                    onClick={() => handleSelect({ view: 'import', track: safeTrack })}
-                  >
-                    <strong>Import Soal Sendiri</strong>
-                    <span>Unggah PDF, Word, Excel, CSV, atau teks</span>
-                  </button>
+                  </a>
+
+                  {isSuperadmin && (
+                    <>
+                      <a
+                        href={buildPathForView('bank')}
+                        role="menuitem"
+                        className={`nav-dropdown-item ${activeView === 'bank' ? 'active' : ''}`}
+                        onClick={(e) => handleLinkClick(e, { view: 'bank', track: safeTrack })}
+                      >
+                        <div className="nav-dropdown-item-top">
+                          <strong>Bank Soal (Admin)</strong>
+                          <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                            {totalQuestions}
+                          </span>
+                        </div>
+                        <span>Cari, edit, atau ekspor {cpnsCount} CPNS dan {toeflCount} TOEFL</span>
+                      </a>
+
+                      <a
+                        href={buildPathForView('import')}
+                        role="menuitem"
+                        className={`nav-dropdown-item ${activeView === 'import' ? 'active' : ''}`}
+                        onClick={(e) => handleLinkClick(e, { view: 'import', track: safeTrack })}
+                      >
+                        <strong>Import Soal Sendiri (Admin)</strong>
+                        <span>Unggah PDF, Word, Excel, CSV, atau teks</span>
+                      </a>
+                    </>
+                  )}
                 </div>
               )}
             </div>
 
             {hasActiveExam && activeView !== 'exam' && (
-              <button
-                type="button"
+              <a
+                href={buildPathForView('exam')}
                 className="nav-link-btn nav-link-live"
-                onClick={() => handleSelect({ view: 'exam', track: safeTrack })}
+                onClick={(e) => handleLinkClick(e, { view: 'exam', track: safeTrack })}
               >
                 Lanjutkan Ujian
-              </button>
+              </a>
             )}
           </nav>
 
@@ -254,32 +284,75 @@ export function TopBar({
                     </span>
                   )}
                   <span>{user.name.split(' ')[0]}</span>
+                  {needsProfile && <span className="lock-pill lock-pill-warn">Lengkapi</span>}
                 </button>
 
                 {openMenu === 'ACCOUNT' && (
                   <div className="nav-dropdown-panel nav-dropdown-panel-right" role="menu" aria-label="Menu akun">
                     <div className="nav-dropdown-header">
                       <span style={{ color: 'var(--ink-primary)' }}>{user.name}</span>
-                      <span className={`tag ${syncState === 'error' ? 'tag-err' : 'tag-pass'}`}>
-                        {syncState === 'syncing'
-                          ? 'Menyimpan'
-                          : syncState === 'error'
-                            ? 'Gagal sinkron'
-                            : 'Tersinkron'}
+                      <span
+                        className={`tag ${
+                          needsProfile
+                            ? 'tag-warn'
+                            : user.tier === 'pro' || isSuperadmin
+                              ? 'tag-lime'
+                              : syncState === 'error'
+                                ? 'tag-err'
+                                : 'tag-pass'
+                        }`}
+                      >
+                        {needsProfile
+                          ? 'Belum Lengkap'
+                          : isSuperadmin
+                            ? 'Superadmin'
+                            : user.tier === 'pro'
+                              ? 'Pro'
+                              : syncState === 'syncing'
+                                ? 'Menyimpan'
+                                : 'Member'}
                       </span>
                     </div>
                     <div style={{ padding: '4px 10px 8px', fontSize: '12px', color: 'var(--ink-muted)' }}>
                       {user.email} · {sessionsCount} riwayat
                     </div>
-                    <button
-                      type="button"
+
+                    {needsProfile && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="nav-dropdown-item"
+                        style={{ background: 'var(--status-flag-soft)' }}
+                        onClick={() => {
+                          setOpenMenu(null);
+                          onOpenOnboarding();
+                        }}
+                      >
+                        <strong style={{ color: 'var(--status-flag)' }}>Lengkapi Biodata Sekarang</strong>
+                        <span>Isi WA, Domisili &amp; Tgl Lahir untuk buka Sesi 2</span>
+                      </button>
+                    )}
+
+                    <a
+                      href={buildPathForView('profile')}
+                      role="menuitem"
+                      className={`nav-dropdown-item ${activeView === 'profile' ? 'active' : ''}`}
+                      onClick={(e) => handleLinkClick(e, { view: 'profile', track: safeTrack })}
+                    >
+                      <strong>Profil &amp; Biodata</strong>
+                      <span>Nama, WhatsApp, Domisili &amp; Tanggal Lahir</span>
+                    </a>
+
+                    <a
+                      href={buildPathForView('progress')}
                       role="menuitem"
                       className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
-                      onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                      onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
                     >
                       <strong>Dashboard Peserta</strong>
                       <span>Target skor, keketatan formasi &amp; tren latihan</span>
-                    </button>
+                    </a>
+
                     <button
                       type="button"
                       role="menuitem"
@@ -292,6 +365,7 @@ export function TopBar({
                       <strong>Sinkronkan Sekarang</strong>
                       <span>Perbarui riwayat dengan database cloud</span>
                     </button>
+
                     <button
                       type="button"
                       role="menuitem"
@@ -320,21 +394,21 @@ export function TopBar({
             )}
           </div>
 
-          {/* Mobile Compact Actions (Icon-first so narrow phones never clip text) */}
+          {/* Mobile Compact Actions */}
           <div className="mobile-header-actions">
             {hasActiveExam && activeView !== 'exam' && (
-              <button
-                type="button"
+              <a
+                href={buildPathForView('exam')}
                 className="mobile-live-btn"
                 aria-label="Lanjutkan ujian yang sedang berlangsung"
                 title="Lanjutkan Ujian"
-                onClick={() => handleSelect({ view: 'exam', track: safeTrack })}
+                onClick={(e) => handleLinkClick(e, { view: 'exam', track: safeTrack })}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <polygon points="6 4 20 12 6 20 6 4" />
                 </svg>
                 <span className="mobile-live-label">Lanjut</span>
-              </button>
+              </a>
             )}
             <button
               ref={mobileTriggerRef}
@@ -386,7 +460,7 @@ export function TopBar({
               <div>
                 <div style={{ fontWeight: 600, fontSize: '15px' }}>Menu LokaUji</div>
                 <div className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                  {totalQuestions} soal · {sessionsCount} riwayat
+                  {sessionsCount} riwayat tersimpan
                 </div>
               </div>
               <button
@@ -405,24 +479,48 @@ export function TopBar({
               <div className="mobile-sheet-section">
                 <div className="mobile-sheet-label">
                   <span>Akun &amp; Sinkronisasi</span>
-                  <span className="mono">{user ? 'Cloud aktif' : 'Mode tamu'}</span>
+                  <span className="mono">
+                    {user
+                      ? needsProfile
+                        ? 'Profil belum lengkap'
+                        : isSuperadmin
+                          ? 'Superadmin'
+                          : user.tier === 'pro'
+                            ? 'Member Pro'
+                            : 'Member aktif'
+                      : 'Mode tamu'}
+                  </span>
                 </div>
                 {user ? (
-                  <div className="cloud-sync-bar" style={{ marginBottom: 0 }}>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: '14px' }}>{user.name}</div>
-                      <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>{user.email}</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div className="cloud-sync-bar" style={{ marginBottom: 0 }}>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: '14px' }}>{user.name}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>{user.email}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() => {
+                          setMobileSheetOpen(false);
+                          onLogout();
+                        }}
+                      >
+                        Keluar
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() => {
-                        setMobileSheetOpen(false);
-                        onLogout();
-                      }}
-                    >
-                      Keluar
-                    </button>
+                    {needsProfile && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => {
+                          setMobileSheetOpen(false);
+                          onOpenOnboarding();
+                        }}
+                      >
+                        Lengkapi Biodata untuk Buka Sesi 2
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <button
@@ -443,80 +541,97 @@ export function TopBar({
                 <div className="mobile-sheet-label">
                   <span>Profil &amp; Dashboard</span>
                 </div>
-                <button
-                  type="button"
+                {user && (
+                  <a
+                    href={buildPathForView('profile')}
+                    className={`mobile-sheet-item ${activeView === 'profile' ? 'active' : ''}`}
+                    onClick={(e) => handleLinkClick(e, { view: 'profile', track: safeTrack })}
+                  >
+                    <strong>Profil &amp; Biodata</strong>
+                    <span>Nama, WhatsApp, Domisili &amp; Tanggal Lahir</span>
+                  </a>
+                )}
+                <a
+                  href={buildPathForView('progress')}
                   className={`mobile-sheet-item ${activeView === 'progress' ? 'active' : ''}`}
-                  onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                  onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
                 >
-                  <strong>Dashboard Peserta</strong>
+                  <strong>
+                    Dashboard Peserta {!verifiedMember ? '🔒' : ''}
+                  </strong>
                   <span>Target skor, keketatan formasi &amp; riwayat latihan</span>
-                </button>
+                </a>
               </div>
 
               <div className="mobile-sheet-section">
                 <div className="mobile-sheet-label">
                   <span>Alat Belajar</span>
                 </div>
-                <button
-                  type="button"
+                <a
+                  href={buildPathForView('blog')}
                   className={`mobile-sheet-item ${activeView === 'blog' ? 'active' : ''}`}
-                  onClick={() => handleSelect({ view: 'blog', track: safeTrack })}
+                  onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
                 >
                   <strong>Blog &amp; Playbook Mentor</strong>
                   <span>Strategi CPNS 1x tes, BUMN, TOEFL &amp; IELTS</span>
-                </button>
-                <button
-                  type="button"
+                </a>
+                <a
+                  href={buildPathForView('mnemonics')}
                   className={`mobile-sheet-item ${activeView === 'mnemonics' ? 'active' : ''}`}
-                  onClick={() => handleSelect({ view: 'mnemonics', track: safeTrack })}
+                  onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
                 >
                   <strong>Rumus &amp; Jembatan Keledai</strong>
                   <span>Ringkasan pola soal CPNS dan TOEFL</span>
-                </button>
-                <button
-                  type="button"
-                  className={`mobile-sheet-item ${activeView === 'bank' ? 'active' : ''}`}
-                  onClick={() => handleSelect({ view: 'bank', track: safeTrack })}
-                >
-                  <strong>Bank Soal ({totalQuestions})</strong>
-                  <span>Cari, edit, atau ekspor semua soal</span>
-                </button>
-                <button
-                  type="button"
-                  className={`mobile-sheet-item ${activeView === 'import' ? 'active' : ''}`}
-                  onClick={() => handleSelect({ view: 'import', track: safeTrack })}
-                >
-                  <strong>Import Soal Sendiri</strong>
-                  <span>Unggah PDF, Word, Excel, CSV, atau teks</span>
-                </button>
+                </a>
+
+                {isSuperadmin && (
+                  <>
+                    <a
+                      href={buildPathForView('bank')}
+                      className={`mobile-sheet-item ${activeView === 'bank' ? 'active' : ''}`}
+                      onClick={(e) => handleLinkClick(e, { view: 'bank', track: safeTrack })}
+                    >
+                      <strong>Bank Soal Admin ({totalQuestions})</strong>
+                      <span>Cari, edit, atau ekspor semua soal</span>
+                    </a>
+                    <a
+                      href={buildPathForView('import')}
+                      className={`mobile-sheet-item ${activeView === 'import' ? 'active' : ''}`}
+                      onClick={(e) => handleLinkClick(e, { view: 'import', track: safeTrack })}
+                    >
+                      <strong>Import Soal Sendiri (Admin)</strong>
+                      <span>Unggah PDF, Word, Excel, CSV, atau teks</span>
+                    </a>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Mobile Bottom Navigation Bar — 4 Primary Destinations (Menu lives in TopBar) */}
+      {/* Mobile Bottom Navigation Bar — 4 Primary Destinations */}
       {!hideMobileBottomNav && (
         <nav className="mobile-bottom-nav" aria-label="Navigasi bawah">
-          <button
-            type="button"
+          <a
+            href={buildPathForView('dashboard')}
             className={`mobile-bottom-item ${activeView === 'dashboard' ? 'active' : ''}`}
             aria-current={activeView === 'dashboard' ? 'page' : undefined}
-            onClick={() => handleSelect({ view: 'dashboard', track: safeTrack })}
+            onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="4" y="3" width="16" height="18" rx="2" />
               <path d="M8 8h8M8 12h8M8 16h5" />
             </svg>
             <span>Latihan</span>
-          </button>
+          </a>
 
-          <button
-            type="button"
+          <a
+            href={buildPathForView('materials')}
             className={`mobile-bottom-item ${activeView === 'materials' ? 'active' : ''}`}
             aria-current={activeView === 'materials' ? 'page' : undefined}
-            onClick={() =>
-              handleSelect({
+            onClick={(e) =>
+              handleLinkClick(e, {
                 view: 'materials',
                 track: safeTrack,
                 materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
@@ -528,26 +643,26 @@ export function TopBar({
               <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
             </svg>
             <span>Materi</span>
-          </button>
+          </a>
 
-          <button
-            type="button"
+          <a
+            href={buildPathForView('timeline')}
             className={`mobile-bottom-item ${activeView === 'timeline' ? 'active' : ''}`}
             aria-current={activeView === 'timeline' ? 'page' : undefined}
-            onClick={() => handleSelect({ view: 'timeline', track: 'CPNS' })}
+            onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="18" rx="2" />
               <path d="M16 2v4M8 2v4M3 10h18" />
             </svg>
             <span>Jadwal</span>
-          </button>
+          </a>
 
-          <button
-            type="button"
+          <a
+            href={buildPathForView('blog')}
             className={`mobile-bottom-item ${activeView === 'blog' ? 'active' : ''}`}
             aria-current={activeView === 'blog' ? 'page' : undefined}
-            onClick={() => handleSelect({ view: 'blog', track: safeTrack })}
+            onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
@@ -556,7 +671,7 @@ export function TopBar({
               <path d="M10 6h8v4h-8V6z" />
             </svg>
             <span>Blog</span>
-          </button>
+          </a>
         </nav>
       )}
     </>

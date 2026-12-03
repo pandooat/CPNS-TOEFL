@@ -118,3 +118,122 @@ export function sanitizeIdList(input: unknown): string[] | null {
   }
   return out;
 }
+
+export interface ValidatedUserProfile {
+  name: string;
+  whatsapp: string;
+  domicileProvince: string;
+  domicileCity: string;
+  birthDate: string; // YYYY-MM-DD
+}
+
+/**
+ * Sanitizes internal redirect paths to prevent Open Redirect attacks.
+ */
+export function sanitizeReturnTo(input: unknown): string {
+  if (typeof input !== 'string') return '/';
+  const trimmed = input.trim();
+  if (!trimmed || trimmed.length > 200) return '/';
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return '/';
+  }
+  if (/[\r\n\0]/.test(trimmed)) return '/';
+  return trimmed;
+}
+
+/**
+ * Normalizes Indonesian WhatsApp numbers (08..., +628..., 628...) to canonical `628...`.
+ */
+export function normalizeIndonesianWhatsApp(input: string): string | null {
+  const cleaned = input.replace(/[\s().-]+/g, '').trim();
+  if (!cleaned) return null;
+
+  let digits = cleaned;
+  if (digits.startsWith('+')) {
+    digits = digits.slice(1);
+  }
+  if (!/^\d+$/.test(digits)) return null;
+
+  if (digits.startsWith('08')) {
+    digits = `62${digits.slice(1)}`;
+  } else if (digits.startsWith('8')) {
+    digits = `62${digits}`;
+  }
+
+  if (!digits.startsWith('628')) return null;
+  if (digits.length < 10 || digits.length > 15) return null;
+  return digits;
+}
+
+export function isValidBirthDate(dateStr: string, now = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [yStr, mStr, dStr] = dateStr.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const day = Number(dStr);
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return false;
+  }
+
+  const todayYear = now.getUTCFullYear();
+  const todayMonth = now.getUTCMonth() + 1;
+  const todayDay = now.getUTCDate();
+  let age = todayYear - year;
+  if (todayMonth < month || (todayMonth === month && todayDay < day)) {
+    age -= 1;
+  }
+  return age >= 15 && age <= 65;
+}
+
+export function validateUserProfilePayload(
+  input: unknown,
+  now = new Date()
+): { data: ValidatedUserProfile } | { error: string } {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    return { error: 'Payload profil tidak valid.' };
+  }
+  const raw = input as Record<string, unknown>;
+
+  if (!isSafeString(raw.name, 2, 120)) {
+    return { error: 'Nama lengkap wajib diisi (minimal 2 karakter).' };
+  }
+  const cleanName = raw.name.replace(/\s+/g, ' ').trim();
+
+  if (typeof raw.whatsapp !== 'string') {
+    return { error: 'Nomor WhatsApp wajib diisi.' };
+  }
+  const normalizedWa = normalizeIndonesianWhatsApp(raw.whatsapp);
+  if (!normalizedWa) {
+    return { error: 'Format nomor WhatsApp tidak valid. Gunakan awalan 08 atau 628 (10–15 digit).' };
+  }
+
+  if (!isSafeString(raw.domicileProvince, 2, 80)) {
+    return { error: 'Provinsi domisili wajib dipilih.' };
+  }
+  const cleanProvince = raw.domicileProvince.replace(/\s+/g, ' ').trim();
+
+  if (!isSafeString(raw.domicileCity, 2, 80)) {
+    return { error: 'Kota/Kabupaten domisili wajib diisi (minimal 2 karakter).' };
+  }
+  const cleanCity = raw.domicileCity.replace(/\s+/g, ' ').trim();
+
+  if (typeof raw.birthDate !== 'string' || !isValidBirthDate(raw.birthDate.trim(), now)) {
+    return { error: 'Tanggal lahir tidak valid (format YYYY-MM-DD, usia 15–65 tahun).' };
+  }
+
+  return {
+    data: {
+      name: cleanName,
+      whatsapp: normalizedWa,
+      domicileProvince: cleanProvince,
+      domicileCity: cleanCity,
+      birthDate: raw.birthDate.trim(),
+    },
+  };
+}
