@@ -7510,6 +7510,21 @@ p {
   color: var(--ink-primary);
 }
 
+.auth-modal-close-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.auth-modal-close-btn:hover {
+  color: var(--ink-primary);
+}
+
 .mobile-sheet-item-locked {
   width: 100%;
   text-align: left;
