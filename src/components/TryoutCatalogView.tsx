@@ -80,7 +80,6 @@ export function TryoutCatalogView({
   onGoPractice,
 }: TryoutCatalogViewProps) {
   const [tab, setTab] = useState<TryoutTabType>(initialTab);
-  const [shuffleOptions, setShuffleOptions] = useState(true);
   const [remindedIds, setRemindedIds] = useState<string[]>(() => loadTryoutReminders());
 
   // Mobile defaults to Mingguan open (CPNSLab pattern); Desktop opens all 3 sections
@@ -147,7 +146,7 @@ export function TryoutCatalogView({
             'Penalaran induktif, silogisme analitis mendalam, analogi figural & matriks 3×3 pola terbaru.',
           badgeText: 'HOTS+ 2026',
           durationMin: 30,
-          shuffleOptions,
+          shuffleOptions: true,
           questionIds: tiu2026.map((q) => q.id),
         },
         {
@@ -158,7 +157,7 @@ export function TryoutCatalogView({
             'Fokus silogisme, logika deduktif-induktif, dan penguatan argumen untuk dongkrak skor TIU.',
           badgeText: 'Fokus Verbal',
           durationMin: 15,
-          shuffleOptions,
+          shuffleOptions: true,
           questionIds: tiuVerbal.map((q) => q.id),
         },
         {
@@ -180,7 +179,7 @@ export function TryoutCatalogView({
             '5 TWK + 5 TIU + 5 TKP untuk menjaga ritme dan streak harian tanpa menyita 100 menit penuh.',
           badgeText: 'Pemanasan Cepat',
           durationMin: 15,
-          shuffleOptions,
+          shuffleOptions: true,
           questionIds: miniSkd.map((q) => q.id),
         },
       ].filter((p) => p.questionIds.length > 0);
@@ -199,7 +198,7 @@ export function TryoutCatalogView({
           description: 'Standar audit intern, SPIP, manajemen risiko, dan studi kasus pengawasan BPKP.',
           badgeText: 'Fokus BPKP',
           durationMin: 40,
-          shuffleOptions,
+          shuffleOptions: true,
           questionIds: bpkp.map((q) => q.id),
         },
         {
@@ -209,7 +208,7 @@ export function TryoutCatalogView({
           description: 'APBN, perbendaharaan negara, perpajakan, dan regulasi pengelolaan keuangan publik.',
           badgeText: 'Fokus Kemenkeu',
           durationMin: 35,
-          shuffleOptions,
+          shuffleOptions: true,
           questionIds: kemenkeu.map((q) => q.id),
         },
         {
@@ -219,7 +218,7 @@ export function TryoutCatalogView({
           description: 'Teknik audit berbantuan komputer, pengujian anomali data, dan kontrol TI.',
           badgeText: 'CAATs 2026',
           durationMin: 15,
-          shuffleOptions,
+          shuffleOptions: true,
           questionIds: caats.map((q) => q.id),
         },
       ].filter((p) => p.questionIds.length > 0);
@@ -261,7 +260,7 @@ export function TryoutCatalogView({
         questionIds: reading.map((q) => q.id),
       },
     ].filter((p) => p.questionIds.length > 0);
-  }, [tab, questions, buildQuestionsForSet, shuffleOptions]);
+  }, [tab, questions, buildQuestionsForSet]);
 
   const toggleSection = (key: TryoutSectionKey) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -294,7 +293,7 @@ export function TryoutCatalogView({
       mode,
       officialType: trackMeta.officialType,
       examSet: setNum,
-      shuffleOptions: tab === 'TOEFL' ? false : shuffleOptions,
+      shuffleOptions: tab !== 'TOEFL',
       durationMin: trackMeta.durationMin,
       questionIds: qs.map((q) => q.id),
     });
@@ -374,17 +373,6 @@ export function TryoutCatalogView({
                 </button>
               ))}
             </div>
-
-            {tab !== 'TOEFL' && (
-              <label className="shuffle-toggle lu-to-shuffle">
-                <input
-                  type="checkbox"
-                  checked={shuffleOptions}
-                  onChange={(e) => setShuffleOptions(e.target.checked)}
-                />
-                <span>Acak Opsi A–E</span>
-              </label>
-            )}
           </div>
         </div>
 
