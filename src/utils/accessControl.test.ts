@@ -1,40 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudUser } from '../services/cloudAuth';
-import type { ExamLaunchConfig, ExamSessionResult, UniversalQuestion } from '../types/question';
-import {
-  evaluateExamLaunchAccess,
-  evaluateFeatureAccess,
-  getGuestTrackUsage,
-} from './accessControl';
-
-const SAMPLE_QUESTIONS: UniversalQuestion[] = [
-  {
-    id: 'twk-1',
-    examSet: 1,
-    category: 'TWK',
-    subtopic: 'Pancasila',
-    type: 'mcq',
-    prompt: 'Soal TWK',
-    options: [{ label: 'A', text: 'A' }],
-  },
-  {
-    id: 'toefl-1',
-    examSet: 1,
-    category: 'TOEFL_READING',
-    subtopic: 'Reading',
-    type: 'mcq',
-    prompt: 'Soal TOEFL',
-    options: [{ label: 'A', text: 'A' }],
-  },
-  {
-    id: 'tiu2026-1',
-    category: 'TIU',
-    subtopic: 'Induktif',
-    type: 'mcq',
-    prompt: 'Soal TIU 2026',
-    options: [{ label: 'A', text: 'A' }],
-  },
-];
+import type { ExamLaunchConfig, ExamSessionResult } from '../types/question';
+import { evaluateExamLaunchAccess, evaluateFeatureAccess, isVipMember } from './accessControl';
 
 const CPNS_S1_CONFIG: ExamLaunchConfig = {
   title: 'Tryout Akbar SKD CPNS 2026 Sesi 1 (110 Soal · 100 Menit)',
@@ -73,8 +40,8 @@ const TIU2026_CONFIG: ExamLaunchConfig = {
   questionIds: ['tiu2026-1'],
 };
 
-const COMPLETED_CPNS_SESSION: ExamSessionResult = {
-  id: 'sess_cpns_1',
+const COMPLETED_FIRST_SESSION: ExamSessionResult = {
+  id: 'sess_1',
   title: 'Tryout Akbar SKD CPNS 2026 Sesi 1',
   mode: 'cat',
   officialType: 'skd_real',
@@ -94,7 +61,7 @@ const COMPLETED_CPNS_SESSION: ExamSessionResult = {
   questionIds: ['twk-1'],
 };
 
-const MEMBER_INCOMPLETE: CloudUser = {
+const GOOGLE_ONLY_USER: CloudUser = {
   id: 'g_1',
   email: 'user@example.com',
   name: 'Budi',
@@ -104,8 +71,8 @@ const MEMBER_INCOMPLETE: CloudUser = {
   isSuperadmin: false,
 };
 
-const MEMBER_VERIFIED: CloudUser = {
-  ...MEMBER_INCOMPLETE,
+const VIP_PARTICIPANT: CloudUser = {
+  ...GOOGLE_ONLY_USER,
   whatsapp: '6281234567890',
   domicileProvince: 'Jawa Barat',
   domicileCity: 'Kota Bandung',
@@ -113,84 +80,73 @@ const MEMBER_VERIFIED: CloudUser = {
   profileCompleted: true,
 };
 
-const PRO_USER: CloudUser = {
-  ...MEMBER_VERIFIED,
-  tier: 'pro',
-};
-
 const SUPERADMIN_USER: CloudUser = {
-  ...MEMBER_INCOMPLETE,
+  ...GOOGLE_ONLY_USER,
   email: 'admin@example.com',
   isSuperadmin: true,
-  tier: 'pro',
 };
 
-describe('accessControl (Option C per-track guest + Option B Freemium/Pro + Superadmin)', () => {
-  it('allows guest 1x CPNS Sesi 1 AND 1x TOEFL Sesi 1 independently', () => {
-    const firstCpns = evaluateExamLaunchAccess(CPNS_S1_CONFIG, null, [], SAMPLE_QUESTIONS);
-    expect(firstCpns.allowed).toBe(true);
+describe('accessControl (Guest 1x tryout total -> Google Login -> Full-Page Biodata -> Peserta CPNS VIP)', () => {
+  it('allows guest ONLY 1x free tryout total, then requires Google Login for any next test', () => {
+    expect(evaluateExamLaunchAccess(CPNS_S1_CONFIG, null, [], false).allowed).toBe(true);
 
-    // After finishing 1x CPNS, second CPNS is blocked, but 1x TOEFL is STILL allowed!
-    const secondCpns = evaluateExamLaunchAccess(
+    // After 1x test is done, both next CPNS AND TOEFL require Login Google
+    const nextCpns = evaluateExamLaunchAccess(
       CPNS_S1_CONFIG,
       null,
-      [COMPLETED_CPNS_SESSION],
-      SAMPLE_QUESTIONS
+      [COMPLETED_FIRST_SESSION],
+      false
     );
-    expect(secondCpns.allowed).toBe(false);
-    if (!secondCpns.allowed) expect(secondCpns.reason).toBe('LOGIN_REQUIRED');
+    expect(nextCpns.allowed).toBe(false);
+    if (!nextCpns.allowed) expect(nextCpns.reason).toBe('LOGIN_REQUIRED');
 
-    const firstToefl = evaluateExamLaunchAccess(
+    const nextToefl = evaluateExamLaunchAccess(
       TOEFL_S1_CONFIG,
       null,
-      [COMPLETED_CPNS_SESSION],
-      SAMPLE_QUESTIONS
+      [COMPLETED_FIRST_SESSION],
+      false
     );
-    expect(firstToefl.allowed).toBe(true);
+    expect(nextToefl.allowed).toBe(false);
+    if (!nextToefl.allowed) expect(nextToefl.reason).toBe('LOGIN_REQUIRED');
   });
 
-  it('requires login + profile for Sesi 2, then unlocks for verified member', () => {
-    const guestS2 = evaluateExamLaunchAccess(CPNS_S2_CONFIG, null, [], SAMPLE_QUESTIONS);
-    expect(guestS2.allowed).toBe(false);
-    if (!guestS2.allowed) expect(guestS2.reason).toBe('LOGIN_REQUIRED');
-
-    const incompleteS2 = evaluateExamLaunchAccess(
-      CPNS_S2_CONFIG,
-      MEMBER_INCOMPLETE,
-      [],
-      SAMPLE_QUESTIONS
-    );
-    expect(incompleteS2.allowed).toBe(false);
-    if (!incompleteS2.allowed) expect(incompleteS2.reason).toBe('PROFILE_INCOMPLETE');
-
-    const verifiedS2 = evaluateExamLaunchAccess(
-      CPNS_S2_CONFIG,
-      MEMBER_VERIFIED,
-      [COMPLETED_CPNS_SESSION],
-      SAMPLE_QUESTIONS
-    );
-    expect(verifiedS2.allowed).toBe(true);
+  it('locks Materi, Rumus, Dashboard VIP, Sesi 2, Sesi 3, and TIU 2026 for guests', () => {
+    for (const key of [
+      'materials',
+      'mnemonics',
+      'participant_dashboard',
+      'session_2',
+      'session_3',
+      'tiu_2026_pack',
+    ] as const) {
+      const res = evaluateFeatureAccess(key, null);
+      expect(res.allowed).toBe(false);
+      if (!res.allowed) expect(res.reason).toBe('LOGIN_REQUIRED');
+    }
   });
 
-  it('locks Sesi 3 and Paket TIU 2026 behind Pro tier for normal verified members', () => {
-    const memberS3 = evaluateExamLaunchAccess(CPNS_S3_CONFIG, MEMBER_VERIFIED, [], SAMPLE_QUESTIONS);
-    expect(memberS3.allowed).toBe(false);
-    if (!memberS3.allowed) expect(memberS3.reason).toBe('PRO_REQUIRED');
+  it('redirects Google-logged-in user without biodata to full-page /lengkapi-profil (PROFILE_INCOMPLETE)', () => {
+    const res = evaluateExamLaunchAccess(CPNS_S1_CONFIG, GOOGLE_ONLY_USER, [], false);
+    expect(res.allowed).toBe(false);
+    if (!res.allowed) expect(res.reason).toBe('PROFILE_INCOMPLETE');
 
-    const memberTiu = evaluateExamLaunchAccess(TIU2026_CONFIG, MEMBER_VERIFIED, [], SAMPLE_QUESTIONS);
-    expect(memberTiu.allowed).toBe(false);
-    if (!memberTiu.allowed) expect(memberTiu.reason).toBe('PRO_REQUIRED');
-
-    expect(evaluateExamLaunchAccess(CPNS_S3_CONFIG, PRO_USER, [], SAMPLE_QUESTIONS).allowed).toBe(
-      true
-    );
-    expect(evaluateExamLaunchAccess(TIU2026_CONFIG, PRO_USER, [], SAMPLE_QUESTIONS).allowed).toBe(
-      true
-    );
+    const dash = evaluateFeatureAccess('participant_dashboard', GOOGLE_ONLY_USER);
+    expect(dash.allowed).toBe(false);
+    if (!dash.allowed) expect(dash.reason).toBe('PROFILE_INCOMPLETE');
   });
 
-  it('hides bank_manager and import_questions for everyone except superadmin', () => {
-    for (const u of [null, MEMBER_INCOMPLETE, MEMBER_VERIFIED, PRO_USER]) {
+  it('unlocks 100% of CPNS (Sesi 1-3, TIU 2026), TOEFL, Materi, Rumus & Dashboard VIP after biodata complete', () => {
+    expect(isVipMember(VIP_PARTICIPANT)).toBe(true);
+    for (const cfg of [CPNS_S1_CONFIG, CPNS_S2_CONFIG, CPNS_S3_CONFIG, TOEFL_S1_CONFIG, TIU2026_CONFIG]) {
+      expect(evaluateExamLaunchAccess(cfg, VIP_PARTICIPANT, [COMPLETED_FIRST_SESSION], true).allowed).toBe(true);
+    }
+    for (const key of ['materials', 'mnemonics', 'participant_dashboard', 'session_2', 'session_3', 'tiu_2026_pack'] as const) {
+      expect(evaluateFeatureAccess(key, VIP_PARTICIPANT).allowed).toBe(true);
+    }
+  });
+
+  it('keeps Bank Soal & Import Soal strictly hidden for everyone except Superadmin', () => {
+    for (const u of [null, GOOGLE_ONLY_USER, VIP_PARTICIPANT]) {
       const bank = evaluateFeatureAccess('bank_manager', u);
       const imp = evaluateFeatureAccess('import_questions', u);
       expect(bank.allowed).toBe(false);
@@ -200,17 +156,5 @@ describe('accessControl (Option C per-track guest + Option B Freemium/Pro + Supe
 
     expect(evaluateFeatureAccess('bank_manager', SUPERADMIN_USER).allowed).toBe(true);
     expect(evaluateFeatureAccess('import_questions', SUPERADMIN_USER).allowed).toBe(true);
-  });
-
-  it('does not count warmup mini quizzes toward guest 1x tryout quota', () => {
-    const warmupSession: ExamSessionResult = {
-      ...COMPLETED_CPNS_SESSION,
-      id: 'warmup_1',
-      title: 'Latihan Cepat CPNS Sesi 1 (15 Soal · 15 Menit)',
-      officialType: undefined,
-    };
-    const usage = getGuestTrackUsage([warmupSession], { cpnsUsed: false, toeflUsed: false });
-    expect(usage.cpnsUsed).toBe(false);
-    expect(usage.toeflUsed).toBe(false);
   });
 });

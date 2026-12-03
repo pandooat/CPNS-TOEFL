@@ -19,10 +19,9 @@ import { TIU_2026_SOURCE_NAME } from '../data/tiu2026Expansion';
 import type { CloudUser } from '../services/cloudAuth';
 import {
   evaluateFeatureAccess,
-  getGuestTrackUsage,
-  isMemberVerified,
-  isProUser,
-  readPersistedGuestUsage,
+  hasGuestUsedFreeTryout,
+  isVipMember,
+  readPersistedGuestTryoutUsed,
   type AccessDecision,
 } from '../utils/accessControl';
 import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
@@ -39,12 +38,13 @@ interface DashboardViewProps {
   user: CloudUser | null;
   syncState: 'idle' | 'syncing' | 'saved' | 'error';
   onOpenLogin: () => void;
-  onOpenOnboarding: () => void;
+  onGoOnboarding: () => void;
   onAccessDenied: (decision: Extract<AccessDecision, { allowed: false }>) => void;
   onDeleteSession: (sessionId: string) => void;
   onStartExam: (config: ExamLaunchConfig) => void;
   onGoImport: () => void;
   onGoBank: () => void;
+  onGoFormations: () => void;
   onGoMaterials: (group?: 'ALL' | 'SKD' | 'SKB' | 'TOEFL') => void;
   onGoTimeline: () => void;
   onGoBlog: () => void;
@@ -72,12 +72,13 @@ export function DashboardView({
   user,
   syncState,
   onOpenLogin,
-  onOpenOnboarding,
+  onGoOnboarding,
   onAccessDenied,
   onDeleteSession,
   onStartExam,
   onGoImport,
   onGoBank,
+  onGoFormations,
   onGoMaterials,
   onGoTimeline,
   onGoBlog,
@@ -90,22 +91,19 @@ export function DashboardView({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const verifiedMember = isMemberVerified(user);
-  const proMember = isProUser(user);
+  const isVip = isVipMember(user);
   const isSuperadmin = Boolean(user?.isSuperadmin);
-  const guestUsage = useMemo(
-    () => getGuestTrackUsage(sessions, readPersistedGuestUsage()),
+  const guestUsedFreeTryout = useMemo(
+    () => hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed()),
     [sessions]
   );
 
   // If user logs out while viewing Sesi 2/3, revert cleanly to Sesi 1
   useEffect(() => {
-    if (selectedSet === 3 && !proMember) {
-      setSelectedSet(verifiedMember ? 2 : 1);
-    } else if (selectedSet === 2 && !verifiedMember) {
+    if (selectedSet > 1 && !isVip) {
       setSelectedSet(1);
     }
-  }, [selectedSet, verifiedMember, proMember]);
+  }, [selectedSet, isVip]);
 
   const handleSelectSessionSet = (setNum: 1 | 2 | 3) => {
     if (setNum === 2) {
@@ -379,8 +377,7 @@ export function DashboardView({
 
             <div className="session-selector" role="group" aria-label="Pilih sesi paket soal">
               {EXAM_SETS.map((setNum) => {
-                const locked =
-                  (setNum === 2 && !verifiedMember) || (setNum === 3 && !proMember);
+                const locked = setNum > 1 && !isVip;
                 return (
                   <button
                     key={`sess-${setNum}`}
@@ -390,20 +387,15 @@ export function DashboardView({
                     onClick={() => handleSelectSessionSet(setNum)}
                     title={
                       setNum === 1
-                        ? 'Gratis 1x sesi CPNS & 1x sesi TOEFL untuk tamu'
-                        : setNum === 2
-                          ? verifiedMember
-                            ? 'Sesi 2 aktif untuk Member'
-                            : 'Login Google & lengkapi profil untuk membuka Sesi 2'
-                          : proMember
-                            ? 'Sesi 3 aktif untuk Member Pro'
-                            : 'Tersedia untuk Member Pro'
+                        ? isVip
+                          ? 'Sesi 1 aktif penuh (Peserta CPNS VIP)'
+                          : 'Gratis 1x tryout untuk tamu'
+                        : isVip
+                          ? `Sesi ${setNum} aktif penuh (Peserta CPNS VIP)`
+                          : `Login Google & lengkapi biodata untuk buka Sesi ${setNum} di Dashboard CPNS VIP`
                     }
                   >
-                    <span>
-                      Sesi {setNum}
-                      {setNum === 3 && !proMember ? ' Pro' : ''}
-                    </span>
+                    <span>Sesi {setNum}</span>
                     {locked && (
                       <span className="session-lock-icon" aria-hidden="true">
                         🔒
@@ -871,7 +863,7 @@ export function DashboardView({
               <div className="tiu2026-spotlight-badges">
                 <span className="tag tag-lime">UPDATE KISI-KISI 2026</span>
                 <span className="tag tag-blue">{tiu2026Questions.length} Soal Baru · HOTS/HOTS+</span>
-                {!proMember && <span className="tag tag-warn">Member Pro 🔒</span>}
+                {!isVip && <span className="tag tag-warn">Peserta CPNS VIP 🔒</span>}
               </div>
               <h3 id="tiu2026-spotlight-heading" className="tiu2026-spotlight-title">
                 Paket Khusus TIU CPNS 2026: Induktif, Matriks 3×3 &amp; Penalaran Mendalam
@@ -1091,18 +1083,18 @@ export function DashboardView({
 
           <div className="cloud-sync-bar">
             {user ? (
-              !verifiedMember ? (
+              !isVip ? (
                 <>
                   <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                     <div style={{ fontSize: '13px', fontWeight: 600 }}>
                       Halo {user.name} — 1 langkah lagi!
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
-                      Lengkapi Nama, WhatsApp, Domisili &amp; Tanggal Lahir untuk buka Sesi 2 &amp; Dashboard Formasi.
+                      Lengkapi Nama, WhatsApp, Domisili &amp; Tanggal Lahir untuk masuk Dashboard Peserta CPNS VIP.
                     </div>
                   </div>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={onOpenOnboarding}>
-                    Lengkapi Profil
+                  <button type="button" className="btn btn-primary btn-sm" onClick={onGoOnboarding}>
+                    Isi Biodata VIP
                   </button>
                 </>
               ) : (
@@ -1112,31 +1104,24 @@ export function DashboardView({
                     <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
                       {isSuperadmin
                         ? 'Superadmin · Semua fitur terbuka'
-                        : proMember
-                          ? 'Member Pro · Sesi 1–3 & TIU 2026 aktif'
-                          : 'Member Terverifikasi · Sesi 1–2 & Cloud aktif'}
+                        : 'Peserta CPNS VIP · Semua latihan CPNS & TOEFL terbuka'}
                     </div>
                   </div>
-                  <span className={`tag ${syncState === 'error' ? 'tag-err' : 'tag-pass'}`}>
+                  <span className={`tag ${syncState === 'error' ? 'tag-err' : 'tag-lime'}`}>
                     {syncState === 'syncing'
                       ? 'Menyimpan'
                       : syncState === 'error'
                         ? 'Gagal sinkron'
-                        : 'Tersinkron'}
+                        : 'CPNS VIP'}
                   </span>
                 </>
               )
             ) : (
               <>
                 <div style={{ fontSize: '13px', color: 'var(--ink-secondary)', flex: '1 1 200px' }}>
-                  {guestUsage.cpnsUsed || guestUsage.toeflUsed
-                    ? `Kuota gratis 1× sesi (${[
-                        guestUsage.cpnsUsed ? 'CPNS' : null,
-                        guestUsage.toeflUsed ? 'TOEFL' : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' & ')}) sudah terpakai. Masuk Google & lengkapi profil untuk buka Sesi 2 + Dashboard Formasi.`
-                    : 'Mode tamu: gratis 1× Sesi CPNS & 1× Sesi TOEFL. Masuk Google + isi biodata untuk buka Sesi 2 & sinkron cloud.'}
+                  {guestUsedFreeTryout
+                    ? '1× Tryout gratis sudah selesai. Masuk via Google & lengkapi biodata untuk masuk Dashboard Peserta CPNS VIP dan buka semua latihan CPNS & TOEFL.'
+                    : 'Mode tamu: gratis 1× Tryout, Formasi, Jadwal & Blog. Masuk Google + isi biodata untuk akses Dashboard Peserta CPNS VIP.'}
                 </div>
                 <button
                   type="button"
@@ -1299,15 +1284,17 @@ export function DashboardView({
               Alat Belajar Lainnya
             </h2>
             <div className="quiet-link-list">
+              <button type="button" className="quiet-link-row" onClick={onGoFormations}>
+                <span>Katalog &amp; Analisis Formasi 2026</span>
+                <span className="quiet-link-meta">Gratis</span>
+              </button>
               <button type="button" className="quiet-link-row" onClick={onGoProgress}>
-                <span>Dashboard Peserta &amp; Formasi</span>
-                <span className="quiet-link-meta">
-                  {verifiedMember ? 'Target & analisis' : 'Member 🔒'}
-                </span>
+                <span>Dashboard Peserta CPNS VIP</span>
+                <span className="quiet-link-meta">{isVip ? 'Aktif' : 'VIP 🔒'}</span>
               </button>
               <button type="button" className="quiet-link-row" onClick={onGoBlog}>
                 <span>Blog &amp; Playbook 1x Tes Lolos</span>
-                <span className="quiet-link-meta">9 panduan</span>
+                <span className="quiet-link-meta">9 panduan · Gratis</span>
               </button>
               <button
                 type="button"
@@ -1315,11 +1302,11 @@ export function DashboardView({
                 onClick={() => onGoMaterials(focusedTrack === 'TOEFL' ? 'TOEFL' : 'ALL')}
               >
                 <span>Materi Sering Keluar</span>
-                <span className="quiet-link-meta">36 topik</span>
+                <span className="quiet-link-meta">{isVip ? '48 topik' : 'VIP 🔒'}</span>
               </button>
               <button type="button" className="quiet-link-row" onClick={onGoMnemonics}>
                 <span>Rumus &amp; Jembatan Keledai</span>
-                <span className="quiet-link-meta">Pola cepat</span>
+                <span className="quiet-link-meta">{isVip ? 'Pola cepat' : 'VIP 🔒'}</span>
               </button>
               <button
                 type="button"

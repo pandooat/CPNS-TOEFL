@@ -132,6 +132,7 @@ export interface ImportReport {
 export type AppView =
   | 'dashboard'
   | 'progress'
+  | 'formations'
   | 'materials'
   | 'timeline'
   | 'blog'
@@ -139,6 +140,7 @@ export type AppView =
   | 'mnemonics'
   | 'import'
   | 'bank'
+  | 'onboarding'
   | 'profile'
   | 'privacy'
   | 'terms';

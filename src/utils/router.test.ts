@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { buildPathForView, parseAppLocation } from './router';
 
 describe('clean URL router', () => {
-  it('parses all public and private app paths accurately', () => {
+  it('parses all public, VIP, onboarding, and hidden admin paths accurately', () => {
     expect(parseAppLocation('/')).toEqual({ view: 'dashboard', blogSlug: null });
+    expect(parseAppLocation('/formasi')).toEqual({ view: 'formations', blogSlug: null });
     expect(parseAppLocation('/materi')).toEqual({ view: 'materials', blogSlug: null });
     expect(parseAppLocation('/jadwal-cpns/')).toEqual({ view: 'timeline', blogSlug: null });
     expect(parseAppLocation('/dashboard')).toEqual({ view: 'progress', blogSlug: null });
+    expect(parseAppLocation('/lengkapi-profil')).toEqual({ view: 'onboarding', blogSlug: null });
     expect(parseAppLocation('/rumus')).toEqual({ view: 'mnemonics', blogSlug: null });
     expect(parseAppLocation('/profil')).toEqual({ view: 'profile', blogSlug: null });
     expect(parseAppLocation('/kebijakan-privasi')).toEqual({ view: 'privacy', blogSlug: null });
@@ -28,6 +30,8 @@ describe('clean URL router', () => {
 
   it('builds clean paths for views and blog slugs', () => {
     expect(buildPathForView('dashboard')).toBe('/');
+    expect(buildPathForView('formations')).toBe('/formasi');
+    expect(buildPathForView('onboarding')).toBe('/lengkapi-profil');
     expect(buildPathForView('timeline')).toBe('/jadwal-cpns');
     expect(buildPathForView('blog', 'playbook-lulus-cpns-2026-1x-tes')).toBe(
       '/blog/playbook-lulus-cpns-2026-1x-tes'

@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CPNS_2026_FORMATIONS } from '../data/cpnsFormations';
+import { calculateAgeFromIso } from '../data/indonesiaProvinces';
 import { getDaysUntil } from '../data/sscasnTimeline';
+import { TIU_2026_SOURCE_NAME } from '../data/tiu2026Expansion';
 import type { CloudUser } from '../services/cloudAuth';
-import type { ExamSessionResult } from '../types/question';
+import type {
+  ExamLaunchConfig,
+  ExamSessionResult,
+  UniversalQuestion,
+} from '../types/question';
 import {
   analyzeFormationTightness,
   computeParticipantProgress,
@@ -15,9 +21,14 @@ import { ALL_ERROR_TAGS, formatDuration } from '../utils/scoring';
 
 interface ParticipantDashboardViewProps {
   user: CloudUser | null;
+  questions: UniversalQuestion[];
   sessions: ExamSessionResult[];
   onDeleteSession: (sessionId: string) => void;
+  onStartExam: (config: ExamLaunchConfig) => void;
   onStartSubtestPractice: (category: 'TWK' | 'TIU' | 'TKP' | 'SKD' | 'TOEFL') => void;
+  onGoMaterials: (group?: 'ALL' | 'SKD' | 'SKB' | 'TOEFL') => void;
+  onGoMnemonics: () => void;
+  onGoProfile: () => void;
   onGoTimeline: () => void;
   onGoBlogPlaybook: () => void;
   onOpenLogin: () => void;
@@ -25,18 +36,64 @@ interface ParticipantDashboardViewProps {
 
 export function ParticipantDashboardView({
   user,
+  questions,
   sessions,
   onDeleteSession,
+  onStartExam,
   onStartSubtestPractice,
+  onGoMaterials,
+  onGoMnemonics,
+  onGoProfile,
   onGoTimeline,
   onGoBlogPlaybook,
   onOpenLogin,
 }: ParticipantDashboardViewProps) {
+  const [vipSet, setVipSet] = useState<1 | 2 | 3>(1);
   const [profile, setProfile] = useState<ParticipantProfile>(() => loadParticipantProfile());
   const [editingTarget, setEditingTarget] = useState(false);
   const [historyTab, setHistoryTab] = useState<'history' | 'errors'>('history');
   const [historyFilter, setHistoryFilter] = useState<'ALL' | 'CPNS' | 'TOEFL'>('ALL');
   const [targetNotice, setTargetNotice] = useState<string | null>(null);
+
+  const userAge = useMemo(
+    () => (user?.birthDate ? calculateAgeFromIso(user.birthDate) : null),
+    [user?.birthDate]
+  );
+
+  const vipSkdQuestions = useMemo(() => {
+    const inSet = questions.filter((q) => (q.examSet ?? 1) === vipSet);
+    return [
+      ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
+      ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
+      ...inSet.filter((q) => q.category === 'TKP').slice(0, 45),
+    ];
+  }, [questions, vipSet]);
+
+  const vipSkbQuestions = useMemo(() => {
+    const inSet = questions.filter((q) => (q.examSet ?? 1) === vipSet);
+    return [
+      ...inSet.filter((q) => q.category === 'SKB_BPKP').slice(0, 45),
+      ...inSet.filter((q) => q.category === 'SKB_KEMENKEU').slice(0, 40),
+      ...inSet.filter((q) => q.category === 'CAATS').slice(0, 15),
+    ];
+  }, [questions, vipSet]);
+
+  const vipToeflQuestions = useMemo(() => {
+    const inSet = questions.filter((q) => (q.examSet ?? 1) === vipSet);
+    return [
+      ...inSet.filter((q) => q.category === 'TOEFL_LISTENING'),
+      ...inSet.filter((q) => q.category === 'TOEFL_STRUCTURE'),
+      ...inSet.filter((q) => q.category === 'TOEFL_READING'),
+    ];
+  }, [questions, vipSet]);
+
+  const vipTiu2026Questions = useMemo(
+    () =>
+      questions.filter(
+        (q) => q.sourceName === TIU_2026_SOURCE_NAME || q.id.startsWith('tiu2026-')
+      ),
+    [questions]
+  );
 
   useEffect(() => {
     saveParticipantProfile(profile);
@@ -119,15 +176,26 @@ export function ParticipantDashboardView({
 
   return (
     <div className="pd-shell">
-      {/* Header */}
+      {/* Header: Dashboard Peserta CPNS VIP */}
       <header className="pd-header">
         <div className="pd-header-copy">
-          <div className="section-kicker">
-            {user ? `Profil Peserta · ${user.name}` : 'Dashboard Analitik Peserta'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+            <span className="tag tag-lime">PESERTA CPNS VIP</span>
+            {user?.domicileCity && user?.domicileProvince && (
+              <span className="tag tag-blue">
+                {user.domicileCity}, {user.domicileProvince}
+              </span>
+            )}
+            {userAge !== null && (
+              <span className="tag tag-pass">{userAge} Tahun</span>
+            )}
           </div>
-          <h1 className="page-title">Target, Formasi &amp; Progres Latihan</h1>
+          <h1 className="page-title">
+            Dashboard Peserta CPNS VIP{user ? ` · ${user.name.split(' ')[0]}` : ''}
+          </h1>
           <p className="pd-header-sub">
-            Pantau selisih skor terhadap target pribadimu, ukur tingkat keketatan formasi pilihan, dan kelola riwayat latihan dari satu tempat.
+            Seluruh paket latihan CPNS (SKD, SKB, TIU 2026), TOEFL ITP (Sesi 1–3), Materi Lengkap,
+            Rumus Cepat, serta analisis target &amp; keketatan formasi sudah terbuka penuh untukmu.
           </p>
         </div>
 
@@ -137,6 +205,9 @@ export function ParticipantDashboardView({
             <span>·</span>
             <strong>SKD H-{Math.max(0, daysToSkd)}</strong>
           </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onGoProfile}>
+            Edit Biodata
+          </button>
           <button
             type="button"
             className={`btn btn-sm ${editingTarget ? 'btn-lime' : 'btn-primary'}`}
@@ -152,6 +223,173 @@ export function ParticipantDashboardView({
           <span>{targetNotice}</span>
         </div>
       )}
+
+      {/* ==================== 0. PUSAT AKSES LATIHAN PESERTA CPNS VIP ==================== */}
+      <section className="ledger-panel pd-panel" aria-labelledby="vip-hub-heading">
+        <div className="pd-panel-head">
+          <div>
+            <div className="section-kicker">Akses Penuh VIP · Semua Sesi Terbuka</div>
+            <h2 id="vip-hub-heading" className="section-title">
+              Pusat Latihan CPNS &amp; TOEFL ITP Lengkap
+            </h2>
+          </div>
+
+          <div className="session-selector" role="group" aria-label="Pilih sesi latihan VIP">
+            {([1, 2, 3] as const).map((s) => (
+              <button
+                key={`vip-s-${s}`}
+                type="button"
+                className={`session-selector-btn ${vipSet === s ? 'active' : ''}`}
+                aria-pressed={vipSet === s}
+                onClick={() => setVipSet(s)}
+              >
+                Sesi {s}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="vip-practice-grid">
+          <article className="vip-practice-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">CAT BKN · Sesi {vipSet}</span>
+              <span className="edtech-card-meta">{vipSkdQuestions.length} soal · 100 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">Tryout Akbar SKD CPNS</h3>
+            <p className="edtech-card-desc">
+              Simulasi penuh TWK (30), TIU (35), TKP (45) sesuai passing grade resmi KemenPAN-RB.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%', marginTop: 'auto' }}
+              disabled={vipSkdQuestions.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Tryout Akbar SKD CPNS 2026 Sesi ${vipSet} (${vipSkdQuestions.length} Soal · 100 Menit)`,
+                  mode: 'cat',
+                  officialType: 'skd_real',
+                  examSet: vipSet,
+                  shuffleOptions: true,
+                  durationMin: 100,
+                  questionIds: vipSkdQuestions.map((q) => q.id),
+                })
+              }
+            >
+              Mulai SKD Sesi {vipSet}
+            </button>
+          </article>
+
+          <article className="vip-practice-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-lime">SKB · Sesi {vipSet}</span>
+              <span className="edtech-card-meta">{vipSkbQuestions.length} soal · 90 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">Simulasi CAT SKB</h3>
+            <p className="edtech-card-desc">
+              Auditor BPKP, Kemenkeu, akuntansi pemerintahan, pengawasan intern &amp; CAATs.
+            </p>
+            <button
+              type="button"
+              className="btn btn-ink btn-sm"
+              style={{ width: '100%', marginTop: 'auto' }}
+              disabled={vipSkbQuestions.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Simulasi SKB Sesi ${vipSet} (${vipSkbQuestions.length} Soal · 90 Menit)`,
+                  mode: 'cat',
+                  officialType: 'skb_real',
+                  examSet: vipSet,
+                  shuffleOptions: true,
+                  durationMin: 90,
+                  questionIds: vipSkbQuestions.map((q) => q.id),
+                })
+              }
+            >
+              Mulai SKB Sesi {vipSet}
+            </button>
+          </article>
+
+          <article className="vip-practice-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-lime">HOTS+ 2026</span>
+              <span className="edtech-card-meta">{vipTiu2026Questions.length} soal · 30 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">Paket Khusus TIU 2026</h3>
+            <p className="edtech-card-desc">
+              Penalaran Induktif, Silogisme Analitis mendalam, Figural Serial &amp; Matriks 3×3.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%', marginTop: 'auto' }}
+              disabled={vipTiu2026Questions.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `Paket Khusus TIU CPNS 2026 (${vipTiu2026Questions.length} Soal · 30 Menit)`,
+                  mode: 'active',
+                  shuffleOptions: true,
+                  durationMin: 30,
+                  questionIds: vipTiu2026Questions.map((q) => q.id),
+                })
+              }
+            >
+              Mulai TIU 2026
+            </button>
+          </article>
+
+          <article className="vip-practice-card">
+            <div className="edtech-package-card-head">
+              <span className="tag tag-blue">ETS · Sesi {vipSet}</span>
+              <span className="edtech-card-meta">{vipToeflQuestions.length} soal · 50 mnt</span>
+            </div>
+            <h3 className="edtech-card-title">TOEFL ITP Full Test</h3>
+            <p className="edtech-card-desc">
+              Listening audio 1× putar, Structure &amp; Reading akademik dengan skala skor ETS 310–677.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%', marginTop: 'auto' }}
+              disabled={vipToeflQuestions.length === 0}
+              onClick={() =>
+                onStartExam({
+                  title: `TOEFL ITP Prediction Sesi ${vipSet} (${vipToeflQuestions.length} Soal · 50 Menit)`,
+                  mode: 'cat',
+                  officialType: 'toefl_real',
+                  examSet: vipSet,
+                  shuffleOptions: false,
+                  durationMin: 50,
+                  questionIds: vipToeflQuestions.map((q) => q.id),
+                })
+              }
+            >
+              Mulai TOEFL Sesi {vipSet}
+            </button>
+          </article>
+        </div>
+
+        <div className="vip-quick-links">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TWK')}>
+            Latih TWK
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TIU')}>
+            Latih TIU
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TKP')}>
+            Latih TKP
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGoMaterials('ALL')}>
+            Materi CPNS (36 Topik)
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGoMaterials('TOEFL')}>
+            Materi TOEFL (12 Topik)
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onGoMnemonics}>
+            Rumus &amp; Jembatan Keledai
+          </button>
+        </div>
+      </section>
 
       {/* ==================== 1. TARGET PESERTA & GAP ANALYSIS ==================== */}
       <section className="ledger-panel pd-panel" aria-labelledby="pd-target-heading">

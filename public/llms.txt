@@ -2,17 +2,14 @@
 
 > Platform latihan CAT CPNS 2026 (SKD TWK, TIU, TKP & SKB Auditor/Kemenkeu) dan Simulasi TOEFL ITP Prediction (Listening Audio, Structure & Reading skala ETS 310-677).
 
-## Halaman Publik Utama
-- Beranda & Hub Latihan: https://cpnstoefl.pages.dev/
-- Materi Sering Keluar (36 Topik CPNS + 12 Topik TOEFL): https://cpnstoefl.pages.dev/materi
+## Halaman Publik Gratis (Tanpa Login)
+- Beranda & 1x Tryout Gratis: https://cpnstoefl.pages.dev/
+- Katalog & Analisis Formasi CPNS 2026: https://cpnstoefl.pages.dev/formasi
 - Jadwal Resmi CPNS 2026 (15 Tahap BKN + Checklist SSCASN): https://cpnstoefl.pages.dev/jadwal-cpns
 - Ekspor Kalender .ics CPNS 2026: https://cpnstoefl.pages.dev/api/jadwal/kalender.ics
 - Blog & Playbook 1x Tes Lolos: https://cpnstoefl.pages.dev/blog
-- Rumus & Jembatan Keledai: https://cpnstoefl.pages.dev/rumus
 - Kebijakan Privasi: https://cpnstoefl.pages.dev/kebijakan-privasi
 - Syarat & Ketentuan: https://cpnstoefl.pages.dev/syarat-ketentuan
 
-## Model Akses
-- Mode Tamu (Tanpa Login): 1x Sesi CPNS (Sesi 1) & 1x Sesi TOEFL ITP (Sesi 1) + Mini Quiz 15 soal gratis.
-- Member Terverifikasi (Login Google + Biodata Nama, WA, Domisili, Tanggal Lahir): Tryout Sesi 2 penuh, ulangi Sesi 1 tanpa batas, Dashboard Keketatan Formasi, dan sinkronisasi cloud Neon PostgreSQL.
-- Member Pro: Tryout Sesi 3 penuh + Paket Khusus TIU 2026 (Induktif & Matriks 3x3 HOTS+).
+## Akses Peserta CPNS VIP (Login Google + Biodata Profil)
+- Setelah selesai 1x tryout gratis, peserta dapat login via Google dan melengkapi biodata (Nama, WhatsApp, Domisili, Tanggal Lahir) untuk masuk ke Dashboard Peserta CPNS VIP dengan akses penuh ke seluruh latihan CPNS (SKD/SKB Sesi 1-3, TIU 2026), TOEFL ITP (Sesi 1-3), Materi 48 topik, Rumus Cepat, dan Sinkronisasi Cloud.

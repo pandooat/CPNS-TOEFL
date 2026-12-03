@@ -35,16 +35,20 @@ import {
   parseAudioScriptLines,
   selectBestSpeechVoices,
 } from '../utils/toeflAudio';
+import type { CloudUser } from '../services/cloudAuth';
+import { isVipMember } from '../utils/accessControl';
 import { FormattedFormulaText } from './FormattedFormulaText';
 
 interface ExamViewProps {
   activeTrack: ExamTrack;
   allQuestions: UniversalQuestion[];
   activeConfig: ExamLaunchConfig | null;
+  user?: CloudUser | null;
   onStartExam: (config: ExamLaunchConfig) => void;
   onCompleteSession: (result: ExamSessionResult) => void;
   onExitToDashboard: () => void;
   onGoMaterials?: () => void;
+  onOpenLogin?: () => void;
   onRunningChange?: (running: boolean) => void;
   onDraftChange?: (draft: ActiveExamDraft | null) => void;
 }
@@ -62,10 +66,12 @@ export function ExamView({
   activeTrack,
   allQuestions,
   activeConfig,
+  user = null,
   onStartExam,
   onCompleteSession,
   onExitToDashboard,
   onGoMaterials,
+  onOpenLogin,
   onRunningChange,
   onDraftChange,
 }: ExamViewProps) {
@@ -928,6 +934,28 @@ export function ExamView({
             </button>
           </div>
         </header>
+
+        {/* Guest Post-1x-Test Conversion Banner -> Login Google -> Biodata -> Dashboard CPNS VIP */}
+        {!isVipMember(user) && onOpenLogin && (
+          <section className="ledger-panel vip-post-test-banner" aria-label="Lanjut ke Dashboard Peserta CPNS VIP">
+            <div>
+              <div className="section-kicker" style={{ color: 'var(--brand-blue-ink)' }}>
+                1× Tryout Gratis Selesai · Lanjut Tanpa Batas
+              </div>
+              <h2 className="section-title" style={{ marginBottom: '4px' }}>
+                Masuk Google untuk Akses Dashboard Peserta CPNS VIP
+              </h2>
+              <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
+                Login Google lalu lengkapi biodata singkat (Nama, WhatsApp, Domisili &amp; Tanggal
+                Lahir) agar hasil ujian ini tersimpan di cloud dan semua latihan CPNS (Sesi 1–3,
+                SKB, TIU 2026), TOEFL ITP (Sesi 1–3), Materi &amp; Rumus langsung terbuka penuh.
+              </p>
+            </div>
+            <button type="button" className="btn btn-primary" onClick={onOpenLogin}>
+              Masuk Google → Dashboard CPNS VIP
+            </button>
+          </section>
+        )}
 
         {/* Official SKD Verdict Banner */}
         {isOfficialSkd && (

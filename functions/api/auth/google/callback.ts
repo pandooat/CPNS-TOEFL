@@ -175,11 +175,14 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
       path: '/',
     });
 
-    const dest = new URL(returnTo, url.origin);
+    const targetPath = !profileCompleted
+      ? '/lengkapi-profil'
+      : returnTo === '/'
+        ? '/dashboard'
+        : returnTo;
+
+    const dest = new URL(targetPath, url.origin);
     dest.searchParams.set('auth', 'success');
-    if (!profileCompleted) {
-      dest.searchParams.set('onboarding', '1');
-    }
 
     return redirectWithCookies(dest.toString(), [clearOauthTx, sessionCookie]);
   } catch (err) {

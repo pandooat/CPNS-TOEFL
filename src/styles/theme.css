@@ -6917,3 +6917,94 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ======================== Public Formasi View & VIP Dashboard Hub ======================== */
+.formasi-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.formasi-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.formasi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.formasi-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  font-size: 13px;
+}
+
+.formasi-metric-label {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.vip-practice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.vip-practice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-paper);
+}
+
+.vip-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.vip-post-test-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 1.5px solid var(--brand-blue-border);
+  background: linear-gradient(135deg, rgba(0, 145, 255, 0.06) 0%, rgba(230, 240, 0, 0.14) 100%);
+  margin-bottom: 16px;
+}
+
+@media (max-width: 960px) {
+  .vip-practice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .formasi-filter-bar,
+  .formasi-card-grid,
+  .vip-practice-grid {
+    grid-template-columns: 1fr;
+  }
+}

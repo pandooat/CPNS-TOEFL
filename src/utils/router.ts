@@ -8,6 +8,7 @@ export interface ParsedRoute {
 const VIEW_TO_PATH: Record<AppView, string> = {
   dashboard: '/',
   exam: '/ujian',
+  formations: '/formasi',
   materials: '/materi',
   timeline: '/jadwal-cpns',
   blog: '/blog',
@@ -15,6 +16,7 @@ const VIEW_TO_PATH: Record<AppView, string> = {
   mnemonics: '/rumus',
   bank: '/bank-soal',
   import: '/import-soal',
+  onboarding: '/lengkapi-profil',
   profile: '/profil',
   privacy: '/kebijakan-privasi',
   terms: '/syarat-ketentuan',
@@ -24,6 +26,7 @@ const PATH_TO_VIEW: Record<string, AppView> = {
   '/': 'dashboard',
   '/latihan': 'dashboard',
   '/ujian': 'exam',
+  '/formasi': 'formations',
   '/materi': 'materials',
   '/jadwal-cpns': 'timeline',
   '/jadwal': 'timeline',
@@ -32,6 +35,7 @@ const PATH_TO_VIEW: Record<string, AppView> = {
   '/rumus': 'mnemonics',
   '/bank-soal': 'bank',
   '/import-soal': 'import',
+  '/lengkapi-profil': 'onboarding',
   '/profil': 'profile',
   '/kebijakan-privasi': 'privacy',
   '/syarat-ketentuan': 'terms',
@@ -91,6 +95,8 @@ export function replaceAppRoute(view: AppView, blogSlug?: string | null): void {
 
 export function getDocumentTitleForRoute(view: AppView): string {
   switch (view) {
+    case 'formations':
+      return 'Katalog & Analisis Formasi CPNS 2026 | LokaUji';
     case 'materials':
       return 'Materi CPNS & TOEFL Sering Keluar | LokaUji 2026';
     case 'timeline':
@@ -98,11 +104,13 @@ export function getDocumentTitleForRoute(view: AppView): string {
     case 'blog':
       return 'Blog & Playbook Lulus CPNS 2026 & TOEFL | LokaUji';
     case 'progress':
-      return 'Dashboard Peserta & Analisis Formasi | LokaUji 2026';
+      return 'Dashboard Peserta CPNS VIP | LokaUji 2026';
     case 'mnemonics':
       return 'Rumus & Jembatan Keledai CPNS & TOEFL | LokaUji';
+    case 'onboarding':
+      return 'Lengkapi Biodata Peserta CPNS VIP | LokaUji 2026';
     case 'profile':
-      return 'Profil Akun Peserta | LokaUji 2026';
+      return 'Profil Akun Peserta CPNS VIP | LokaUji 2026';
     case 'privacy':
       return 'Kebijakan Privasi | LokaUji 2026';
     case 'terms':

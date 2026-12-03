@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /profil
+Disallow: /lengkapi-profil
+Disallow: /dashboard
 Disallow: /ujian
 Disallow: /bank-soal
 Disallow: /import-soal

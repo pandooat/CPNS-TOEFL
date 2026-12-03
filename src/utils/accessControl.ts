@@ -1,11 +1,9 @@
 import type { CloudUser } from '../services/cloudAuth';
-import type { ExamLaunchConfig, ExamSessionResult, UniversalQuestion } from '../types/question';
-import { CATEGORY_META } from './scoring';
+import type { ExamLaunchConfig, ExamSessionResult } from '../types/question';
 
 export type AccessDenyReason =
   | 'LOGIN_REQUIRED'
   | 'PROFILE_INCOMPLETE'
-  | 'PRO_REQUIRED'
   | 'SUPERADMIN_ONLY';
 
 export type AccessDecision =
@@ -23,72 +21,35 @@ export type GatedFeatureKey =
   | 'session_3'
   | 'tiu_2026_pack'
   | 'participant_dashboard'
-  | 'full_mnemonics'
+  | 'materials'
+  | 'mnemonics'
   | 'bank_manager'
   | 'import_questions';
 
-export type ExamTrackKind = 'CPNS' | 'TOEFL';
+const GUEST_FREE_TRYOUT_USED_KEY = 'lokauji_guest_free_tryout_used_v2';
 
-const GUEST_TRACK_QUOTA_KEY = 'lokauji_guest_used_tracks_v1';
-
-export interface GuestTrackUsage {
-  cpnsUsed: boolean;
-  toeflUsed: boolean;
-}
-
-export function readPersistedGuestUsage(): GuestTrackUsage {
+export function readPersistedGuestTryoutUsed(): boolean {
   try {
-    const raw = localStorage.getItem(GUEST_TRACK_QUOTA_KEY);
-    if (!raw) return { cpnsUsed: false, toeflUsed: false };
-    const parsed = JSON.parse(raw) as Partial<GuestTrackUsage>;
-    return {
-      cpnsUsed: Boolean(parsed.cpnsUsed),
-      toeflUsed: Boolean(parsed.toeflUsed),
-    };
+    return localStorage.getItem(GUEST_FREE_TRYOUT_USED_KEY) === '1';
   } catch {
-    return { cpnsUsed: false, toeflUsed: false };
+    return false;
   }
 }
 
-export function recordGuestTrackUsed(track: ExamTrackKind): void {
+export function recordGuestFreeTryoutUsed(): void {
   try {
-    const cur = readPersistedGuestUsage();
-    const next: GuestTrackUsage = {
-      cpnsUsed: cur.cpnsUsed || track === 'CPNS',
-      toeflUsed: cur.toeflUsed || track === 'TOEFL',
-    };
-    localStorage.setItem(GUEST_TRACK_QUOTA_KEY, JSON.stringify(next));
+    localStorage.setItem(GUEST_FREE_TRYOUT_USED_KEY, '1');
   } catch {
     // ignore storage errors
   }
 }
 
-export function detectSessionTrack(session: ExamSessionResult): ExamTrackKind {
-  if (session.officialType === 'toefl_real' || Boolean(session.toeflScore)) {
-    return 'TOEFL';
-  }
-  const hasToeflBreakdown = session.breakdown.some(
-    (b) => CATEGORY_META[b.category]?.track === 'TOEFL'
-  );
-  return hasToeflBreakdown ? 'TOEFL' : 'CPNS';
-}
-
-export function detectLaunchTrack(
-  config: ExamLaunchConfig,
-  allQuestions: UniversalQuestion[]
-): ExamTrackKind {
-  if (config.officialType === 'toefl_real') return 'TOEFL';
-  if (config.officialType === 'skd_real' || config.officialType === 'skb_real') return 'CPNS';
-  if (/toefl|listening|structure|reading/i.test(config.title)) return 'TOEFL';
-
-  const firstId = config.questionIds[0];
-  if (firstId) {
-    const q = allQuestions.find((item) => item.id === firstId);
-    if (q && CATEGORY_META[q.category]?.track === 'TOEFL') {
-      return 'TOEFL';
-    }
-  }
-  return 'CPNS';
+export function hasGuestUsedFreeTryout(
+  sessions: ExamSessionResult[],
+  persistedUsed?: boolean
+): boolean {
+  if (persistedUsed) return true;
+  return sessions.length >= 1;
 }
 
 export function isTiu2026Config(config: ExamLaunchConfig): boolean {
@@ -98,52 +59,24 @@ export function isTiu2026Config(config: ExamLaunchConfig): boolean {
   );
 }
 
-export function isWarmupOrFlashcardConfig(config: ExamLaunchConfig): boolean {
-  return (
-    /latihan cepat|kartu hafalan|mini quiz/i.test(config.title) ||
-    (!config.officialType && config.questionIds.length <= 15 && (config.examSet ?? 1) === 1)
-  );
-}
-
 /**
- * Counts guest usage per track (Option C: 1 free CPNS session + 1 free TOEFL session).
- * Combines live sessions array + persisted marker so clearing table rows cannot bypass quota.
+ * Peserta CPNS VIP: user yang sudah Login Google + melengkapi biodata profil
+ * (Nama, WhatsApp, Domisili, Tanggal Lahir), atau Superadmin.
+ * Mendapat akses penuh ke SEMUA latihan CPNS (Sesi 1-3, SKB, TIU 2026),
+ * TOEFL ITP (Sesi 1-3), Materi, Rumus, dan Dashboard Peserta CPNS VIP.
  */
-export function getGuestTrackUsage(
-  sessions: ExamSessionResult[],
-  persisted?: GuestTrackUsage
-): GuestTrackUsage {
-  const base = persisted ?? { cpnsUsed: false, toeflUsed: false };
-  let cpnsUsed = base.cpnsUsed;
-  let toeflUsed = base.toeflUsed;
-
-  for (const s of sessions) {
-    // Only full/subtest tryout sessions count toward the 1x free tryout quota per track
-    // (Mini Quiz <= 15 questions & Flashcards stay free warm-ups)
-    const isWarmup =
-      /latihan cepat|kartu hafalan|mini quiz/i.test(s.title) && !s.officialType;
-    if (isWarmup) continue;
-    const track = detectSessionTrack(s);
-    if (track === 'TOEFL') toeflUsed = true;
-    else cpnsUsed = true;
-  }
-
-  return { cpnsUsed, toeflUsed };
-}
-
-export function isMemberVerified(user: CloudUser | null): boolean {
+export function isVipMember(user: CloudUser | null): boolean {
   return Boolean(user && (user.profileCompleted || user.isSuperadmin));
 }
 
-export function isProUser(user: CloudUser | null): boolean {
-  return Boolean(user && (user.isSuperadmin || (user.profileCompleted && user.tier === 'pro')));
-}
+// Backward-compatible alias
+export const isMemberVerified = isVipMember;
 
 export function evaluateFeatureAccess(
   feature: GatedFeatureKey,
   user: CloudUser | null
 ): AccessDecision {
-  // Superadmin-only hidden tools
+  // Hidden Superadmin-only tools
   if (feature === 'bank_manager' || feature === 'import_questions') {
     if (user?.isSuperadmin) return { allowed: true };
     return {
@@ -155,67 +88,50 @@ export function evaluateFeatureAccess(
     };
   }
 
-  // Pro-tier features (Option B: Sesi 3 & Paket Khusus TIU 2026)
-  if (feature === 'session_3' || feature === 'tiu_2026_pack') {
-    if (!user) {
-      return {
-        allowed: false,
-        reason: 'LOGIN_REQUIRED',
-        title:
-          feature === 'session_3'
-            ? 'Buka Paket Sesi 3 (Pro)'
-            : 'Buka Paket Khusus TIU 2026 (Pro)',
-        description:
-          'Masuk dengan Google dan lengkapi profilmu terlebih dahulu untuk melihat akses paket Pro & Sesi 2 gratis.',
-        returnTo: '/',
-      };
-    }
-    if (!isMemberVerified(user)) {
-      return {
-        allowed: false,
-        reason: 'PROFILE_INCOMPLETE',
-        title: 'Lengkapi Profil Pesertamu Dulu',
-        description:
-          'Isi Nama, WhatsApp, Domisili, dan Tanggal Lahir untuk mengaktifkan akun Member & akses upgrade Pro.',
-        returnTo: '/',
-      };
-    }
-    if (!isProUser(user)) {
-      return {
-        allowed: false,
-        reason: 'PRO_REQUIRED',
-        title:
-          feature === 'session_3'
-            ? 'Sesi 3 Tersedia untuk Member Pro'
-            : 'Paket Khusus TIU 2026 Tersedia untuk Member Pro',
-        description:
-          'Akun Member kamu sudah membuka Sesi 1 & Sesi 2 penuh. Upgrade ke Pro untuk membuka Sesi 3 (CPNS SKD/SKB & TOEFL) serta 30 soal HOTS+ TIU 2026 Induktif & Matriks 3×3.',
-        returnTo: '/',
-      };
-    }
+  // Peserta CPNS VIP gets full unlimited access to everything
+  if (isVipMember(user)) {
     return { allowed: true };
   }
 
-  // Member-verified features (Option B: Sesi 2, Dashboard Peserta & Formasi, Rumus Penuh)
+  const featureMeta: Record<
+    Exclude<GatedFeatureKey, 'bank_manager' | 'import_questions'>,
+    { title: string; desc: string; returnTo: string }
+  > = {
+    session_2: {
+      title: 'Masuk Google untuk Akses Sesi 2 & Semua Latihan VIP',
+      desc: 'Login via Google lalu lengkapi biodata singkat untuk masuk ke Dashboard Peserta CPNS VIP dan membuka semua sesi CPNS & TOEFL.',
+      returnTo: '/dashboard',
+    },
+    session_3: {
+      title: 'Masuk Google untuk Akses Sesi 3 & Semua Latihan VIP',
+      desc: 'Login via Google lalu lengkapi biodata singkat untuk masuk ke Dashboard Peserta CPNS VIP dan membuka Sesi 1–3 CPNS & TOEFL.',
+      returnTo: '/dashboard',
+    },
+    tiu_2026_pack: {
+      title: 'Masuk Google untuk Akses Paket Khusus TIU 2026',
+      desc: 'Login via Google lalu lengkapi biodata untuk masuk Dashboard Peserta CPNS VIP dan berlatih 30 soal baru Induktif & Matriks 3×3.',
+      returnTo: '/dashboard',
+    },
+    participant_dashboard: {
+      title: 'Masuk ke Dashboard Peserta CPNS VIP',
+      desc: 'Login via Google lalu isi biodata profilmu untuk mengakses Dashboard Peserta CPNS VIP beserta semua paket latihan CPNS, TOEFL, Materi & Rumus.',
+      returnTo: '/dashboard',
+    },
+    materials: {
+      title: 'Akses Materi Lengkap Khusus Peserta CPNS VIP',
+      desc: 'Untuk tamu, akses gratis mencakup 1× Tryout, Formasi, Jadwal & Blog. Login Google lalu lengkapi biodata untuk membuka 48 topik Materi CPNS & TOEFL.',
+      returnTo: '/materi',
+    },
+    mnemonics: {
+      title: 'Akses Rumus & Jembatan Keledai Khusus Peserta CPNS VIP',
+      desc: 'Login Google lalu lengkapi biodata untuk masuk Dashboard Peserta CPNS VIP dan membuka seluruh Rumus & Jembatan Keledai CPNS & TOEFL.',
+      returnTo: '/rumus',
+    },
+  };
+
+  const info = featureMeta[feature];
+
   if (!user) {
-    const copyMap: Record<'session_2' | 'participant_dashboard' | 'full_mnemonics', { title: string; desc: string; returnTo: string }> = {
-      session_2: {
-        title: 'Masuk Google untuk Membuka Sesi 2',
-        desc: 'Login Google lalu lengkapi Nama, WhatsApp, Domisili & Tanggal Lahir untuk langsung membuka Sesi 2 CPNS & TOEFL plus sinkronisasi cloud gratis.',
-        returnTo: '/',
-      },
-      participant_dashboard: {
-        title: 'Buka Dashboard Peserta & Keketatan Formasi',
-        desc: 'Login Google & lengkapi profilmu untuk membuka proyeksi skor target, analisis keketatan formasi instansi, dan simpan riwayat lintas perangkat.',
-        returnTo: '/dashboard',
-      },
-      full_mnemonics: {
-        title: 'Buka Rumus & Jembatan Keledai Lengkap',
-        desc: 'Login Google & lengkapi profilmu untuk membuka seluruh koleksi rumus cepat CPNS & TOEFL.',
-        returnTo: '/rumus',
-      },
-    };
-    const info = copyMap[feature];
     return {
       allowed: false,
       reason: 'LOGIN_REQUIRED',
@@ -225,39 +141,39 @@ export function evaluateFeatureAccess(
     };
   }
 
-  if (!isMemberVerified(user)) {
-    return {
-      allowed: false,
-      reason: 'PROFILE_INCOMPLETE',
-      title: 'Lengkapi Profil (30 Detik) untuk Membuka Fitur Member',
-      description:
-        'Masukkan Nama Lengkap, Nomor WhatsApp, Domisili, dan Tanggal Lahir agar Sesi 2, Dashboard Formasi, dan sinkronisasi cloud langsung aktif.',
-      returnTo: feature === 'participant_dashboard' ? '/dashboard' : '/',
-    };
-  }
-
-  return { allowed: true };
+  // Logged in via Google, but biodata profile not yet completed -> redirect to /lengkapi-profil
+  return {
+    allowed: false,
+    reason: 'PROFILE_INCOMPLETE',
+    title: 'Lengkapi Biodata untuk Aktifkan Peserta CPNS VIP',
+    description:
+      'Isi Nama Lengkap, WhatsApp, Domisili, dan Tanggal Lahir untuk masuk Dashboard Peserta CPNS VIP dan membuka semua latihan CPNS & TOEFL.',
+    returnTo: info.returnTo,
+  };
 }
 
 /**
- * Evaluates whether the current user can start a specific exam session.
+ * Evaluates whether a user can start an exam session.
  * Rules (confirmed by user):
- * - Option C: Guest gets 1x CPNS session (Sesi 1) AND 1x TOEFL session (Sesi 1) + free warmups.
- * - Next session on that track OR Sesi 2 requires Google Login + completed profile.
- * - Option B: Sesi 3 and Paket Khusus TIU 2026 require Pro tier (after Google Login + profile).
+ * - Guest (not logged in): FREE for ONLY 1x tryout total (Sesi 1).
+ *   After completing 1x test (or clicking Sesi 2/3 / TIU 2026), user must Login via Google.
+ * - Logged in via Google without completed biodata -> redirect to full page /lengkapi-profil.
+ * - Peserta CPNS VIP (Google Login + biodata complete) -> UNLIMITED access to ALL CPNS & TOEFL exams!
  */
 export function evaluateExamLaunchAccess(
   config: ExamLaunchConfig,
   user: CloudUser | null,
   sessions: ExamSessionResult[],
-  allQuestions: UniversalQuestion[],
-  persistedGuestUsage?: GuestTrackUsage
+  persistedGuestUsed?: boolean
 ): AccessDecision {
-  if (user?.isSuperadmin) {
+  if (isVipMember(user)) {
     return { allowed: true };
   }
 
-  // 1. Pro-only packages (Sesi 3 & Paket Khusus TIU 2026)
+  // Sesi 2, Sesi 3, and TIU 2026 always require VIP account (Login Google + Biodata)
+  if (config.examSet === 2) {
+    return evaluateFeatureAccess('session_2', user);
+  }
   if (config.examSet === 3) {
     return evaluateFeatureAccess('session_3', user);
   }
@@ -265,49 +181,30 @@ export function evaluateExamLaunchAccess(
     return evaluateFeatureAccess('tiu_2026_pack', user);
   }
 
-  // 2. Sesi 2 requires Verified Member (Google Login + Profile)
-  if (config.examSet === 2) {
-    return evaluateFeatureAccess('session_2', user);
-  }
-
-  // 3. Verified Member can freely take unlimited Sesi 1 & Sesi 2 & drills
-  if (isMemberVerified(user)) {
-    return { allowed: true };
-  }
-
-  // 4. Warmups / Mini Quiz / Flashcards on Sesi 1 remain zero-friction
-  if (isWarmupOrFlashcardConfig(config)) {
-    return { allowed: true };
-  }
-
-  // 5. Logged-in user who has NOT finished onboarding profile
-  const track = detectLaunchTrack(config, allQuestions);
-  const usage = getGuestTrackUsage(sessions, persistedGuestUsage);
-  const trackAlreadyUsed = track === 'TOEFL' ? usage.toeflUsed : usage.cpnsUsed;
-
+  // If user is already logged in via Google but hasn't filled biodata yet
   if (user && !user.profileCompleted) {
-    if (!trackAlreadyUsed) {
-      return { allowed: true };
-    }
     return {
       allowed: false,
       reason: 'PROFILE_INCOMPLETE',
-      title: `Lengkapi Profil untuk Lanjut Sesi ${track} Berikutnya`,
-      description: `Kuota 1× Sesi Gratis ${track} sudah terpakai. Isi Nama, WhatsApp, Domisili & Tanggal Lahir untuk langsung membuka latihan Sesi 1–2 tanpa batas + Dashboard Peserta.`,
-      returnTo: '/',
+      title: 'Lengkapi Biodata untuk Lanjut Latihan VIP',
+      description:
+        'Akun Google kamu sudah terhubung. Lengkapi Nama, WhatsApp, Domisili, dan Tanggal Lahir untuk masuk Dashboard Peserta CPNS VIP.',
+      returnTo: '/dashboard',
     };
   }
 
-  // 6. Guest (not logged in): allow 1x free session per track (Option C)
-  if (!trackAlreadyUsed) {
+  // Guest: allow ONLY 1x tryout total
+  const used = hasGuestUsedFreeTryout(sessions, persistedGuestUsed);
+  if (!used) {
     return { allowed: true };
   }
 
   return {
     allowed: false,
     reason: 'LOGIN_REQUIRED',
-    title: `Kuota 1× Sesi Gratis ${track} Sudah Terpakai`,
-    description: `Masuk dengan Google lalu lengkapi Nama, WhatsApp, Domisili & Tanggal Lahir untuk membuka Sesi 2 ${track}, ulangi Sesi 1 tanpa batas, Dashboard Analisis Formasi, dan simpan riwayat ke cloud.`,
-    returnTo: '/',
+    title: '1× Tryout Gratis Sudah Selesai — Lanjut di Dashboard CPNS VIP',
+    description:
+      'Masuk via Google lalu lengkapi biodata singkat untuk masuk ke Dashboard Peserta CPNS VIP dan membuka SEMUA latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP, Materi & Rumus tanpa batas.',
+    returnTo: '/dashboard',
   };
 }

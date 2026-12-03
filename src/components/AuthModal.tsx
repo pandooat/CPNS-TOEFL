@@ -60,10 +60,10 @@ export function AuthModal({
 
   if (!open) return null;
 
-  const title = gateContext?.title ?? 'Masuk & Buka Akses Member LokaUji';
+  const title = gateContext?.title ?? 'Masuk ke Dashboard Peserta CPNS VIP';
   const description =
     gateContext?.description ??
-    'Masuk dengan Google lalu lengkapi biodata singkat (Nama, WA, Domisili, Tanggal Lahir) untuk membuka Sesi 2 penuh, Dashboard Analisis Formasi, dan sinkronisasi riwayat lintas perangkat.';
+    'Masuk via Google lalu lengkapi biodata singkat di halaman profil untuk membuka seluruh latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi, Rumus & Cloud Sync.';
 
   return (
     <div
@@ -90,9 +90,7 @@ export function AuthModal({
           }}
         >
           <div>
-            <div className="section-kicker">
-              {gateContext ? 'Langkah 1 dari 2 · Masuk Akun' : 'Akun Member LokaUji'}
-            </div>
+            <div className="section-kicker">Aktivasi Peserta CPNS VIP</div>
             <h2 id="auth-modal-title" className="section-title">
               {title}
             </h2>
@@ -106,15 +104,15 @@ export function AuthModal({
           {description}
         </p>
 
-        <div className="funnel-step-strip" aria-label="Alur aktivasi member">
+        <div className="funnel-step-strip" aria-label="Alur masuk Peserta CPNS VIP">
           <div className="funnel-step-pill active">
-            <span className="mono">1</span> Masuk Google
+            <span className="mono">1</span> Login Google
           </div>
           <div className="funnel-step-pill">
-            <span className="mono">2</span> Isi Nama, WA, Domisili &amp; Tgl Lahir
+            <span className="mono">2</span> Isi Biodata Profil
           </div>
           <div className="funnel-step-pill">
-            <span className="mono">✓</span> Sesi 2 &amp; Fitur Member Terbuka
+            <span className="mono">★</span> Dashboard CPNS VIP
           </div>
         </div>
 
@@ -130,15 +128,18 @@ export function AuthModal({
           }}
         >
           <li>
-            <strong>Terbuka Gratis Setelah Profil Lengkap:</strong> Tryout Sesi 2 (CPNS SKD/SKB &amp;
-            TOEFL), ulangi Sesi 1 tanpa batas, Dashboard Keketatan Formasi &amp; Rumus Lengkap.
+            <strong>Semua Latihan Terbuka Penuh:</strong> Tryout Akbar CPNS SKD &amp; SKB Sesi 1–3,
+            Paket TIU 2026 (Induktif &amp; Matriks 3×3), serta TOEFL ITP Full Test Sesi 1–3.
+          </li>
+          <li>
+            <strong>Materi &amp; Analitik Lengkap:</strong> 48 topik materi sering keluar, Rumus
+            Cepat, Target Skor &amp; Analisis Keketatan Formasi.
           </li>
           <li>
             {localSessionsCount > 0
-              ? `${localSessionsCount} riwayat latihan lokalmu akan otomatis digabungkan ke cloud.`
-              : 'Setiap hasil tryout otomatis tersimpan aman di database Neon PostgreSQL.'}
+              ? `${localSessionsCount} hasil latihan lokalmu akan otomatis digabungkan ke akun cloud.`
+              : 'Seluruh progres dan riwayat ujian tersinkron otomatis ke Neon PostgreSQL.'}
           </li>
-          <li>Dilindungi Google OAuth 2.0 + PKCE dan cookie HttpOnly terenkripsi di server.</li>
         </ul>
 
         {cloudConfigured ? (
@@ -146,7 +147,7 @@ export function AuthModal({
             <button
               type="button"
               className="google-signin-btn"
-              onClick={() => startGoogleLogin(gateContext?.returnTo)}
+              onClick={() => startGoogleLogin(gateContext?.returnTo ?? '/dashboard')}
             >
               <GoogleLogoIcon />
               <span>Lanjutkan dengan Google</span>
@@ -185,8 +186,7 @@ export function AuthModal({
           <div className="alert-box alert-warn" style={{ marginBottom: 0 }}>
             <strong>Mode Preview Lokal / Secret Belum Diisi</strong>
             <p style={{ marginTop: '6px', lineHeight: 1.5 }}>
-              Untuk mengaktifkan tombol Login Google + Neon DB di produksi, masukkan{' '}
-              <span className="mono">DATABASE_URL</span>,{' '}
+              Masukkan <span className="mono">DATABASE_URL</span>,{' '}
               <span className="mono">GOOGLE_CLIENT_ID</span>, dan{' '}
               <span className="mono">GOOGLE_CLIENT_SECRET</span> di Cloudflare Pages Environment
               Variables sesuai panduan <span className="mono">NEON_GOOGLE_AUTH_SETUP.md</span>.

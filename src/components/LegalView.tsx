@@ -109,18 +109,16 @@ export function LegalView({ mode, onSwitchMode, onBackHome }: LegalViewProps) {
           <h2>1. Tingkatan Akses Layanan</h2>
           <ul>
             <li>
-              <strong>Mode Tamu (Guest):</strong> Mendapat akses 1× sesi latihan/tryout CPNS (Sesi
-              1) dan 1× sesi TOEFL ITP (Sesi 1) serta Mini Quiz 15 soal dengan penyimpanan lokal.
+              <strong>Mode Tamu (Belum Login):</strong> Akses gratis mencakup 1× Tryout (Sesi 1),
+              Katalog &amp; Analisis Formasi CPNS 2026, Jadwal Resmi 15 Tahap BKN, serta Blog &amp;
+              Playbook.
             </li>
             <li>
-              <strong>Member Terverifikasi (Gratis):</strong> Setelah masuk Google dan melengkapi
-              biodata (Nama, WhatsApp, Domisili, Tanggal Lahir), akun otomatis membuka Tryout Sesi 2
-              (CPNS &amp; TOEFL), ulangi Sesi 1 tanpa batas, Dashboard Keketatan Formasi, Rumus
-              Lengkap, dan Sinkronisasi Cloud.
-            </li>
-            <li>
-              <strong>Member Pro:</strong> Akses tambahan ke Tryout Sesi 3 penuh dan Paket Khusus
-              TIU 2026 (Induktif &amp; Matriks 3×3 HOTS+).
+              <strong>Peserta CPNS VIP (Login Google + Lengkapi Biodata):</strong> Setelah masuk via
+              Google dan mengisi biodata (Nama, WhatsApp, Domisili, Tanggal Lahir) di halaman
+              profil, peserta langsung masuk ke <strong>Dashboard Peserta CPNS VIP</strong> dengan
+              akses penuh ke seluruh Tryout CPNS (SKD &amp; SKB Sesi 1–3), Paket Khusus TIU 2026,
+              TOEFL ITP Sesi 1–3, Materi Lengkap, Rumus Cepat, dan Sinkronisasi Cloud.
             </li>
           </ul>
 
