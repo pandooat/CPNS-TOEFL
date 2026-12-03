@@ -118,38 +118,21 @@ export function ProfileView({
     <div style={{ maxWidth: '760px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {onboardingMode ? (
         <section className="ledger-panel">
-          <div className="funnel-step-strip" aria-label="Tahapan aktivasi Peserta CPNS VIP" style={{ marginBottom: '14px' }}>
-            <div className="funnel-step-pill" style={{ background: 'var(--status-pass-soft)', color: 'var(--status-pass)' }}>
-              <span className="mono">✓</span> 1. Login Google ({user.email})
-            </div>
-            <div className="funnel-step-pill active">
-              <span className="mono">2</span> Isi Biodata Peserta
-            </div>
-            <div className="funnel-step-pill">
-              <span className="mono">3</span> Masuk Dashboard Peserta CPNS VIP
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <span className="tag tag-pass">Login Google Berhasil · {user.email}</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
+              Ganti Akun / Keluar
+            </button>
           </div>
 
-          <h1 className="page-title" style={{ fontSize: '26px', marginBottom: '6px' }}>
-            Lengkapi Biodata untuk Masuk Dashboard Peserta CPNS VIP
+          <h1 className="page-title" style={{ fontSize: '25px', marginBottom: '6px' }}>
+            Lengkapi Profil Peserta CPNS VIP
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '14px' }}>
-            Satu langkah singkat setelah login Google. Setelah biodata tersimpan, seluruh paket
-            latihan CPNS, TOEFL ITP, Materi, Rumus &amp; Dashboard Peserta CPNS VIP langsung terbuka
-            penuh tanpa batas.
+          <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: 0 }}>
+            Isi biodata singkat berikut agar profilmu siap sebelum masuk ke{' '}
+            <strong>Dashboard Peserta CPNS VIP</strong> dengan akses penuh ke seluruh latihan CPNS
+            &amp; TOEFL ITP.
           </p>
-
-          <div className="onboarding-benefits-box">
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--brand-blue-ink)', marginBottom: '6px' }}>
-              TERBUKA PENUH DI DASHBOARD PESERTA CPNS VIP:
-            </div>
-            <div className="onboarding-benefits-grid">
-              <span>✓ Semua Tryout CPNS SKD &amp; SKB (Sesi 1–3)</span>
-              <span>✓ Semua Simulasi TOEFL ITP (Sesi 1–3)</span>
-              <span>✓ Paket Khusus TIU 2026 (Induktif &amp; Matriks)</span>
-              <span>✓ Materi 48 Topik, Rumus &amp; Sync Cloud</span>
-            </div>
-          </div>
         </section>
       ) : (
         <section className="ledger-panel">

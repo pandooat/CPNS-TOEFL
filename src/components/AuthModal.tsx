@@ -63,7 +63,7 @@ export function AuthModal({
   const title = gateContext?.title ?? 'Masuk ke Dashboard Peserta CPNS VIP';
   const description =
     gateContext?.description ??
-    'Masuk via Google lalu lengkapi biodata singkat di halaman profil untuk membuka seluruh latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi, Rumus & Cloud Sync.';
+    'Masuk sekali klik menggunakan akun Google untuk membuka Dashboard Peserta CPNS VIP dengan seluruh latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi, Rumus & Cloud Sync.';
 
   return (
     <div
@@ -104,21 +104,9 @@ export function AuthModal({
           {description}
         </p>
 
-        <div className="funnel-step-strip" aria-label="Alur masuk Peserta CPNS VIP">
-          <div className="funnel-step-pill active">
-            <span className="mono">1</span> Login Google
-          </div>
-          <div className="funnel-step-pill">
-            <span className="mono">2</span> Isi Biodata Profil
-          </div>
-          <div className="funnel-step-pill">
-            <span className="mono">★</span> Dashboard CPNS VIP
-          </div>
-        </div>
-
         <ul
           style={{
-            margin: '14px 0 18px',
+            margin: '12px 0 18px',
             paddingLeft: '18px',
             fontSize: '13.5px',
             color: 'var(--ink-primary)',

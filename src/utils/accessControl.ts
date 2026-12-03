@@ -99,32 +99,32 @@ export function evaluateFeatureAccess(
   > = {
     session_2: {
       title: 'Masuk Google untuk Akses Sesi 2 & Semua Latihan VIP',
-      desc: 'Login via Google lalu lengkapi biodata singkat untuk masuk ke Dashboard Peserta CPNS VIP dan membuka semua sesi CPNS & TOEFL.',
+      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan membuka seluruh paket CPNS & TOEFL.',
       returnTo: '/dashboard',
     },
     session_3: {
       title: 'Masuk Google untuk Akses Sesi 3 & Semua Latihan VIP',
-      desc: 'Login via Google lalu lengkapi biodata singkat untuk masuk ke Dashboard Peserta CPNS VIP dan membuka Sesi 1–3 CPNS & TOEFL.',
+      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan membuka Sesi 1–3 CPNS & TOEFL.',
       returnTo: '/dashboard',
     },
     tiu_2026_pack: {
       title: 'Masuk Google untuk Akses Paket Khusus TIU 2026',
-      desc: 'Login via Google lalu lengkapi biodata untuk masuk Dashboard Peserta CPNS VIP dan berlatih 30 soal baru Induktif & Matriks 3×3.',
+      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan berlatih 30 soal baru Induktif & Matriks 3×3.',
       returnTo: '/dashboard',
     },
     participant_dashboard: {
       title: 'Masuk ke Dashboard Peserta CPNS VIP',
-      desc: 'Login via Google lalu isi biodata profilmu untuk mengakses Dashboard Peserta CPNS VIP beserta semua paket latihan CPNS, TOEFL, Materi & Rumus.',
+      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP beserta semua paket latihan CPNS, TOEFL, Materi & Rumus.',
       returnTo: '/dashboard',
     },
     materials: {
       title: 'Akses Materi Lengkap Khusus Peserta CPNS VIP',
-      desc: 'Untuk tamu, akses gratis mencakup 1× Tryout, Formasi, Jadwal & Blog. Login Google lalu lengkapi biodata untuk membuka 48 topik Materi CPNS & TOEFL.',
+      desc: 'Untuk tamu, akses gratis mencakup 1× Tryout, Formasi, Jadwal & Blog. Masuk via Google untuk membuka 48 topik Materi CPNS & TOEFL.',
       returnTo: '/materi',
     },
     mnemonics: {
       title: 'Akses Rumus & Jembatan Keledai Khusus Peserta CPNS VIP',
-      desc: 'Login Google lalu lengkapi biodata untuk masuk Dashboard Peserta CPNS VIP dan membuka seluruh Rumus & Jembatan Keledai CPNS & TOEFL.',
+      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan membuka seluruh Rumus & Jembatan Keledai CPNS & TOEFL.',
       returnTo: '/rumus',
     },
   };
@@ -204,7 +204,7 @@ export function evaluateExamLaunchAccess(
     reason: 'LOGIN_REQUIRED',
     title: '1× Tryout Gratis Sudah Selesai — Lanjut di Dashboard CPNS VIP',
     description:
-      'Masuk via Google lalu lengkapi biodata singkat untuk masuk ke Dashboard Peserta CPNS VIP dan membuka SEMUA latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP, Materi & Rumus tanpa batas.',
+      'Masuk via Google untuk lanjut ke Dashboard Peserta CPNS VIP dan membuka SEMUA latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP, Materi & Rumus tanpa batas.',
     returnTo: '/dashboard',
   };
 }

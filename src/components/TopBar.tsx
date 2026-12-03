@@ -569,8 +569,8 @@ export function TopBar({
                       <span>Masuk Google → Akses CPNS VIP</span>
                     </button>
                     <p style={{ fontSize: '12.5px', color: 'var(--ink-secondary)', margin: 0 }}>
-                      Login Google + isi biodata membuka semua Tryout Sesi 1–3, TIU 2026, TOEFL ITP,
-                      48 Materi &amp; Rumus Cepat.
+                      Masuk dengan akun Google untuk mengakses semua Tryout Sesi 1–3, TIU 2026,
+                      TOEFL ITP, 48 Materi &amp; Rumus Cepat.
                     </p>
                   </div>
                 )}

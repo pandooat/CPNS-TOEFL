@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
-import type { CloudUser } from '../services/cloudAuth';
 import type { ExamLaunchConfig, ExamSessionResult, UniversalQuestion } from '../types/question';
 import { hasGuestUsedFreeTryout, readPersistedGuestTryoutUsed } from '../utils/accessControl';
 import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
@@ -11,12 +10,10 @@ interface GuestLandingViewProps {
   questions: UniversalQuestion[];
   sessions: ExamSessionResult[];
   activeDraft: ActiveExamDraft | null;
-  user: CloudUser | null;
   onResumeExam: () => void;
   onDiscardActiveExam: () => void;
   onStartExam: (config: ExamLaunchConfig) => void;
   onOpenLogin: () => void;
-  onGoOnboarding: () => void;
   onGoFormations: () => void;
   onGoTimeline: () => void;
   onGoBlog: () => void;
@@ -26,12 +23,10 @@ export function GuestLandingView({
   questions,
   sessions,
   activeDraft,
-  user,
   onResumeExam,
   onDiscardActiveExam,
   onStartExam,
   onOpenLogin,
-  onGoOnboarding,
   onGoFormations,
   onGoTimeline,
   onGoBlog,
@@ -88,8 +83,6 @@ export function GuestLandingView({
   const activeDraftAnswered = countDraftAnswered(activeDraft);
   const activeDraftTiming = activeDraft ? computeLiveDraftTiming(activeDraft, nowMs) : null;
 
-  const needsBiodata = Boolean(user && !user.profileCompleted && !user.isSuperadmin);
-
   return (
     <div className="guest-landing-shell">
       {/* Resume Banner if guest has an in-progress exam draft */}
@@ -126,12 +119,10 @@ export function GuestLandingView({
       <section className="guest-hero-section" aria-labelledby="guest-hero-heading">
         <div className="guest-hero-head">
           <div className="guest-hero-kicker-row">
-            <span className={`tag ${needsBiodata ? 'tag-warn' : guestUsedFreeTryout ? 'tag-blue' : 'tag-lime'}`}>
-              {needsBiodata
-                ? '1 Langkah Lagi · Isi Biodata VIP'
-                : guestUsedFreeTryout
-                  ? '1× Tryout Gratis Selesai · Lanjut di Dashboard CPNS VIP'
-                  : 'Mode Tamu · 1× Tryout Gratis Tanpa Login'}
+            <span className={`tag ${guestUsedFreeTryout ? 'tag-blue' : 'tag-lime'}`}>
+              {guestUsedFreeTryout
+                ? '1× Tryout Gratis Selesai · Lanjut di Dashboard CPNS VIP'
+                : 'Mode Tamu · 1× Tryout Gratis Tanpa Login'}
             </span>
             <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
               Tutup Daftar H-{Math.max(0, sscasnSnapshot.daysToRegClose)} · SKD H-{Math.max(0, sscasnSnapshot.daysToSkd)}
@@ -147,32 +138,14 @@ export function GuestLandingView({
           </h1>
 
           <p className="guest-hero-sub">
-            {needsBiodata
-              ? `Halo ${user?.name}! Akun Google kamu sudah aktif. Lengkapi Nama, WhatsApp, Domisili & Tanggal Lahir untuk langsung masuk ke Dashboard Peserta CPNS VIP.`
-              : guestUsedFreeTryout
-                ? 'Kamu sudah menyelesaikan 1× Tryout Gratis. Masuk via Google & lengkapi biodata singkat untuk membuka Dashboard Peserta CPNS VIP dengan seluruh sesi CPNS & TOEFL tanpa batas.'
-                : 'Langsung uji kesiapanmu dengan 1× Tryout Gratis berstandar CAT BKN atau skala ETS TOEFL ITP — tanpa perlu login dulu.'}
+            {guestUsedFreeTryout
+              ? 'Kamu sudah menyelesaikan 1× Tryout Gratis. Masuk via Google untuk lanjut ke Dashboard Peserta CPNS VIP dengan seluruh sesi CPNS & TOEFL tanpa batas.'
+              : 'Langsung uji kesiapanmu dengan 1× Tryout Gratis berstandar CAT BKN atau skala ETS TOEFL ITP — tanpa perlu login dulu.'}
           </p>
         </div>
 
         {/* Dynamic Main Action Area */}
-        {needsBiodata ? (
-          <div className="ledger-panel guest-post-card">
-            <div>
-              <div className="section-kicker">Langkah Terakhir · Aktivasi Peserta CPNS VIP</div>
-              <h2 className="section-title" style={{ marginBottom: '6px' }}>
-                Lengkapi Biodata untuk Buka Semua Latihan CPNS &amp; TOEFL
-              </h2>
-              <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
-                Isi Nama, Nomor WhatsApp, Domisili (38 Provinsi + Kota/Kabupaten), dan Tanggal Lahir
-                di halaman profil penuh — langsung masuk ke Dashboard Peserta CPNS VIP.
-              </p>
-            </div>
-            <button type="button" className="btn btn-primary" onClick={onGoOnboarding}>
-              Lengkapi Biodata Sekarang →
-            </button>
-          </div>
-        ) : guestUsedFreeTryout ? (
+        {guestUsedFreeTryout ? (
           <div className="ledger-panel guest-post-card">
             <div style={{ flex: '1 1 320px' }}>
               <div className="section-kicker" style={{ color: 'var(--brand-blue-ink)' }}>
@@ -195,9 +168,9 @@ export function GuestLandingView({
                 </div>
               )}
               <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
-                Masuk via Google lalu isi biodata singkat agar skor ini tersimpan di cloud dan kamu
-                langsung masuk ke <strong>Dashboard Peserta CPNS VIP</strong> (akses penuh Sesi 1–3
-                SKD/SKB, Paket TIU 2026, TOEFL ITP Sesi 1–3, Materi &amp; Rumus).
+                Masuk via Google agar skor ini tersimpan di cloud dan kamu langsung masuk ke{' '}
+                <strong>Dashboard Peserta CPNS VIP</strong> (akses penuh Sesi 1–3 SKD/SKB, Paket
+                TIU 2026, TOEFL ITP Sesi 1–3, Materi &amp; Rumus).
               </p>
             </div>
             <button
@@ -371,8 +344,8 @@ export function GuestLandingView({
             Buka Dashboard Peserta CPNS VIP &amp; Semua Latihan Tanpa Batas
           </h2>
           <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '14px' }}>
-            Cukup <strong>Login Google → Isi Biodata Profil</strong> (Nama, WhatsApp, Domisili &amp;
-            Tanggal Lahir) untuk langsung membuka seluruh fasilitas belajar dalam 1 Dashboard:
+            Masuk dengan akun Google untuk langsung membuka seluruh paket latihan CPNS, TOEFL ITP,
+            materi, rumus cepat, dan simpan riwayat skor lintas perangkat:
           </p>
           <div className="guest-vip-checklist">
             <span>✓ Tryout Akbar CPNS SKD &amp; SKB (Sesi 1, 2, 3)</span>
@@ -385,16 +358,10 @@ export function GuestLandingView({
         </div>
 
         <div className="guest-vip-preview-cta">
-          {needsBiodata ? (
-            <button type="button" className="btn btn-primary" onClick={onGoOnboarding}>
-              Lengkapi Biodata → Dashboard VIP
-            </button>
-          ) : (
-            <button type="button" className="google-signin-btn" onClick={onOpenLogin}>
-              <GoogleLogoIcon />
-              <span>Masuk Google → Akses CPNS VIP</span>
-            </button>
-          )}
+          <button type="button" className="google-signin-btn" onClick={onOpenLogin}>
+            <GoogleLogoIcon />
+            <span>Masuk Google → Akses CPNS VIP</span>
+          </button>
           <span style={{ fontSize: '12px', color: 'var(--ink-muted)', textAlign: 'center' }}>
             OAuth 2.0 aman · Riwayat 1× tryout otomatis tersinkron ke cloud
           </span>

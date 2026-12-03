@@ -201,12 +201,25 @@ export function App() {
     [navigateToView]
   );
 
-  // Enforce hidden superadmin routes & VIP-gated direct URLs once auth state loads
+  // Enforce hidden superadmin routes, automatic post-Google-login biodata redirect, & VIP routes
   useEffect(() => {
     if (!authLoaded) return;
 
     if ((activeView === 'bank' || activeView === 'import') && !user?.isSuperadmin) {
       navigateToView('dashboard', { replace: true });
+      return;
+    }
+
+    // Any Google-authenticated user who hasn't completed biodata yet is routed directly to /lengkapi-profil
+    // (allowing only /lengkapi-profil, /kebijakan-privasi, /syarat-ketentuan so biodata is always completed right after Google login)
+    if (
+      user &&
+      !isVipMember(user) &&
+      activeView !== 'onboarding' &&
+      activeView !== 'privacy' &&
+      activeView !== 'terms'
+    ) {
+      navigateToView('onboarding', { replace: true });
       return;
     }
 
@@ -571,12 +584,11 @@ export function App() {
             </div>
           }
         >
-          {activeView === 'dashboard' && !isVipMember(user) && (
+          {activeView === 'dashboard' && !user && (
             <GuestLandingView
               questions={questions}
               sessions={sessions}
               activeDraft={activeDraft}
-              user={user}
               onResumeExam={handleResumeExam}
               onDiscardActiveExam={handleDiscardActiveExam}
               onStartExam={handleStartExam}
@@ -584,7 +596,6 @@ export function App() {
                 setAuthGateContext(null);
                 setAuthModalOpen(true);
               }}
-              onGoOnboarding={() => navigateToView('onboarding')}
               onGoFormations={() => navigateToView('formations')}
               onGoTimeline={() => {
                 setActiveTrack('CPNS');
@@ -795,7 +806,7 @@ export function App() {
                 setAuthGateContext({
                   title: '1× Tryout Gratis Selesai — Lanjut di Dashboard CPNS VIP',
                   description:
-                    'Masuk via Google lalu lengkapi biodata singkat untuk masuk Dashboard Peserta CPNS VIP dan mengakses semua latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi & Rumus.',
+                    'Masuk via Google untuk lanjut ke Dashboard Peserta CPNS VIP dan mengakses semua latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi & Rumus.',
                   returnTo: '/dashboard',
                 });
                 setAuthModalOpen(true);

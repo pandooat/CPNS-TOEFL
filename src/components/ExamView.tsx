@@ -946,9 +946,9 @@ export function ExamView({
                 Masuk Google untuk Akses Dashboard Peserta CPNS VIP
               </h2>
               <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
-                Login Google lalu lengkapi biodata singkat (Nama, WhatsApp, Domisili &amp; Tanggal
-                Lahir) agar hasil ujian ini tersimpan di cloud dan semua latihan CPNS (Sesi 1–3,
-                SKB, TIU 2026), TOEFL ITP (Sesi 1–3), Materi &amp; Rumus langsung terbuka penuh.
+                Masuk via Google agar hasil ujian ini tersimpan di cloud dan kamu langsung masuk ke
+                Dashboard Peserta CPNS VIP dengan semua latihan CPNS (Sesi 1–3, SKB, TIU 2026),
+                TOEFL ITP (Sesi 1–3), Materi &amp; Rumus terbuka penuh.
               </p>
             </div>
             <button type="button" className="btn btn-primary" onClick={onOpenLogin}>
