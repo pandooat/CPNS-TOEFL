@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CPNS_2026_FORMATIONS, type TightnessLevel } from '../data/cpnsFormations';
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
+import { LockIcon } from './Icons';
 import {
   analyzeFormationTightness,
   loadParticipantProfile,
@@ -53,10 +54,10 @@ export function FormasiView({
     });
     setSelectedTargetId(formationId);
     setTargetToast(
-      `Target formasi "${roleTitle}" disimpan! ${
+      `Target formasi "${roleTitle}" disimpan. ${
         isVip
-          ? 'Langsung aktif di Dashboard Peserta CPNS VIP.'
-          : 'Otomatis tersambung ke Dashboard CPNS VIP setelah kamu login Google.'
+          ? 'Langsung aktif di Dashboard Latihan.'
+          : 'Otomatis tersambung ke Dashboard Latihan setelah kamu masuk.'
       }`
     );
     window.setTimeout(() => setTargetToast(null), 4500);
@@ -105,12 +106,12 @@ export function FormasiView({
           }}
         >
           <div style={{ maxWidth: '680px' }}>
-            <div className="section-kicker">Akses Publik Gratis · Katalog Formasi CASN 2026</div>
+            <div className="section-kicker">Katalog Formasi CASN 2026</div>
             <h1 className="page-title" style={{ marginBottom: '8px' }}>
               Eksplorasi Formasi &amp; Keketatan CPNS 2026
             </h1>
             <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
-              Bandingkan kuota, rasio pelamar, batas lolos SKB (3× kuota), syarat skor TOEFL ITP,
+              Bandingkan kuota, rasio pelamar, batas lolos SKB (3x kuota), syarat skor TOEFL ITP,
               dan target skor SKD aman untuk {CPNS_2026_FORMATIONS.length} formasi prioritas ({totalQuota.toLocaleString('id-ID')}+
               total alokasi sampel instansi).
             </p>
@@ -118,11 +119,16 @@ export function FormasiView({
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {!isVip && !hasUsedFreeTryout ? (
               <button type="button" className="btn btn-primary btn-sm" onClick={onStartFreeTryout}>
-                Coba 1× Tryout Gratis
+                Mulai Tryout SKD
               </button>
             ) : (
-              <button type="button" className="btn btn-primary btn-sm" onClick={onOpenVipDashboard}>
-                {isVip ? 'Buka Dashboard CPNS VIP' : 'Masuk Dashboard CPNS VIP'}
+              <button
+                type="button"
+                className={`btn btn-sm ${isVip ? 'btn-primary' : 'btn-locked'}`}
+                onClick={onOpenVipDashboard}
+              >
+                {!isVip && <LockIcon size={14} />}
+                <span>{isVip ? 'Buka Dashboard' : 'Dashboard Latihan'}</span>
               </button>
             )}
             <a
@@ -132,7 +138,7 @@ export function FormasiView({
               className="btn btn-ghost btn-sm"
               style={{ textDecoration: 'none' }}
             >
-              Portal SSCASN BKN ↗
+              Portal SSCASN BKN
             </a>
           </div>
         </div>
@@ -177,10 +183,11 @@ export function FormasiView({
           <span>{targetToast}</span>
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className={`btn btn-sm ${!isVip && hasUsedFreeTryout ? 'btn-locked' : 'btn-primary'}`}
             onClick={!isVip && !hasUsedFreeTryout ? onStartFreeTryout : onOpenVipDashboard}
           >
-            {!isVip && !hasUsedFreeTryout ? 'Mulai 1× Tryout' : 'Buka Dashboard VIP'}
+            {!isVip && hasUsedFreeTryout && <LockIcon size={14} />}
+            <span>{!isVip && !hasUsedFreeTryout ? 'Mulai Tryout' : 'Buka Dashboard'}</span>
           </button>
         </div>
       )}
@@ -281,7 +288,14 @@ export function FormasiView({
                       }
                     }}
                   >
-                    {!isVip && !hasUsedFreeTryout ? 'Simulasikan' : 'Analisis VIP'}
+                    {!isVip && !hasUsedFreeTryout ? (
+                      'Simulasikan'
+                    ) : (
+                      <>
+                        {!isVip && <LockIcon size={14} />}
+                        <span>Analisis Target</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </article>
@@ -304,18 +318,19 @@ export function FormasiView({
             Lihat Jadwal CPNS 2026
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onGoBlog}>
-            Baca Playbook 1× Tes
+            Baca Panduan
           </button>
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className={`btn btn-sm ${!isVip && hasUsedFreeTryout ? 'btn-locked' : 'btn-primary'}`}
             onClick={!isVip && !hasUsedFreeTryout ? onStartFreeTryout : onOpenVipDashboard}
           >
-            {!isVip && !hasUsedFreeTryout
-              ? 'Mulai 1× Tryout Gratis'
-              : isVip
-                ? 'Masuk Dashboard CPNS VIP'
-                : 'Login Google → Dashboard CPNS VIP'}
+            {!isVip && hasUsedFreeTryout && <LockIcon size={14} />}
+            <span>
+              {!isVip && !hasUsedFreeTryout
+                ? 'Mulai Tryout SKD'
+                : 'Buka Dashboard Latihan'}
+            </span>
           </button>
         </div>
       </section>

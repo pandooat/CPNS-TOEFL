@@ -260,11 +260,10 @@ export function ParticipantDashboardView({
         </section>
       )}
 
-      {/* Header: Dashboard Peserta CPNS VIP */}
+      {/* Header: Dashboard Latihan */}
       <header className="pd-header">
         <div className="pd-header-copy">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-            <span className="tag tag-lime">PESERTA CPNS VIP</span>
             {user?.domicileCity && user?.domicileProvince && (
               <span className="tag tag-blue">
                 {user.domicileCity}, {user.domicileProvince}
@@ -275,11 +274,11 @@ export function ParticipantDashboardView({
             )}
           </div>
           <h1 className="page-title">
-            Dashboard Peserta CPNS VIP{user ? ` · ${user.name.split(' ')[0]}` : ''}
+            Dashboard Latihan{user ? ` · ${user.name.split(' ')[0]}` : ''}
           </h1>
           <p className="pd-header-sub">
-            Pusat latihan tunggal untuk seluruh paket CPNS (SKD, SKB, TIU 2026), TOEFL ITP (Sesi 1–3),
-            Materi Lengkap, Rumus Cepat, serta analisis target &amp; keketatan formasi.
+            Pusat latihan tunggal untuk paket CPNS (SKD, SKB, TIU 2026), TOEFL ITP (Sesi 1-3),
+            materi, rumus cepat, serta analisis target dan keketatan formasi.
           </p>
         </div>
 
@@ -308,13 +307,13 @@ export function ParticipantDashboardView({
         </div>
       )}
 
-      {/* ==================== 0. PUSAT AKSES LATIHAN PESERTA CPNS VIP ==================== */}
+      {/* ==================== 0. PUSAT AKSES LATIHAN LENGKAP ==================== */}
       <section className="ledger-panel pd-panel" aria-labelledby="vip-hub-heading">
         <div className="pd-panel-head" style={{ alignItems: 'flex-end' }}>
           <div>
-            <div className="section-kicker">Akses Penuh VIP · Semua Sesi Terbuka</div>
+            <div className="section-kicker">Semua sesi terbuka</div>
             <h2 id="vip-hub-heading" className="section-title">
-              Pusat Latihan CPNS &amp; TOEFL ITP Lengkap
+              Pusat Latihan CPNS &amp; TOEFL ITP
             </h2>
           </div>
 
@@ -955,7 +954,7 @@ export function ParticipantDashboardView({
                     className="pd-mini-link"
                     onClick={() => onStartSubtestPractice(item.category)}
                   >
-                    Latih {item.category} →
+                    Latih {item.category}
                   </button>
                 </div>
               </div>
@@ -1013,7 +1012,7 @@ export function ParticipantDashboardView({
                 const rep = analyzeFormationTightness(f);
                 return (
                   <option key={f.id} value={f.id}>
-                    {f.agencyShort} — {f.roleTitle} (Kuota {f.quota} · {rep.label})
+                    {f.agencyShort} · {f.roleTitle} (Kuota {f.quota} · {rep.label})
                   </option>
                 );
               })}

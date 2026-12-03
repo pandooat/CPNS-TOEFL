@@ -109,16 +109,15 @@ export function LegalView({ mode, onSwitchMode, onBackHome }: LegalViewProps) {
           <h2>1. Tingkatan Akses Layanan</h2>
           <ul>
             <li>
-              <strong>Mode Tamu (Belum Login):</strong> Akses gratis mencakup 1× Tryout (Sesi 1),
-              Katalog &amp; Analisis Formasi CPNS 2026, Jadwal Resmi 15 Tahap BKN, serta Blog &amp;
-              Playbook.
+              <strong>Pengunjung (Belum Masuk):</strong> Dapat mencoba simulasi tryout Sesi 1 serta
+              membuka katalog formasi CPNS 2026, jadwal 15 tahap BKN, dan panduan blog.
             </li>
             <li>
-              <strong>Peserta CPNS VIP (Login Google + Lengkapi Biodata):</strong> Setelah masuk via
-              Google dan mengisi biodata (Nama, WhatsApp, Domisili, Tanggal Lahir) di halaman
-              profil, peserta langsung masuk ke <strong>Dashboard Peserta CPNS VIP</strong> dengan
-              akses penuh ke seluruh Tryout CPNS (SKD &amp; SKB Sesi 1–3), Paket Khusus TIU 2026,
-              TOEFL ITP Sesi 1–3, Materi Lengkap, Rumus Cepat, dan Sinkronisasi Cloud.
+              <strong>Akun Terdaftar (Masuk Google dan Lengkapi Profil):</strong> Setelah masuk
+              dengan akun Google dan mengisi biodata profil (Nama, WhatsApp, Domisili, Tanggal
+              Lahir), peserta dapat mengakses seluruh sesi Tryout CPNS (SKD dan SKB Sesi 1-3),
+              Paket Khusus TIU 2026, TOEFL ITP Sesi 1-3, materi, rumus cepat, dan sinkronisasi
+              riwayat cloud.
             </li>
           </ul>
 

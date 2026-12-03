@@ -4,6 +4,7 @@ import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
 import { buildPathForView } from '../utils/router';
 import { GoogleLogoIcon } from './AuthModal';
+import { LockIcon } from './Icons';
 
 export type MaterialGroupPreset = 'ALL' | 'SKD' | 'SKB' | 'TOEFL';
 
@@ -122,7 +123,7 @@ export function TopBar({
             className="brand-wordmark-btn"
             style={{ textDecoration: 'none' }}
             onClick={(e) => handleLinkClick(e, { view: homeView, track: safeTrack })}
-            title={isVip ? 'Dashboard Peserta CPNS VIP' : 'Beranda LokaUji'}
+            title={isVip ? 'Dashboard Latihan LokaUji' : 'Beranda LokaUji'}
           >
             <span className="brand-mark-square" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -133,7 +134,7 @@ export function TopBar({
             <span className="brand-title">LokaUji</span>
           </a>
 
-          {/* Center: Adaptive Nav — Zero Locked Dead-Ends for Guest, Direct Access for VIP */}
+          {/* Center: Adaptive Nav — Open & Quietly Locked Items for Guest, Full Access After Login */}
           <nav className="nav-main-links desktop-nav-only" aria-label="Navigasi utama">
             {isVip ? (
               <>
@@ -143,7 +144,7 @@ export function TopBar({
                   aria-current={activeView === 'progress' ? 'page' : undefined}
                   onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
                 >
-                  Dashboard VIP
+                  Dashboard
                 </a>
 
                 <a
@@ -279,6 +280,32 @@ export function TopBar({
                 >
                   Blog
                 </a>
+
+                <button
+                  type="button"
+                  className="nav-link-btn nav-link-locked"
+                  aria-label="Materi, terkunci, klik untuk masuk"
+                  onClick={() =>
+                    handleSelect({
+                      view: 'materials',
+                      track: safeTrack,
+                      materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                    })
+                  }
+                >
+                  <span>Materi</span>
+                  <LockIcon size={13} />
+                </button>
+
+                <button
+                  type="button"
+                  className="nav-link-btn nav-link-locked"
+                  aria-label="Rumus, terkunci, klik untuk masuk"
+                  onClick={() => handleSelect({ view: 'mnemonics', track: safeTrack })}
+                >
+                  <span>Rumus</span>
+                  <LockIcon size={13} />
+                </button>
               </>
             )}
 
@@ -319,10 +346,8 @@ export function TopBar({
                     </span>
                   )}
                   <span>{user.name.split(' ')[0]}</span>
-                  {needsProfile ? (
-                    <span className="lock-pill lock-pill-warn">Isi Biodata</span>
-                  ) : (
-                    <span className="lock-pill">VIP</span>
+                  {needsProfile && (
+                    <span className="lock-pill lock-pill-warn">Isi Profil</span>
                   )}
                 </button>
 
@@ -336,7 +361,7 @@ export function TopBar({
                             ? 'tag-warn'
                             : syncState === 'error'
                               ? 'tag-err'
-                              : 'tag-lime'
+                              : 'tag-pass'
                         }`}
                       >
                         {needsProfile
@@ -345,7 +370,7 @@ export function TopBar({
                             ? 'Superadmin'
                             : syncState === 'syncing'
                               ? 'Menyimpan'
-                              : 'CPNS VIP'}
+                              : 'Aktif'}
                       </span>
                     </div>
                     <div style={{ padding: '4px 10px 8px', fontSize: '12px', color: 'var(--ink-muted)' }}>
@@ -364,7 +389,7 @@ export function TopBar({
                         }}
                       >
                         <strong style={{ color: 'var(--status-flag)' }}>Lengkapi Biodata Sekarang</strong>
-                        <span>Isi WA, Domisili &amp; Tgl Lahir → Dashboard CPNS VIP</span>
+                        <span>Isi WhatsApp, domisili, dan tanggal lahir untuk membuka latihan</span>
                       </button>
                     ) : (
                       <a
@@ -373,8 +398,8 @@ export function TopBar({
                         className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
                         onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
                       >
-                        <strong>Dashboard Peserta CPNS VIP</strong>
-                        <span>Pusat latihan lengkap, target skor &amp; analisis</span>
+                        <strong>Dashboard Latihan</strong>
+                        <span>Pusat semua paket CPNS &amp; TOEFL, target skor, dan analisis</span>
                       </a>
                     )}
 
@@ -424,7 +449,7 @@ export function TopBar({
                 onClick={onOpenLogin}
               >
                 <GoogleLogoIcon />
-                <span>Masuk Google</span>
+                <span>Masuk</span>
               </button>
             )}
           </div>
@@ -495,7 +520,7 @@ export function TopBar({
               <div>
                 <div style={{ fontWeight: 600, fontSize: '15px' }}>Menu LokaUji</div>
                 <div className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                  {isVip ? 'Peserta CPNS VIP' : 'Mode Tamu'} · {sessionsCount} riwayat
+                  {user ? (isSuperadmin ? 'Superadmin' : 'Akun aktif') : 'Belum masuk'} · {sessionsCount} riwayat
                 </div>
               </div>
               <button
@@ -513,15 +538,15 @@ export function TopBar({
             <div className="mobile-sheet-scroll">
               <div className="mobile-sheet-section">
                 <div className="mobile-sheet-label">
-                  <span>Akun &amp; Status VIP</span>
+                  <span>Akun</span>
                   <span className="mono">
                     {user
                       ? needsProfile
-                        ? 'Biodata belum diisi'
+                        ? 'Profil belum lengkap'
                         : isSuperadmin
                           ? 'Superadmin'
-                          : 'Peserta CPNS VIP'
-                      : 'Mode tamu'}
+                          : 'Terhubung'
+                      : 'Belum masuk'}
                   </span>
                 </div>
                 {user ? (
@@ -551,12 +576,12 @@ export function TopBar({
                           onGoOnboarding();
                         }}
                       >
-                        Lengkapi Biodata → Dashboard CPNS VIP
+                        Lengkapi Biodata Sekarang
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <button
                       type="button"
                       className="google-signin-btn"
@@ -566,28 +591,74 @@ export function TopBar({
                       }}
                     >
                       <GoogleLogoIcon />
-                      <span>Masuk Google → Akses CPNS VIP</span>
+                      <span>Masuk dengan Google</span>
                     </button>
-                    <p style={{ fontSize: '12.5px', color: 'var(--ink-secondary)', margin: 0 }}>
-                      Masuk dengan akun Google untuk mengakses semua Tryout Sesi 1–3, TIU 2026,
-                      TOEFL ITP, 48 Materi &amp; Rumus Cepat.
-                    </p>
                   </div>
                 )}
               </div>
 
+              {!isVip && (
+                <div className="mobile-sheet-section">
+                  <div className="mobile-sheet-label">
+                    <span>Latihan &amp; Materi</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="mobile-sheet-item mobile-sheet-item-locked"
+                    aria-label="Dashboard Latihan, terkunci, klik untuk masuk"
+                    onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
+                  >
+                    <div className="mobile-sheet-item-row">
+                      <strong>Dashboard Latihan</strong>
+                      <LockIcon size={15} />
+                    </div>
+                    <span>Semua sesi CPNS &amp; TOEFL, target skor, dan riwayat</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-sheet-item mobile-sheet-item-locked"
+                    aria-label="Materi Sering Keluar, terkunci, klik untuk masuk"
+                    onClick={() =>
+                      handleSelect({
+                        view: 'materials',
+                        track: safeTrack,
+                        materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                      })
+                    }
+                  >
+                    <div className="mobile-sheet-item-row">
+                      <strong>Materi Sering Keluar</strong>
+                      <LockIcon size={15} />
+                    </div>
+                    <span>48 topik ringkasan materi CPNS dan TOEFL ITP</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-sheet-item mobile-sheet-item-locked"
+                    aria-label="Rumus dan Jembatan Keledai, terkunci, klik untuk masuk"
+                    onClick={() => handleSelect({ view: 'mnemonics', track: safeTrack })}
+                  >
+                    <div className="mobile-sheet-item-row">
+                      <strong>Rumus &amp; Jembatan Keledai</strong>
+                      <LockIcon size={15} />
+                    </div>
+                    <span>Pola cepat hitungan, silogisme, dan struktur kalimat</span>
+                  </button>
+                </div>
+              )}
+
               {isVip && (
                 <div className="mobile-sheet-section">
                   <div className="mobile-sheet-label">
-                    <span>Menu Peserta CPNS VIP</span>
+                    <span>Menu Latihan</span>
                   </div>
                   <a
                     href={buildPathForView('progress')}
                     className={`mobile-sheet-item ${activeView === 'progress' ? 'active' : ''}`}
                     onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
                   >
-                    <strong>Dashboard Peserta CPNS VIP</strong>
-                    <span>Pusat semua latihan CPNS &amp; TOEFL, target &amp; analisis</span>
+                    <strong>Dashboard Latihan</strong>
+                    <span>Pusat semua paket CPNS &amp; TOEFL, target skor, dan analisis</span>
                   </a>
                   <a
                     href={buildPathForView('materials')}

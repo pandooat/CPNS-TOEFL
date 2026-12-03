@@ -104,13 +104,13 @@ export function getDocumentTitleForRoute(view: AppView): string {
     case 'blog':
       return 'Blog & Playbook Lulus CPNS 2026 & TOEFL | LokaUji';
     case 'progress':
-      return 'Dashboard Peserta CPNS VIP | LokaUji 2026';
+      return 'Dashboard Latihan CPNS & TOEFL | LokaUji 2026';
     case 'mnemonics':
       return 'Rumus & Jembatan Keledai CPNS & TOEFL | LokaUji';
     case 'onboarding':
-      return 'Lengkapi Biodata Peserta CPNS VIP | LokaUji 2026';
+      return 'Lengkapi Profil Peserta | LokaUji 2026';
     case 'profile':
-      return 'Profil Akun Peserta CPNS VIP | LokaUji 2026';
+      return 'Profil Akun | LokaUji 2026';
     case 'privacy':
       return 'Kebijakan Privasi | LokaUji 2026';
     case 'terms':

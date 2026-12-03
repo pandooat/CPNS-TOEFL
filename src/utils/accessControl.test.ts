@@ -110,13 +110,15 @@ describe('accessControl (Guest 1x tryout total -> Google Login -> Full-Page Biod
     if (!nextToefl.allowed) expect(nextToefl.reason).toBe('LOGIN_REQUIRED');
   });
 
-  it('locks Materi, Rumus, Dashboard VIP, Sesi 2, Sesi 3, and TIU 2026 for guests', () => {
+  it('locks Materi, Rumus, Dashboard, SKB, Subtests, Sesi 2, Sesi 3, and TIU 2026 for guests', () => {
     for (const key of [
       'materials',
       'mnemonics',
       'participant_dashboard',
       'session_2',
       'session_3',
+      'skb_pack',
+      'subtest_practice',
       'tiu_2026_pack',
     ] as const) {
       const res = evaluateFeatureAccess(key, null);

@@ -299,13 +299,13 @@ export function App() {
           type: 'success',
           text:
             window.location.pathname === '/lengkapi-profil'
-              ? 'Login Google berhasil! Lengkapi biodata singkat di bawah untuk masuk Dashboard Peserta CPNS VIP.'
-              : 'Berhasil masuk ke Dashboard Peserta CPNS VIP. Seluruh latihan CPNS & TOEFL terbuka penuh.',
+              ? 'Akun Google terhubung. Lengkapi biodata singkat di bawah untuk membuka Dashboard Latihan.'
+              : 'Berhasil masuk ke Dashboard Latihan. Seluruh paket CPNS, TOEFL, materi, dan rumus sudah terbuka.',
         });
       } else if (authParam === 'cancelled') {
         setAuthNotice({
           type: 'warn',
-          text: 'Login Google dibatalkan. Kamu tetap dapat mengakses 1× Tryout gratis, Formasi, Jadwal & Blog.',
+          text: 'Proses masuk Google dibatalkan. Kamu tetap dapat melanjutkan dari beranda.',
         });
       } else {
         setAuthNotice({
@@ -429,7 +429,7 @@ export function App() {
     }
     setAuthNotice({
       type: 'success',
-      text: 'Kamu sudah keluar dari akun Google. Akses tamu mencakup 1× Tryout, Formasi, Jadwal & Blog.',
+      text: 'Kamu sudah keluar dari akun Google.',
     });
   };
 
@@ -438,7 +438,7 @@ export function App() {
     void hydrateAndMergeCloud();
     setAuthNotice({
       type: 'success',
-      text: 'Selamat datang di Dashboard Peserta CPNS VIP! Semua latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP, Materi & Rumus kini terbuka penuh.',
+      text: 'Profil tersimpan. Seluruh paket CPNS, TOEFL ITP, materi, dan rumus kini sudah terbuka.',
     });
     navigateToView('progress', { replace: true });
   };
@@ -592,9 +592,11 @@ export function App() {
               onResumeExam={handleResumeExam}
               onDiscardActiveExam={handleDiscardActiveExam}
               onStartExam={handleStartExam}
-              onOpenLogin={() => {
-                setAuthGateContext(null);
-                setAuthModalOpen(true);
+              onTriggerLockedFeature={(feature) => {
+                const decision = evaluateFeatureAccess(feature, user);
+                if (!decision.allowed) {
+                  handleAccessDenied(decision);
+                }
               }}
               onGoFormations={() => navigateToView('formations')}
               onGoTimeline={() => {
@@ -804,9 +806,9 @@ export function App() {
               }}
               onOpenLogin={() => {
                 setAuthGateContext({
-                  title: '1× Tryout Gratis Selesai — Lanjut di Dashboard CPNS VIP',
+                  title: 'Masuk untuk melanjutkan latihan berikutnya',
                   description:
-                    'Masuk via Google untuk lanjut ke Dashboard Peserta CPNS VIP dan mengakses semua latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi & Rumus.',
+                    'Masuk dengan akun Google untuk menyimpan skor ini dan membuka seluruh sesi CPNS, TOEFL ITP, materi, dan rumus.',
                   returnTo: '/dashboard',
                 });
                 setAuthModalOpen(true);
@@ -832,9 +834,9 @@ export function App() {
               syncState={syncState}
               onOpenLogin={() => {
                 setAuthGateContext({
-                  title: 'Masuk Google untuk Aktivasi Peserta CPNS VIP',
+                  title: 'Masuk untuk melengkapi profil',
                   description:
-                    'Login Google terlebih dahulu, lalu lengkapi biodata profilmu untuk masuk Dashboard Peserta CPNS VIP.',
+                    'Masuk dengan akun Google terlebih dahulu, lalu lengkapi biodata untuk membuka seluruh paket latihan.',
                   returnTo: '/dashboard',
                 });
                 setAuthModalOpen(true);

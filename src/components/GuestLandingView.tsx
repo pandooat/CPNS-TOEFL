@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
 import type { ExamLaunchConfig, ExamSessionResult, UniversalQuestion } from '../types/question';
-import { hasGuestUsedFreeTryout, readPersistedGuestTryoutUsed } from '../utils/accessControl';
+import {
+  hasGuestUsedFreeTryout,
+  readPersistedGuestTryoutUsed,
+  type GatedFeatureKey,
+} from '../utils/accessControl';
 import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
 import { formatDuration } from '../utils/scoring';
-import { GoogleLogoIcon } from './AuthModal';
+import { LockIcon } from './Icons';
 
 interface GuestLandingViewProps {
   questions: UniversalQuestion[];
@@ -13,11 +17,57 @@ interface GuestLandingViewProps {
   onResumeExam: () => void;
   onDiscardActiveExam: () => void;
   onStartExam: (config: ExamLaunchConfig) => void;
-  onOpenLogin: () => void;
+  onTriggerLockedFeature: (feature: Exclude<GatedFeatureKey, 'bank_manager' | 'import_questions'>) => void;
   onGoFormations: () => void;
   onGoTimeline: () => void;
   onGoBlog: () => void;
 }
+
+interface LockedModuleItem {
+  key: Exclude<GatedFeatureKey, 'bank_manager' | 'import_questions'>;
+  title: string;
+  meta: string;
+  description: string;
+}
+
+const LOCKED_MODULES: LockedModuleItem[] = [
+  {
+    key: 'skb_pack',
+    title: 'Simulasi CAT SKB',
+    meta: 'Sesi 1-3',
+    description: 'Latihan soal kompetensi bidang sesuai rumpun jabatan instansi.',
+  },
+  {
+    key: 'tiu_2026_pack',
+    title: 'Paket Khusus TIU 2026',
+    meta: '30 soal',
+    description: 'Penalaran induktif, figural serial, dan matriks 3x3 pola terbaru.',
+  },
+  {
+    key: 'subtest_practice',
+    title: 'Latihan Per Subtes',
+    meta: '6 subtes',
+    description: 'Fokus per bagian TWK, TIU, TKP, Listening, Structure, dan Reading.',
+  },
+  {
+    key: 'materials',
+    title: 'Materi Sering Keluar',
+    meta: '48 topik',
+    description: 'Ringkasan inti materi SKD, SKB, dan tata bahasa TOEFL ITP.',
+  },
+  {
+    key: 'mnemonics',
+    title: 'Rumus & Jembatan Keledai',
+    meta: 'Ringkas',
+    description: 'Pola cepat berhitung, silogisme, dan struktur kalimat ujian.',
+  },
+  {
+    key: 'participant_dashboard',
+    title: 'Analisis Skor & Riwayat',
+    meta: 'Sinkron',
+    description: 'Grafik progres tryout, target skor formasi, dan simpan riwayat.',
+  },
+];
 
 export function GuestLandingView({
   questions,
@@ -26,7 +76,7 @@ export function GuestLandingView({
   onResumeExam,
   onDiscardActiveExam,
   onStartExam,
-  onOpenLogin,
+  onTriggerLockedFeature,
   onGoFormations,
   onGoTimeline,
   onGoBlog,
@@ -40,7 +90,7 @@ export function GuestLandingView({
     return () => window.clearInterval(id);
   }, [activeDraft]);
 
-  const guestUsedFreeTryout = useMemo(
+  const guestUsedTryout = useMemo(
     () => hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed()),
     [sessions]
   );
@@ -70,12 +120,9 @@ export function GuestLandingView({
     const { activeStages, nextStage } = getActiveAndNextStages(today);
     const primaryStage =
       activeStages.length > 0 ? activeStages[activeStages.length - 1] : nextStage;
-    const daysToRegClose = getDaysUntil('2026-12-21', today);
     const daysToSkd = getDaysUntil('2027-02-02', today);
     return {
-      isActive: activeStages.length > 0,
       primaryStage,
-      daysToRegClose,
       daysToSkd,
     };
   }, []);
@@ -85,7 +132,7 @@ export function GuestLandingView({
 
   return (
     <div className="guest-landing-shell">
-      {/* Resume Banner if guest has an in-progress exam draft */}
+      {/* Resume Banner if an exam draft is still active */}
       {activeDraft && activeDraftTiming && (
         <section className="resume-exam-banner" role="region" aria-label="Lanjutkan sesi ujian aktif">
           <div className="resume-exam-info">
@@ -115,256 +162,270 @@ export function GuestLandingView({
         </section>
       )}
 
-      {/* ==================== SECTION 1: HERO & 1x TRYOUT GRATIS PICKER ==================== */}
+      {/* ==================== SECTION 1: HERO & TRYOUT WORKSPACE ==================== */}
       <section className="guest-hero-section" aria-labelledby="guest-hero-heading">
         <div className="guest-hero-head">
-          <div className="guest-hero-kicker-row">
-            <span className={`tag ${guestUsedFreeTryout ? 'tag-blue' : 'tag-lime'}`}>
-              {guestUsedFreeTryout
-                ? '1× Tryout Gratis Selesai · Lanjut di Dashboard CPNS VIP'
-                : 'Mode Tamu · 1× Tryout Gratis Tanpa Login'}
-            </span>
-            <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-              Tutup Daftar H-{Math.max(0, sscasnSnapshot.daysToRegClose)} · SKD H-{Math.max(0, sscasnSnapshot.daysToSkd)}
-            </span>
-          </div>
-
-          <h1 id="guest-hero-heading" className="edtech-hero-title">
-            <span className="edtech-hero-line1">Siap Lulus Tes</span>
-            <span className="edtech-hero-line2">
-              <span>CPNS &amp;</span>
-              <span className="hero-lime-highlight">TOEFL</span>
-            </span>
+          <h1 id="guest-hero-heading" className="home-hero-title">
+            Latihan CAT CPNS &amp; Simulasi TOEFL ITP
           </h1>
 
           <p className="guest-hero-sub">
-            {guestUsedFreeTryout
-              ? 'Kamu sudah menyelesaikan 1× Tryout Gratis. Masuk via Google untuk lanjut ke Dashboard Peserta CPNS VIP dengan seluruh sesi CPNS & TOEFL tanpa batas.'
-              : 'Langsung uji kesiapanmu dengan 1× Tryout Gratis berstandar CAT BKN atau skala ETS TOEFL ITP — tanpa perlu login dulu.'}
+            Kerjakan simulasi ujian dengan timer otomatis, standar passing grade BKN 2026, dan
+            konversi skor skala ETS.
           </p>
         </div>
 
-        {/* Dynamic Main Action Area */}
-        {guestUsedFreeTryout ? (
-          <div className="ledger-panel guest-post-card">
-            <div style={{ flex: '1 1 320px' }}>
-              <div className="section-kicker" style={{ color: 'var(--brand-blue-ink)' }}>
-                Hasil Tryout Gratis Terakhirmu
-              </div>
-              <h2 className="section-title" style={{ marginBottom: '6px' }}>
-                {latestSession ? latestSession.title : '1× Tryout Gratis Telah Selesai'}
-              </h2>
-              {latestSession && (
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-                  <span className="tag tag-lime mono">
-                    Skor:{' '}
-                    {latestSession.toeflScore
-                      ? `ETS ${latestSession.toeflScore.totalScaled} / 677`
-                      : `${latestSession.totalScore} / ${latestSession.maxScore}`}
-                  </span>
-                  <span className="tag tag-blue mono">
-                    Durasi: {formatDuration(latestSession.durationSec)}
-                  </span>
-                </div>
-              )}
-              <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
-                Masuk via Google agar skor ini tersimpan di cloud dan kamu langsung masuk ke{' '}
-                <strong>Dashboard Peserta CPNS VIP</strong> (akses penuh Sesi 1–3 SKD/SKB, Paket
-                TIU 2026, TOEFL ITP Sesi 1–3, Materi &amp; Rumus).
-              </p>
+        {/* Session Switcher: Sesi 1 active, Sesi 2 & 3 visibly locked */}
+        <div className="home-session-bar" role="group" aria-label="Pilihan sesi tryout">
+          <button
+            type="button"
+            className="home-session-tab active"
+            aria-pressed="true"
+            onClick={() => {
+              if (guestUsedTryout) {
+                onTriggerLockedFeature('participant_dashboard');
+              }
+            }}
+          >
+            {guestUsedTryout && <LockIcon size={14} />}
+            <span>Sesi 1</span>
+          </button>
+
+          <button
+            type="button"
+            className="home-session-tab locked"
+            aria-label="Sesi 2, terkunci, klik untuk masuk"
+            onClick={() => onTriggerLockedFeature('session_2')}
+          >
+            <LockIcon size={14} />
+            <span>Sesi 2</span>
+          </button>
+
+          <button
+            type="button"
+            className="home-session-tab locked"
+            aria-label="Sesi 3, terkunci, klik untuk masuk"
+            onClick={() => onTriggerLockedFeature('session_3')}
+          >
+            <LockIcon size={14} />
+            <span>Sesi 3</span>
+          </button>
+        </div>
+
+        {/* Last Session Summary Strip (shown quietly after 1st completed tryout) */}
+        {guestUsedTryout && latestSession && (
+          <div className="home-last-score-strip" role="region" aria-label="Ringkasan hasil tryout terakhir">
+            <div className="home-last-score-info">
+              <span className="home-last-score-label">Hasil terakhir</span>
+              <strong className="home-last-score-title">{latestSession.title}</strong>
+              <span className="mono home-last-score-meta">
+                Skor{' '}
+                {latestSession.toeflScore
+                  ? `ETS ${latestSession.toeflScore.totalScaled}/677`
+                  : `${latestSession.totalScore}/${latestSession.maxScore}`}{' '}
+                · Durasi {formatDuration(latestSession.durationSec)}
+              </span>
             </div>
             <button
               type="button"
-              className="google-signin-btn"
-              style={{ width: 'auto', minWidth: '250px' }}
-              onClick={onOpenLogin}
+              className="btn btn-locked"
+              aria-label="Buka analisis skor dan riwayat, terkunci, klik untuk masuk"
+              onClick={() => onTriggerLockedFeature('participant_dashboard')}
             >
-              <GoogleLogoIcon />
-              <span>Masuk Google → Dashboard VIP</span>
+              <LockIcon size={15} />
+              <span>Buka Analisis &amp; Riwayat</span>
             </button>
           </div>
-        ) : (
-          <div className="guest-tryout-picker" role="region" aria-label="Pilih 1x Tryout Gratis">
-            <article className="ledger-panel guest-tryout-card guest-tryout-card-cpns">
-              <div className="edtech-package-card-head">
-                <span className="tag tag-blue">CAT BKN · Sesi 1</span>
-                <span className="tag tag-lime">Gratis 1×</span>
-              </div>
-              <h2 className="guest-tryout-title">Tryout Akbar SKD CPNS 2026</h2>
-              <p className="guest-tryout-desc">
-                Simulasi penuh <strong>{skdS1Questions.length} soal · 100 menit</strong> mencakup
-                TWK (PG 65), TIU (PG 80), dan TKP (PG 166) dengan skor otomatis &amp; pembahasan
-                lengkap.
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ width: '100%', marginTop: 'auto' }}
-                disabled={skdS1Questions.length === 0}
-                onClick={() =>
-                  onStartExam({
-                    title: `Tryout Akbar SKD CPNS 2026 Sesi 1 (${skdS1Questions.length} Soal · 100 Menit)`,
-                    mode: 'cat',
-                    officialType: 'skd_real',
-                    examSet: 1,
-                    shuffleOptions: true,
-                    durationMin: 100,
-                    questionIds: skdS1Questions.map((q) => q.id),
-                  })
-                }
-              >
-                Mulai 1× Tryout CPNS
-              </button>
-            </article>
-
-            <article className="ledger-panel guest-tryout-card guest-tryout-card-toefl">
-              <div className="edtech-package-card-head">
-                <span className="tag tag-blue">ETS 310–677 · Sesi 1</span>
-                <span className="tag tag-lime">Gratis 1×</span>
-              </div>
-              <h2 className="guest-tryout-title">TOEFL ITP Prediction Full Test</h2>
-              <p className="guest-tryout-desc">
-                Simulasi penuh <strong>{toeflS1Questions.length} soal · 50 menit</strong> mencakup
-                Listening audio 1× putar, Structure &amp; Written Expression, dan Reading dengan
-                konversi skor ETS.
-              </p>
-              <button
-                type="button"
-                className="btn btn-ink"
-                style={{ width: '100%', marginTop: 'auto' }}
-                disabled={toeflS1Questions.length === 0}
-                onClick={() =>
-                  onStartExam({
-                    title: `TOEFL ITP Prediction Sesi 1 (${toeflS1Questions.length} Soal · 50 Menit)`,
-                    mode: 'cat',
-                    officialType: 'toefl_real',
-                    examSet: 1,
-                    shuffleOptions: false,
-                    durationMin: 50,
-                    questionIds: toeflS1Questions.map((q) => q.id),
-                  })
-                }
-              >
-                Mulai 1× Tryout TOEFL
-              </button>
-            </article>
-          </div>
         )}
+
+        {/* Primary 2 Tryout Cards */}
+        <div className="guest-tryout-picker" role="region" aria-label="Paket tryout utama">
+          <article className={`ledger-panel guest-tryout-card ${guestUsedTryout ? 'is-locked-card' : ''}`}>
+            <div className="guest-card-meta-row">
+              <span className="tag tag-blue">CAT BKN · Sesi 1</span>
+              <span className="mono guest-card-metric">
+                {skdS1Questions.length} soal · 100 menit
+              </span>
+            </div>
+            <h2 className="guest-tryout-title">Tryout Akbar SKD CPNS 2026</h2>
+            <p className="guest-tryout-desc">
+              Simulasi penuh mencakup TWK (PG 65), TIU (PG 80), dan TKP (PG 166) dengan koreksi
+              otomatis serta pembahasan per soal.
+            </p>
+            <button
+              type="button"
+              className={`btn ${guestUsedTryout ? 'btn-locked' : 'btn-primary'} guest-tryout-cta`}
+              disabled={skdS1Questions.length === 0}
+              aria-label={
+                guestUsedTryout
+                  ? 'Mulai Tryout SKD lagi, terkunci, klik untuk masuk'
+                  : 'Mulai Tryout SKD CPNS 2026'
+              }
+              onClick={() =>
+                onStartExam({
+                  title: `Tryout Akbar SKD CPNS 2026 Sesi 1 (${skdS1Questions.length} Soal · 100 Menit)`,
+                  mode: 'cat',
+                  officialType: 'skd_real',
+                  examSet: 1,
+                  shuffleOptions: true,
+                  durationMin: 100,
+                  questionIds: skdS1Questions.map((q) => q.id),
+                })
+              }
+            >
+              {guestUsedTryout && <LockIcon size={15} />}
+              <span>{guestUsedTryout ? 'Mulai Tryout SKD Lagi' : 'Mulai Tryout SKD'}</span>
+            </button>
+          </article>
+
+          <article className={`ledger-panel guest-tryout-card ${guestUsedTryout ? 'is-locked-card' : ''}`}>
+            <div className="guest-card-meta-row">
+              <span className="tag">ETS 310-677 · Sesi 1</span>
+              <span className="mono guest-card-metric">
+                {toeflS1Questions.length} soal · 50 menit
+              </span>
+            </div>
+            <h2 className="guest-tryout-title">TOEFL ITP Prediction Full Test</h2>
+            <p className="guest-tryout-desc">
+              Simulasi Listening audio, Structure &amp; Written Expression, dan Reading
+              Comprehension dengan konversi skor otomatis.
+            </p>
+            <button
+              type="button"
+              className={`btn ${guestUsedTryout ? 'btn-locked' : 'btn-ink'} guest-tryout-cta`}
+              disabled={toeflS1Questions.length === 0}
+              aria-label={
+                guestUsedTryout
+                  ? 'Mulai Tryout TOEFL lagi, terkunci, klik untuk masuk'
+                  : 'Mulai Tryout TOEFL ITP'
+              }
+              onClick={() =>
+                onStartExam({
+                  title: `TOEFL ITP Prediction Sesi 1 (${toeflS1Questions.length} Soal · 50 Menit)`,
+                  mode: 'cat',
+                  officialType: 'toefl_real',
+                  examSet: 1,
+                  shuffleOptions: false,
+                  durationMin: 50,
+                  questionIds: toeflS1Questions.map((q) => q.id),
+                })
+              }
+            >
+              {guestUsedTryout && <LockIcon size={15} />}
+              <span>{guestUsedTryout ? 'Mulai Tryout TOEFL Lagi' : 'Mulai Tryout TOEFL'}</span>
+            </button>
+          </article>
+        </div>
       </section>
 
-      {/* ==================== SECTION 2: 3 AKSES PUBLIK GRATIS (TANPA LOGIN) ==================== */}
-      <section aria-labelledby="guest-public-hub-heading">
+      {/* ==================== SECTION 2: LOCKED MODULES & STUDY CATALOG ==================== */}
+      <section className="home-section" aria-labelledby="home-locked-catalog-heading">
         <div className="guest-section-head">
-          <div>
-            <div className="section-kicker">Akses Publik Gratis · Bebas Tanpa Login</div>
-            <h2 id="guest-public-hub-heading" className="section-title">
-              Cek Formasi, Jadwal Resmi &amp; Playbook CPNS 2026
-            </h2>
-          </div>
+          <h2 id="home-locked-catalog-heading" className="section-title">
+            Latihan lanjutan &amp; materi belajar
+          </h2>
+          <p className="home-section-sub">
+            Paket sesi tambahan, latihan per subtes, ringkasan materi, dan rumus cepat.
+          </p>
+        </div>
+
+        <div className="locked-module-grid">
+          {LOCKED_MODULES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className="locked-module-row"
+              aria-label={`${item.title}, terkunci, klik untuk masuk`}
+              onClick={() => onTriggerLockedFeature(item.key)}
+            >
+              <div className="locked-module-body">
+                <div className="locked-module-top">
+                  <span className="locked-module-title">{item.title}</span>
+                  <span className="mono locked-module-meta">{item.meta}</span>
+                </div>
+                <span className="locked-module-desc">{item.description}</span>
+              </div>
+              <span className="locked-module-icon" aria-hidden="true">
+                <LockIcon size={16} />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ==================== SECTION 3: PUBLIC SELECTION REFERENCES ==================== */}
+      <section className="home-section" aria-labelledby="guest-public-hub-heading">
+        <div className="guest-section-head">
+          <h2 id="guest-public-hub-heading" className="section-title">
+            Referensi seleksi CPNS 2026
+          </h2>
+          <p className="home-section-sub">
+            Data formasi instansi, jadwal resmi SSCASN, dan panduan strategi seleksi.
+          </p>
         </div>
 
         <div className="guest-public-grid">
           <article className="ledger-panel guest-public-card">
-            <span className="tag tag-pass" style={{ alignSelf: 'flex-start' }}>
-              Gratis · 15 Instansi Prioritas
-            </span>
+            <span className="mono guest-ref-meta">15 instansi</span>
             <h3 className="edtech-card-title">Katalog &amp; Analisis Formasi</h3>
             <p className="edtech-card-desc">
-              Bandingkan kuota, rasio keketatan, batas lolos SKB (3× kuota), syarat TOEFL ITP, dan
+              Bandingkan kuota, rasio keketatan, batas lolos SKB (3x kuota), syarat TOEFL ITP, dan
               target skor SKD aman.
             </p>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
-              style={{ width: '100%', marginTop: 'auto' }}
+              className="btn btn-ghost guest-ref-btn"
               onClick={onGoFormations}
             >
-              Eksplorasi Formasi →
+              Lihat Formasi
             </button>
           </article>
 
           <article className="ledger-panel guest-public-card">
-            <span className="tag tag-pass" style={{ alignSelf: 'flex-start' }}>
+            <span className="mono guest-ref-meta">
               {sscasnSnapshot.primaryStage
-                ? `Tahap ${sscasnSnapshot.primaryStage.step}/15`
+                ? `Tahap ${sscasnSnapshot.primaryStage.step}/15 · SKD H-${Math.max(0, sscasnSnapshot.daysToSkd)}`
                 : 'Resmi BKN 2026'}
             </span>
             <h3 className="edtech-card-title">Jadwal CPNS 2026 &amp; Checklist</h3>
             <p className="edtech-card-desc">
-              Pantau 15 tahapan seleksi SSCASN, checklist berkas anti-TMS, dan unduh pengingat
+              Pantau 15 tahapan seleksi SSCASN, checklist berkas administrasi, dan unduh pengingat
               kalender <span className="mono">.ics</span>.
             </p>
-            <div style={{ display: 'flex', gap: '8px', marginTop: 'auto', flexWrap: 'wrap' }}>
+            <div className="guest-ref-actions">
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost guest-ref-btn"
                 style={{ flex: 1 }}
                 onClick={onGoTimeline}
               >
-                Buka Jadwal →
+                Buka Jadwal
               </button>
               <a
                 href="/api/jadwal/kalender.ics"
-                className="btn btn-ghost btn-sm"
-                style={{ textDecoration: 'none' }}
+                className="btn btn-ghost guest-ref-btn"
+                aria-label="Unduh file kalender SSCASN format ICS"
               >
-                .ics
+                Unduh .ics
               </a>
             </div>
           </article>
 
           <article className="ledger-panel guest-public-card">
-            <span className="tag tag-pass" style={{ alignSelf: 'flex-start' }}>
-              Gratis · 9 Panduan
-            </span>
-            <h3 className="edtech-card-title">Blog &amp; Playbook 1× Tes Lolos</h3>
+            <span className="mono guest-ref-meta">9 artikel</span>
+            <h3 className="edtech-card-title">Blog &amp; Panduan Seleksi</h3>
             <p className="edtech-card-desc">
               Bedah kisi-kisi SKD 2026, checklist administrasi anti-TMS, strategi TOEFL 500+, dan
-              panduan CPNS/BUMN.
+              panduan persiapan tes.
             </p>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
-              style={{ width: '100%', marginTop: 'auto' }}
+              className="btn btn-ghost guest-ref-btn"
               onClick={onGoBlog}
             >
-              Baca Playbook →
+              Baca Panduan
             </button>
           </article>
-        </div>
-      </section>
-
-      {/* ==================== SECTION 3: PREVIEW BENEFIT PESERTA CPNS VIP ==================== */}
-      <section className="ledger-panel guest-vip-preview" aria-labelledby="guest-vip-heading">
-        <div className="guest-vip-preview-copy">
-          <span className="tag tag-lime" style={{ marginBottom: '8px', display: 'inline-flex' }}>
-            PESERTA CPNS VIP · GRATIS DENGAN AKUN GOOGLE
-          </span>
-          <h2 id="guest-vip-heading" className="section-title" style={{ fontSize: '22px', marginBottom: '6px' }}>
-            Buka Dashboard Peserta CPNS VIP &amp; Semua Latihan Tanpa Batas
-          </h2>
-          <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '14px' }}>
-            Masuk dengan akun Google untuk langsung membuka seluruh paket latihan CPNS, TOEFL ITP,
-            materi, rumus cepat, dan simpan riwayat skor lintas perangkat:
-          </p>
-          <div className="guest-vip-checklist">
-            <span>✓ Tryout Akbar CPNS SKD &amp; SKB (Sesi 1, 2, 3)</span>
-            <span>✓ Simulasi TOEFL ITP Full Test (Sesi 1, 2, 3)</span>
-            <span>✓ Paket Khusus TIU 2026 (Induktif &amp; Matriks 3×3)</span>
-            <span>✓ Latihan Per Subtes (TWK, TIU, TKP, Listening, Structure, Reading)</span>
-            <span>✓ 48 Topik Materi Sering Keluar &amp; Rumus Cepat</span>
-            <span>✓ Analisis Target Skor, Keketatan Formasi &amp; Sync Cloud</span>
-          </div>
-        </div>
-
-        <div className="guest-vip-preview-cta">
-          <button type="button" className="google-signin-btn" onClick={onOpenLogin}>
-            <GoogleLogoIcon />
-            <span>Masuk Google → Akses CPNS VIP</span>
-          </button>
-          <span style={{ fontSize: '12px', color: 'var(--ink-muted)', textAlign: 'center' }}>
-            OAuth 2.0 aman · Riwayat 1× tryout otomatis tersinkron ke cloud
-          </span>
         </div>
       </section>
     </div>

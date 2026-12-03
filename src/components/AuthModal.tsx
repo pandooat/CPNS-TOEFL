@@ -60,10 +60,10 @@ export function AuthModal({
 
   if (!open) return null;
 
-  const title = gateContext?.title ?? 'Masuk ke Dashboard Peserta CPNS VIP';
+  const title = gateContext?.title ?? 'Masuk untuk melanjutkan';
   const description =
     gateContext?.description ??
-    'Masuk sekali klik menggunakan akun Google untuk membuka Dashboard Peserta CPNS VIP dengan seluruh latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP (Sesi 1–3), Materi, Rumus & Cloud Sync.';
+    'Gunakan akun Google untuk membuka semua sesi tryout CPNS dan TOEFL ITP, latihan per subtes, 48 topik materi, rumus cepat, serta menyimpan riwayat skor.';
 
   return (
     <div
@@ -90,7 +90,6 @@ export function AuthModal({
           }}
         >
           <div>
-            <div className="section-kicker">Aktivasi Peserta CPNS VIP</div>
             <h2 id="auth-modal-title" className="section-title">
               {title}
             </h2>
@@ -116,17 +115,17 @@ export function AuthModal({
           }}
         >
           <li>
-            <strong>Semua Latihan Terbuka Penuh:</strong> Tryout Akbar CPNS SKD &amp; SKB Sesi 1–3,
-            Paket TIU 2026 (Induktif &amp; Matriks 3×3), serta TOEFL ITP Full Test Sesi 1–3.
+            <strong>Semua sesi latihan terbuka:</strong> Tryout Akbar CPNS SKD &amp; SKB Sesi 1-3,
+            Paket TIU 2026 (induktif dan matriks 3x3), serta TOEFL ITP Full Test Sesi 1-3.
           </li>
           <li>
-            <strong>Materi &amp; Analitik Lengkap:</strong> 48 topik materi sering keluar, Rumus
-            Cepat, Target Skor &amp; Analisis Keketatan Formasi.
+            <strong>Materi dan analitik lengkap:</strong> 48 topik materi sering keluar, rumus
+            cepat, target skor, dan analisis keketatan formasi.
           </li>
           <li>
             {localSessionsCount > 0
-              ? `${localSessionsCount} hasil latihan lokalmu akan otomatis digabungkan ke akun cloud.`
-              : 'Seluruh progres dan riwayat ujian tersinkron otomatis ke Neon PostgreSQL.'}
+              ? `${localSessionsCount} hasil latihan lokalmu akan otomatis tersimpan ke akun cloud.`
+              : 'Seluruh progres dan riwayat ujian tersimpan otomatis lintas perangkat.'}
           </li>
         </ul>
 

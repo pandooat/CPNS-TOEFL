@@ -19,7 +19,9 @@ export type AccessDecision =
 export type GatedFeatureKey =
   | 'session_2'
   | 'session_3'
+  | 'skb_pack'
   | 'tiu_2026_pack'
+  | 'subtest_practice'
   | 'participant_dashboard'
   | 'materials'
   | 'mnemonics'
@@ -98,33 +100,43 @@ export function evaluateFeatureAccess(
     { title: string; desc: string; returnTo: string }
   > = {
     session_2: {
-      title: 'Masuk Google untuk Akses Sesi 2 & Semua Latihan VIP',
-      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan membuka seluruh paket CPNS & TOEFL.',
+      title: 'Masuk untuk mengerjakan Sesi 2',
+      desc: 'Masuk dengan akun Google untuk membuka Tryout Sesi 2, Sesi 3, latihan per subtes, materi, dan riwayat skor.',
       returnTo: '/dashboard',
     },
     session_3: {
-      title: 'Masuk Google untuk Akses Sesi 3 & Semua Latihan VIP',
-      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan membuka Sesi 1–3 CPNS & TOEFL.',
+      title: 'Masuk untuk mengerjakan Sesi 3',
+      desc: 'Masuk dengan akun Google untuk membuka Tryout Sesi 2, Sesi 3, latihan per subtes, materi, dan riwayat skor.',
+      returnTo: '/dashboard',
+    },
+    skb_pack: {
+      title: 'Masuk untuk membuka Simulasi CAT SKB',
+      desc: 'Masuk dengan akun Google untuk mengerjakan paket latihan kompetensi bidang serta seluruh sesi SKD dan TOEFL.',
       returnTo: '/dashboard',
     },
     tiu_2026_pack: {
-      title: 'Masuk Google untuk Akses Paket Khusus TIU 2026',
-      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan berlatih 30 soal baru Induktif & Matriks 3×3.',
+      title: 'Masuk untuk membuka Paket Khusus TIU 2026',
+      desc: 'Masuk dengan akun Google untuk berlatih 30 soal penalaran induktif dan matriks 3x3 pola terbaru.',
+      returnTo: '/dashboard',
+    },
+    subtest_practice: {
+      title: 'Masuk untuk membuka Latihan Per Subtes',
+      desc: 'Masuk dengan akun Google untuk berlatih fokus per bagian TWK, TIU, TKP, Listening, Structure, dan Reading.',
       returnTo: '/dashboard',
     },
     participant_dashboard: {
-      title: 'Masuk ke Dashboard Peserta CPNS VIP',
-      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP beserta semua paket latihan CPNS, TOEFL, Materi & Rumus.',
+      title: 'Masuk untuk membuka Dashboard Latihan',
+      desc: 'Masuk dengan akun Google untuk melihat analisis skor, target formasi, riwayat ujian, dan seluruh paket latihan.',
       returnTo: '/dashboard',
     },
     materials: {
-      title: 'Akses Materi Lengkap Khusus Peserta CPNS VIP',
-      desc: 'Untuk tamu, akses gratis mencakup 1× Tryout, Formasi, Jadwal & Blog. Masuk via Google untuk membuka 48 topik Materi CPNS & TOEFL.',
+      title: 'Masuk untuk membuka Materi Sering Keluar',
+      desc: 'Masuk dengan akun Google untuk mengakses 48 topik ringkasan materi CPNS dan TOEFL ITP.',
       returnTo: '/materi',
     },
     mnemonics: {
-      title: 'Akses Rumus & Jembatan Keledai Khusus Peserta CPNS VIP',
-      desc: 'Masuk via Google untuk mengakses Dashboard Peserta CPNS VIP dan membuka seluruh Rumus & Jembatan Keledai CPNS & TOEFL.',
+      title: 'Masuk untuk membuka Rumus & Jembatan Keledai',
+      desc: 'Masuk dengan akun Google untuk membuka kumpulan pola cepat hitungan, silogisme, dan struktur kalimat.',
       returnTo: '/rumus',
     },
   };
@@ -145,9 +157,9 @@ export function evaluateFeatureAccess(
   return {
     allowed: false,
     reason: 'PROFILE_INCOMPLETE',
-    title: 'Lengkapi Biodata untuk Aktifkan Peserta CPNS VIP',
+    title: 'Lengkapi Profil untuk Melanjutkan',
     description:
-      'Isi Nama Lengkap, WhatsApp, Domisili, dan Tanggal Lahir untuk masuk Dashboard Peserta CPNS VIP dan membuka semua latihan CPNS & TOEFL.',
+      'Isi Nama Lengkap, WhatsApp, Domisili, dan Tanggal Lahir untuk membuka semua paket latihan CPNS dan TOEFL.',
     returnTo: info.returnTo,
   };
 }
@@ -186,14 +198,14 @@ export function evaluateExamLaunchAccess(
     return {
       allowed: false,
       reason: 'PROFILE_INCOMPLETE',
-      title: 'Lengkapi Biodata untuk Lanjut Latihan VIP',
+      title: 'Lengkapi Profil untuk Melanjutkan',
       description:
-        'Akun Google kamu sudah terhubung. Lengkapi Nama, WhatsApp, Domisili, dan Tanggal Lahir untuk masuk Dashboard Peserta CPNS VIP.',
+        'Akun Google sudah terhubung. Lengkapi Nama, WhatsApp, Domisili, dan Tanggal Lahir untuk membuka seluruh latihan.',
       returnTo: '/dashboard',
     };
   }
 
-  // Guest: allow ONLY 1x tryout total
+  // Guest: allow 1x tryout total
   const used = hasGuestUsedFreeTryout(sessions, persistedGuestUsed);
   if (!used) {
     return { allowed: true };
@@ -202,9 +214,9 @@ export function evaluateExamLaunchAccess(
   return {
     allowed: false,
     reason: 'LOGIN_REQUIRED',
-    title: '1× Tryout Gratis Sudah Selesai — Lanjut di Dashboard CPNS VIP',
+    title: 'Masuk untuk melanjutkan latihan berikutnya',
     description:
-      'Masuk via Google untuk lanjut ke Dashboard Peserta CPNS VIP dan membuka SEMUA latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP, Materi & Rumus tanpa batas.',
+      'Masuk dengan akun Google untuk menyimpan skor terakhir dan membuka seluruh paket latihan CPNS, TOEFL ITP, materi, dan rumus.',
     returnTo: '/dashboard',
   };
 }

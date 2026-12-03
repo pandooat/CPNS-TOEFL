@@ -54,14 +54,14 @@ export function ProfileView({
   if (!user) {
     return (
       <section className="ledger-panel" style={{ maxWidth: '640px', margin: '0 auto' }}>
-        <div className="section-kicker">Akses Peserta CPNS VIP</div>
+        <div className="section-kicker">Profil Peserta</div>
         <h1 className="section-title" style={{ fontSize: '24px', marginBottom: '8px' }}>
-          Masuk Google untuk Melengkapi Biodata Peserta VIP
+          Masuk untuk Melengkapi Profil
         </h1>
         <p style={{ color: 'var(--ink-secondary)', marginBottom: '18px' }}>
-          Login via Google terlebih dahulu, lalu lengkapi Nama, Nomor WhatsApp, Domisili, dan
-          Tanggal Lahir untuk masuk ke <strong>Dashboard Peserta CPNS VIP</strong> dengan akses
-          penuh ke semua latihan CPNS (SKD/SKB/TIU 2026), TOEFL ITP, Materi &amp; Rumus.
+          Masuk dengan akun Google terlebih dahulu, lalu lengkapi Nama, Nomor WhatsApp, Domisili,
+          dan Tanggal Lahir untuk membuka <strong>Dashboard Latihan</strong> beserta seluruh paket
+          CPNS, TOEFL ITP, materi, dan rumus.
         </p>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary" onClick={onOpenLogin}>
@@ -110,7 +110,7 @@ export function ProfileView({
 
     setFeedback({
       type: 'success',
-      text: 'Biodata berhasil disimpan ke Neon DB. Status Peserta CPNS VIP kamu aktif penuh.',
+      text: 'Biodata berhasil disimpan. Seluruh paket latihan di akunmu sudah aktif.',
     });
   };
 
@@ -126,12 +126,11 @@ export function ProfileView({
           </div>
 
           <h1 className="page-title" style={{ fontSize: '25px', marginBottom: '6px' }}>
-            Lengkapi Profil Peserta CPNS VIP
+            Lengkapi Profil Peserta
           </h1>
           <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: 0 }}>
-            Isi biodata singkat berikut agar profilmu siap sebelum masuk ke{' '}
-            <strong>Dashboard Peserta CPNS VIP</strong> dengan akses penuh ke seluruh latihan CPNS
-            &amp; TOEFL ITP.
+            Isi biodata singkat berikut sebelum masuk ke <strong>Dashboard Latihan</strong> untuk
+            mengakses seluruh paket CPNS, TOEFL ITP, materi, dan rumus.
           </p>
         </section>
       ) : (
@@ -171,9 +170,9 @@ export function ProfileView({
                   {user.isSuperadmin ? (
                     <span className="tag tag-lime">Superadmin</span>
                   ) : user.profileCompleted ? (
-                    <span className="tag tag-lime">Peserta CPNS VIP</span>
+                    <span className="tag tag-pass">Akun Aktif</span>
                   ) : (
-                    <span className="tag tag-warn">Biodata Belum Lengkap</span>
+                    <span className="tag tag-warn">Profil Belum Lengkap</span>
                   )}
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--ink-muted)', marginTop: '2px' }}>
@@ -205,8 +204,8 @@ export function ProfileView({
           Nama, WhatsApp, Domisili &amp; Tanggal Lahir
         </h2>
         <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)', marginBottom: '16px' }}>
-          Data profil tersimpan aman di Neon PostgreSQL untuk aktivasi akun Peserta CPNS VIP,
-          sinkronisasi riwayat lintas perangkat, dan informasi kesesuaian usia CPNS.
+          Data profil tersimpan aman untuk sinkronisasi riwayat latihan lintas perangkat dan
+          pengecekan kesesuaian batas usia CPNS.
         </p>
 
         {feedback && (
@@ -344,12 +343,12 @@ export function ProfileView({
               {saving
                 ? 'Menyimpan Biodata...'
                 : onboardingMode
-                  ? 'Simpan Biodata & Masuk Dashboard Peserta CPNS VIP →'
+                  ? 'Simpan & Buka Dashboard Latihan'
                   : 'Simpan Perubahan'}
             </button>
             {!onboardingMode && (
               <button type="button" className="btn btn-ghost" onClick={onGoDashboard}>
-                Buka Dashboard CPNS VIP
+                Buka Dashboard Latihan
               </button>
             )}
           </div>

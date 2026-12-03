@@ -38,6 +38,7 @@ import {
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
 import { FormattedFormulaText } from './FormattedFormulaText';
+import { LockIcon } from './Icons';
 
 interface ExamViewProps {
   activeTrack: ExamTrack;
@@ -935,24 +936,21 @@ export function ExamView({
           </div>
         </header>
 
-        {/* Guest Post-1x-Test Conversion Banner -> Login Google -> Biodata -> Dashboard CPNS VIP */}
+        {/* Post-test prompt for guests to save score and unlock further sessions */}
         {!isVipMember(user) && onOpenLogin && (
-          <section className="ledger-panel vip-post-test-banner" aria-label="Lanjut ke Dashboard Peserta CPNS VIP">
-            <div>
-              <div className="section-kicker" style={{ color: 'var(--brand-blue-ink)' }}>
-                1× Tryout Gratis Selesai · Lanjut Tanpa Batas
-              </div>
+          <section className="ledger-panel post-test-lock-card" aria-label="Simpan skor dan lanjut latihan">
+            <div style={{ flex: '1 1 320px' }}>
               <h2 className="section-title" style={{ marginBottom: '4px' }}>
-                Masuk Google untuk Akses Dashboard Peserta CPNS VIP
+                Simpan skor &amp; lanjutkan latihan berikutnya
               </h2>
-              <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)' }}>
-                Masuk via Google agar hasil ujian ini tersimpan di cloud dan kamu langsung masuk ke
-                Dashboard Peserta CPNS VIP dengan semua latihan CPNS (Sesi 1–3, SKB, TIU 2026),
-                TOEFL ITP (Sesi 1–3), Materi &amp; Rumus terbuka penuh.
+              <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
+                Masuk untuk menyimpan hasil tryout ini dan membuka Sesi 2, Sesi 3, Simulasi SKB,
+                Paket TIU 2026, materi, serta rumus cepat.
               </p>
             </div>
             <button type="button" className="btn btn-primary" onClick={onOpenLogin}>
-              Masuk Google → Dashboard CPNS VIP
+              <LockIcon size={15} />
+              <span>Masuk untuk Lanjut</span>
             </button>
           </section>
         )}

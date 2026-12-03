@@ -711,7 +711,7 @@ export function BlogView({
                       className="btn btn-ghost btn-sm"
                       onClick={() => openArticle(art.slug)}
                     >
-                      Baca Artikel →
+                      Baca Artikel
                     </button>
                   </div>
                 </article>
@@ -873,7 +873,7 @@ export function BlogView({
                     className="btn btn-primary btn-sm"
                     onClick={() => openArticle(art.slug)}
                   >
-                    Baca →
+                    Baca
                   </button>
                 </div>
               </article>
