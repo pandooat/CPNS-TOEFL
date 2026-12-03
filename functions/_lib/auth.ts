@@ -113,6 +113,58 @@ export async function createUserSession(env: CloudflareEnv, userId: string): Pro
   return rawToken;
 }
 
+export function isMissingColumnError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code;
+  const msg = err instanceof Error ? err.message : String(err);
+  return code === '42703' || msg.includes('does not exist');
+}
+
+let profileSchemaEnsurePromise: Promise<boolean> | null = null;
+
+/**
+ * Ensures migration 002 profile columns & indexes exist in Neon PostgreSQL.
+ * All statements are idempotent (ADD COLUMN IF NOT EXISTS / CREATE INDEX IF NOT EXISTS),
+ * executed one statement per query for full @neondatabase/serverless HTTP compatibility.
+ */
+export async function ensureProfileSchema(env: CloudflareEnv): Promise<boolean> {
+  if (!profileSchemaEnsurePromise) {
+    profileSchemaEnsurePromise = (async () => {
+      const sql = getSql(env);
+      await sql`
+        ALTER TABLE users
+          ADD COLUMN IF NOT EXISTS whatsapp TEXT,
+          ADD COLUMN IF NOT EXISTS domicile_province TEXT,
+          ADD COLUMN IF NOT EXISTS domicile_city TEXT,
+          ADD COLUMN IF NOT EXISTS birth_date DATE,
+          ADD COLUMN IF NOT EXISTS profile_completed_at TIMESTAMPTZ,
+          ADD COLUMN IF NOT EXISTS tier TEXT NOT NULL DEFAULT 'member'
+            CHECK (tier IN ('member', 'pro')),
+          ADD COLUMN IF NOT EXISTS tier_expires_at TIMESTAMPTZ,
+          ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'
+            CHECK (role IN ('user', 'superadmin'))
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_users_profile_completed
+          ON users(profile_completed_at)
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_users_tier
+          ON users(tier)
+      `;
+      await sql`
+        ALTER TABLE user_progress
+          ADD COLUMN IF NOT EXISTS participant_profile JSONB
+      `;
+      return true;
+    })().catch((err) => {
+      profileSchemaEnsurePromise = null;
+      console.error('ensureProfileSchema failed:', err);
+      return false;
+    });
+  }
+  return profileSchemaEnsurePromise;
+}
+
 export async function getAuthenticatedUser(
   request: Request,
   env: CloudflareEnv
@@ -126,7 +178,7 @@ export async function getAuthenticatedUser(
   const tokenHash = await sha256Base64Url(rawToken);
   const sql = getSql(env);
 
-  try {
+  const queryExtended = async (): Promise<AuthenticatedUser | null> => {
     const rows = await sql`
       SELECT
         u.id,
@@ -151,11 +203,20 @@ export async function getAuthenticatedUser(
     const row = rows[0] as ExtendedUserRow | undefined;
     if (!row) return null;
     return mapExtendedUserRow(row, env);
+  };
+
+  try {
+    return await queryExtended();
   } catch (err) {
-    // Graceful fallback if Neon migration 002 has not been applied yet
-    const code = (err as { code?: string })?.code;
-    const msg = err instanceof Error ? err.message : String(err);
-    if (code === '42703' || msg.includes('does not exist')) {
+    if (isMissingColumnError(err)) {
+      const migrated = await ensureProfileSchema(env);
+      if (migrated) {
+        try {
+          return await queryExtended();
+        } catch {
+          // fall through to legacy select
+        }
+      }
       const legacyRows = await sql`
         SELECT u.id, u.email, u.name, u.avatar_url
         FROM auth_sessions s

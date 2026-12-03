@@ -1,4 +1,9 @@
-import { getAuthenticatedUser, mapExtendedUserRow } from '../_lib/auth';
+import {
+  ensureProfileSchema,
+  getAuthenticatedUser,
+  isMissingColumnError,
+  mapExtendedUserRow,
+} from '../_lib/auth';
 import {
   getSql,
   isCloudConfigured,
@@ -47,9 +52,9 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
   }
 
   const { name, whatsapp, domicileProvince, domicileCity, birthDate } = validated.data;
+  const sql = getSql(env);
 
-  try {
-    const sql = getSql(env);
+  const runProfileUpdate = async () => {
     const rows = await sql`
       UPDATE users
       SET
@@ -74,30 +79,41 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
         tier_expires_at,
         role
     `;
+    return rows[0];
+  };
 
-    const updatedRow = rows[0];
+  try {
+    let updatedRow;
+    try {
+      updatedRow = await runProfileUpdate();
+    } catch (firstErr) {
+      if (!isMissingColumnError(firstErr)) {
+        throw firstErr;
+      }
+      // Automatically apply idempotent profile schema migration and retry once
+      const migrated = await ensureProfileSchema(env);
+      if (!migrated) {
+        throw firstErr;
+      }
+      updatedRow = await runProfileUpdate();
+    }
+
     if (!updatedRow) {
       return jsonResponse({ error: 'USER_NOT_FOUND', message: 'Akun tidak ditemukan.' }, 404);
     }
 
-    const updatedUser = mapExtendedUserRow(updatedRow as Parameters<typeof mapExtendedUserRow>[0], env);
+    const updatedUser = mapExtendedUserRow(
+      updatedRow as Parameters<typeof mapExtendedUserRow>[0],
+      env
+    );
     return jsonResponse({ ok: true, user: updatedUser }, 200);
   } catch (err) {
-    const code = (err as { code?: string })?.code;
-    const msg = err instanceof Error ? err.message : String(err);
-    if (code === '42703' || msg.includes('does not exist')) {
-      return jsonResponse(
-        {
-          error: 'MIGRATION_REQUIRED',
-          message:
-            'Kolom profil belum tersedia di database. Jalankan db/migrations/002_user_profile_and_tier.sql di Neon SQL Editor.',
-        },
-        503
-      );
-    }
     console.error('POST /api/profile error:', err);
     return jsonResponse(
-      { error: 'DATABASE_ERROR', message: 'Gagal menyimpan profil ke server. Coba lagi sebentar.' },
+      {
+        error: 'DATABASE_ERROR',
+        message: 'Terjadi kendala saat menyimpan data profil. Silakan coba kembali beberapa saat lagi.',
+      },
       500
     );
   }

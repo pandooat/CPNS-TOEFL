@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { calculateAgeFromIso, INDONESIA_PROVINCES } from '../data/indonesiaProvinces';
 import { submitUserProfile, type CloudUser } from '../services/cloudAuth';
+import { GoogleLogoIcon } from './AuthModal';
 
 interface ProfileViewProps {
   user: CloudUser | null;
@@ -53,19 +54,23 @@ export function ProfileView({
 
   if (!user) {
     return (
-      <section className="ledger-panel" style={{ maxWidth: '640px', margin: '0 auto' }}>
-        <div className="section-kicker">Profil Peserta</div>
-        <h1 className="section-title" style={{ fontSize: '24px', marginBottom: '8px' }}>
-          Masuk untuk Melengkapi Profil
+      <section className="ledger-panel" style={{ maxWidth: '560px', margin: '0 auto' }}>
+        <h1 className="page-title" style={{ marginBottom: '8px' }}>
+          Masuk untuk Melengkapi Data Peserta
         </h1>
-        <p style={{ color: 'var(--ink-secondary)', marginBottom: '18px' }}>
-          Masuk dengan akun Google terlebih dahulu, lalu lengkapi Nama, Nomor WhatsApp, Domisili,
-          dan Tanggal Lahir untuk membuka <strong>Dashboard Latihan</strong> beserta seluruh paket
-          CPNS, TOEFL ITP, materi, dan rumus.
+        <p style={{ color: 'var(--ink-secondary)', marginBottom: '20px', fontSize: '14.5px' }}>
+          Hubungkan akun Google terlebih dahulu, lalu lengkapi data diri untuk menyimpan riwayat
+          ujian lintas perangkat dan mengakses seluruh latihan.
         </p>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" onClick={onOpenLogin}>
-            Masuk dengan Google
+          <button
+            type="button"
+            className="google-signin-btn"
+            style={{ width: 'auto' }}
+            onClick={onOpenLogin}
+          >
+            <GoogleLogoIcon size={18} />
+            <span>Masuk dengan Google</span>
           </button>
           <button type="button" className="btn btn-ghost" onClick={onGoDashboard}>
             Kembali ke Beranda
@@ -82,7 +87,7 @@ export function ProfileView({
     if (onboardingMode && !agreed) {
       setFeedback({
         type: 'err',
-        text: 'Centang persetujuan Kebijakan Privasi & Syarat Ketentuan terlebih dahulu.',
+        text: 'Centang persetujuan Kebijakan Privasi dan Syarat & Ketentuan terlebih dahulu.',
       });
       return;
     }
@@ -98,7 +103,10 @@ export function ProfileView({
     setSaving(false);
 
     if (!res.ok || !res.user) {
-      setFeedback({ type: 'err', text: res.message ?? 'Gagal menyimpan biodata profil.' });
+      setFeedback({
+        type: 'err',
+        text: res.message ?? 'Data profil belum dapat disimpan. Silakan coba kembali.',
+      });
       return;
     }
 
@@ -110,30 +118,13 @@ export function ProfileView({
 
     setFeedback({
       type: 'success',
-      text: 'Biodata berhasil disimpan. Seluruh paket latihan di akunmu sudah aktif.',
+      text: 'Data profil berhasil diperbarui.',
     });
   };
 
   return (
-    <div style={{ maxWidth: '760px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {onboardingMode ? (
-        <section className="ledger-panel">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <span className="tag tag-pass">Login Google Berhasil · {user.email}</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
-              Ganti Akun / Keluar
-            </button>
-          </div>
-
-          <h1 className="page-title" style={{ fontSize: '25px', marginBottom: '6px' }}>
-            Lengkapi Profil Peserta
-          </h1>
-          <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: 0 }}>
-            Isi biodata singkat berikut sebelum masuk ke <strong>Dashboard Latihan</strong> untuk
-            mengakses seluruh paket CPNS, TOEFL ITP, materi, dan rumus.
-          </p>
-        </section>
-      ) : (
+    <div style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {!onboardingMode && (
         <section className="ledger-panel">
           <div
             style={{
@@ -172,7 +163,7 @@ export function ProfileView({
                   ) : user.profileCompleted ? (
                     <span className="tag tag-pass">Akun Aktif</span>
                   ) : (
-                    <span className="tag tag-warn">Profil Belum Lengkap</span>
+                    <span className="tag tag-warn">Data Belum Lengkap</span>
                   )}
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--ink-muted)', marginTop: '2px' }}>
@@ -181,14 +172,14 @@ export function ProfileView({
                     ? 'Menyinkronkan...'
                     : syncState === 'error'
                       ? 'Sinkronisasi tertunda'
-                      : 'Cloud aktif'}
+                      : 'Tersinkron'}
                 </div>
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-ghost btn-sm" onClick={onManualSync}>
-                Sinkronkan Cloud
+                Sinkronkan
               </button>
               <button type="button" className="btn btn-danger btn-sm" onClick={onLogout}>
                 Keluar
@@ -199,20 +190,49 @@ export function ProfileView({
       )}
 
       <section className="ledger-panel">
-        <div className="section-kicker">Biodata Peserta</div>
-        <h2 className="section-title" style={{ marginBottom: '6px' }}>
-          Nama, WhatsApp, Domisili &amp; Tanggal Lahir
-        </h2>
-        <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)', marginBottom: '16px' }}>
-          Data profil tersimpan aman untuk sinkronisasi riwayat latihan lintas perangkat dan
-          pengecekan kesesuaian batas usia CPNS.
-        </p>
+        {onboardingMode ? (
+          <div style={{ marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid var(--border-hairline)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
+                marginBottom: '12px',
+              }}
+            >
+              <span className="tag tag-pass">Akun Google terhubung · {user.email}</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
+                Ganti Akun
+              </button>
+            </div>
+
+            <h1 className="page-title" style={{ marginBottom: '6px' }}>
+              Lengkapi Data Peserta
+            </h1>
+            <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+              Data diri ini digunakan untuk pencatatan akun, sinkronisasi riwayat latihan lintas
+              perangkat, serta penyesuaian informasi batas usia seleksi CPNS.
+            </p>
+          </div>
+        ) : (
+          <div style={{ marginBottom: '18px' }}>
+            <h2 className="section-title" style={{ marginBottom: '6px' }}>
+              Data Diri Peserta
+            </h2>
+            <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+              Perbarui nama, kontak WhatsApp, domisili, atau tanggal lahir yang terhubung dengan
+              akunmu.
+            </p>
+          </div>
+        )}
 
         {feedback && (
           <div
             className={`alert-box ${feedback.type === 'success' ? 'alert-success' : 'alert-err'}`}
             role="status"
-            style={{ marginBottom: '14px' }}
+            style={{ marginBottom: '16px' }}
           >
             {feedback.text}
           </div>
@@ -227,24 +247,24 @@ export function ProfileView({
               required
               minLength={2}
               maxLength={120}
-              placeholder="Contoh: Budi Pratama"
+              placeholder="Nama sesuai identitas"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
 
           <label className="form-field">
-            <span className="form-label">Nomor WhatsApp Aktif *</span>
+            <span className="form-label">Nomor WhatsApp *</span>
             <input
               type="tel"
               className="form-input"
               required
-              placeholder="Contoh: 081234567890"
+              placeholder="081234567890"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
             />
             <span className="form-hint">
-              Format Indonesia (08... atau 628...). Digunakan untuk notifikasi jadwal &amp; info tryout.
+              Format nomor Indonesia (08... atau 628...). Digunakan untuk pengingat jadwal seleksi.
             </span>
           </label>
 
@@ -257,7 +277,7 @@ export function ProfileView({
                 value={domicileProvince}
                 onChange={(e) => setDomicileProvince(e.target.value)}
               >
-                <option value="">-- Pilih Provinsi --</option>
+                <option value="">Pilih provinsi</option>
                 {INDONESIA_PROVINCES.map((prov) => (
                   <option key={prov} value={prov}>
                     {prov}
@@ -296,10 +316,10 @@ export function ProfileView({
               <span className="form-hint" style={{ color: 'var(--status-pass)' }}>
                 Usia terhitung: <strong>{age} tahun</strong>{' '}
                 {age <= 35
-                  ? '(Memenuhi batas usia CPNS Umum ≤ 35 tahun)'
+                  ? '(memenuhi batas usia formasi umum CPNS hingga 35 tahun)'
                   : age <= 40
-                    ? '(Memenuhi jalur khusus Dokter/Dosen/Peneliti ≤ 40 tahun & PPPK)'
-                    : '(Sesuai jalur PPPK berdasarkan batas usia jabatan)'}
+                    ? '(memenuhi jalur khusus dokter, dosen, atau peneliti hingga 40 tahun)'
+                    : '(sesuai ketentuan batas usia jalur PPPK)'}
               </span>
             )}
           </label>
@@ -312,8 +332,8 @@ export function ProfileView({
                 onChange={(e) => setAgreed(e.target.checked)}
                 style={{ marginTop: '3px' }}
               />
-              <span style={{ fontSize: '12.5px', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                Saya menyetujui penyimpanan data profil ini sesuai{' '}
+              <span style={{ fontSize: '12.5px', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
+                Saya menyetujui penyimpanan data profil sesuai{' '}
                 <a
                   href="/kebijakan-privasi"
                   onClick={(e) => {
@@ -341,9 +361,9 @@ export function ProfileView({
           <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
             <button type="submit" className="btn btn-primary" disabled={saving}>
               {saving
-                ? 'Menyimpan Biodata...'
+                ? 'Menyimpan data...'
                 : onboardingMode
-                  ? 'Simpan & Buka Dashboard Latihan'
+                  ? 'Simpan & Buka Dashboard'
                   : 'Simpan Perubahan'}
             </button>
             {!onboardingMode && (

@@ -3,6 +3,8 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_SECONDS,
   createUserSession,
+  ensureProfileSchema,
+  isMissingColumnError,
 } from '../../../_lib/auth';
 import {
   clearCookie,
@@ -131,10 +133,10 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
 
     const sql = getSql(env);
     let profileCompleted = false;
-    try {
+    const upsertExtended = async () => {
       const upserted = await sql`
         INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
-        VALUES (${userId}, ${profile.sub}, ${profile.email.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
+        VALUES (${userId}, ${profile.sub}, ${profile.email!.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
         ON CONFLICT (google_sub) DO UPDATE SET
           email = EXCLUDED.email,
           name = CASE
@@ -146,21 +148,27 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
         RETURNING profile_completed_at
       `;
       const row = upserted[0] as { profile_completed_at?: string | Date | null } | undefined;
-      profileCompleted = Boolean(row?.profile_completed_at);
+      return Boolean(row?.profile_completed_at);
+    };
+
+    try {
+      profileCompleted = await upsertExtended();
     } catch (upsertErr) {
-      // Fallback safely if migration 002 columns are not yet present in Neon DB
-      const code = (upsertErr as { code?: string })?.code;
-      const msg = upsertErr instanceof Error ? upsertErr.message : String(upsertErr);
-      if (code === '42703' || msg.includes('does not exist')) {
-        await sql`
-          INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
-          VALUES (${userId}, ${profile.sub}, ${profile.email.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
-          ON CONFLICT (google_sub) DO UPDATE SET
-            email = EXCLUDED.email,
-            name = EXCLUDED.name,
-            avatar_url = EXCLUDED.avatar_url,
-            last_login_at = NOW()
-        `;
+      if (isMissingColumnError(upsertErr)) {
+        const migrated = await ensureProfileSchema(env);
+        if (migrated) {
+          profileCompleted = await upsertExtended();
+        } else {
+          await sql`
+            INSERT INTO users (id, google_sub, email, name, avatar_url, last_login_at)
+            VALUES (${userId}, ${profile.sub}, ${profile.email.toLowerCase()}, ${displayName}, ${avatarUrl}, NOW())
+            ON CONFLICT (google_sub) DO UPDATE SET
+              email = EXCLUDED.email,
+              name = EXCLUDED.name,
+              avatar_url = EXCLUDED.avatar_url,
+              last_login_at = NOW()
+          `;
+        }
       } else {
         throw upsertErr;
       }
