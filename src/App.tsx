@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { AuthModal, type AuthGateContext } from './components/AuthModal';
 import { GuestLandingView } from './components/GuestLandingView';
+import { ThreeLoadingScreen } from './components/ThreeLoadingScreen';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { TOEFL_STARTER_QUESTIONS } from './data/toeflQuestions';
@@ -140,6 +141,28 @@ export function App() {
   const [authNotice, setAuthNotice] = useState<{ type: 'success' | 'warn'; text: string } | null>(
     null
   );
+  const [bootSplashPhase, setBootSplashPhase] = useState<'visible' | 'exiting' | 'hidden'>('visible');
+  const [minBootDone, setMinBootDone] = useState(false);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const minMs = prefersReduced ? 180 : 620;
+    const minTimer = window.setTimeout(() => setMinBootDone(true), minMs);
+    const maxTimer = window.setTimeout(() => setBootSplashPhase('hidden'), 2200);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authLoaded || !minBootDone || bootSplashPhase !== 'visible') return;
+    setBootSplashPhase('exiting');
+    const hideTimer = window.setTimeout(() => setBootSplashPhase('hidden'), 280);
+    return () => window.clearTimeout(hideTimer);
+  }, [authLoaded, minBootDone, bootSplashPhase]);
 
   useEffect(() => {
     saveBank(questions);
@@ -536,6 +559,14 @@ export function App() {
 
   return (
     <div className={`app-shell ${activeView === 'exam' ? 'app-shell-exam' : ''}`}>
+      {bootSplashPhase !== 'hidden' && (
+        <ThreeLoadingScreen
+          variant="fullscreen"
+          exiting={bootSplashPhase === 'exiting'}
+          label="Memuat halaman..."
+        />
+      )}
+
       <TopBar
         activeView={activeView}
         activeTrack={activeTrack}
@@ -578,11 +609,7 @@ export function App() {
         )}
 
         <Suspense
-          fallback={
-            <div className="state-box" role="status" aria-live="polite">
-              <p style={{ fontWeight: 500 }}>Memuat halaman...</p>
-            </div>
-          }
+          fallback={<ThreeLoadingScreen variant="inline" label="Memuat halaman..." />}
         >
           {activeView === 'dashboard' && !user && (
             <GuestLandingView

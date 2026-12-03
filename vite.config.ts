@@ -25,6 +25,7 @@ export default defineConfig({
             './src/data/toeflSession3.ts',
             './src/data/toeflMaterials.ts',
           ],
+          'three-vendor': ['three'],
         },
       },
     },
