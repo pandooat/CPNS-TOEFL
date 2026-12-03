@@ -38,7 +38,7 @@ import {
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
 import { FormattedFormulaText } from './FormattedFormulaText';
-import { LockIcon } from './Icons';
+import { GoogleLogoIcon } from './AuthModal';
 
 interface ExamViewProps {
   activeTrack: ExamTrack;
@@ -948,9 +948,9 @@ export function ExamView({
                 Paket TIU 2026, materi, serta rumus cepat.
               </p>
             </div>
-            <button type="button" className="btn btn-primary" onClick={onOpenLogin}>
-              <LockIcon size={15} />
-              <span>Masuk untuk Lanjut</span>
+            <button type="button" className="google-signin-btn" style={{ width: 'auto' }} onClick={onOpenLogin}>
+              <GoogleLogoIcon size={18} />
+              <span>Masuk dengan Google</span>
             </button>
           </section>
         )}

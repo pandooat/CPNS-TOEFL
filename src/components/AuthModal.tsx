@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { startGoogleLogin } from '../services/cloudAuth';
+import { LockIcon } from './Icons';
 
 export interface AuthGateContext {
   title: string;
@@ -17,9 +18,9 @@ interface AuthModalProps {
   onOpenTerms?: () => void;
 }
 
-export function GoogleLogoIcon() {
+export function GoogleLogoIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
       <path
         fill="#4285F4"
         d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
@@ -60,10 +61,11 @@ export function AuthModal({
 
   if (!open) return null;
 
-  const title = gateContext?.title ?? 'Masuk untuk melanjutkan';
+  const isLockedGate = Boolean(gateContext);
+  const title = gateContext?.title ?? 'Masuk ke LokaUji';
   const description =
     gateContext?.description ??
-    'Gunakan akun Google untuk membuka semua sesi tryout CPNS dan TOEFL ITP, latihan per subtes, 48 topik materi, rumus cepat, serta menyimpan riwayat skor.';
+    'Masuk dengan akun Google untuk membuka semua sesi tryout CPNS dan TOEFL ITP, latihan per subtes, materi belajar, rumus cepat, serta menyimpan riwayat skormu.';
 
   return (
     <div
@@ -78,7 +80,7 @@ export function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        style={{ maxWidth: '480px' }}
+        style={{ maxWidth: '460px' }}
       >
         <div
           style={{
@@ -86,100 +88,96 @@ export function AuthModal({
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             gap: '12px',
-            marginBottom: '14px',
+            marginBottom: '8px',
           }}
         >
-          <div>
-            <h2 id="auth-modal-title" className="section-title">
-              {title}
-            </h2>
+          <div className="auth-lock-emblem">
+            {isLockedGate && (
+              <>
+                <span className="auth-lock-emblem-icon" aria-hidden="true">
+                  <LockIcon size={15} />
+                </span>
+                <span className="auth-lock-emblem-sep" aria-hidden="true" />
+              </>
+            )}
+            <GoogleLogoIcon size={20} />
+            <span className="auth-lock-emblem-text">
+              {isLockedGate ? 'Terkunci · Masuk Google' : 'Akun Google'}
+            </span>
           </div>
+
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             Tutup
           </button>
         </div>
 
-        <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '14px' }}>
+        <h2 id="auth-modal-title" className="section-title" style={{ marginBottom: '8px' }}>
+          {title}
+        </h2>
+
+        <p style={{ fontSize: '14px', color: 'var(--ink-secondary)', marginBottom: '18px' }}>
           {description}
         </p>
 
-        <ul
-          style={{
-            margin: '12px 0 18px',
-            paddingLeft: '18px',
-            fontSize: '13.5px',
-            color: 'var(--ink-primary)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-          }}
-        >
-          <li>
-            <strong>Semua sesi latihan terbuka:</strong> Tryout Akbar CPNS SKD &amp; SKB Sesi 1-3,
-            Paket TIU 2026 (induktif dan matriks 3x3), serta TOEFL ITP Full Test Sesi 1-3.
-          </li>
-          <li>
-            <strong>Materi dan analitik lengkap:</strong> 48 topik materi sering keluar, rumus
-            cepat, target skor, dan analisis keketatan formasi.
-          </li>
-          <li>
-            {localSessionsCount > 0
-              ? `${localSessionsCount} hasil latihan lokalmu akan otomatis tersimpan ke akun cloud.`
-              : 'Seluruh progres dan riwayat ujian tersimpan otomatis lintas perangkat.'}
-          </li>
-        </ul>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <button
+            type="button"
+            className="google-signin-btn google-signin-btn-prominent"
+            onClick={() => startGoogleLogin(gateContext?.returnTo ?? '/dashboard')}
+          >
+            <GoogleLogoIcon size={22} />
+            <span>Masuk dengan Google</span>
+          </button>
 
-        {cloudConfigured ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <button
-              type="button"
-              className="google-signin-btn"
-              onClick={() => startGoogleLogin(gateContext?.returnTo ?? '/dashboard')}
+          {localSessionsCount > 0 && (
+            <p
+              style={{
+                fontSize: '12.5px',
+                color: 'var(--status-pass)',
+                textAlign: 'center',
+                fontWeight: 500,
+              }}
             >
-              <GoogleLogoIcon />
-              <span>Lanjutkan dengan Google</span>
-            </button>
-            <p style={{ fontSize: '12px', color: 'var(--ink-muted)', textAlign: 'center' }}>
-              Dengan melanjutkan, kamu menyetujui{' '}
-              <a
-                href="/syarat-ketentuan"
-                onClick={(e) => {
-                  if (onOpenTerms) {
-                    e.preventDefault();
-                    onClose();
-                    onOpenTerms();
-                  }
-                }}
-              >
-                Syarat &amp; Ketentuan
-              </a>{' '}
-              serta{' '}
-              <a
-                href="/kebijakan-privasi"
-                onClick={(e) => {
-                  if (onOpenPrivacy) {
-                    e.preventDefault();
-                    onClose();
-                    onOpenPrivacy();
-                  }
-                }}
-              >
-                Kebijakan Privasi
-              </a>
-              .
+              {localSessionsCount} hasil latihan lokalmu otomatis tersinkron setelah masuk.
             </p>
-          </div>
-        ) : (
-          <div className="alert-box alert-warn" style={{ marginBottom: 0 }}>
-            <strong>Mode Preview Lokal / Secret Belum Diisi</strong>
-            <p style={{ marginTop: '6px', lineHeight: 1.5 }}>
-              Masukkan <span className="mono">DATABASE_URL</span>,{' '}
-              <span className="mono">GOOGLE_CLIENT_ID</span>, dan{' '}
-              <span className="mono">GOOGLE_CLIENT_SECRET</span> di Cloudflare Pages Environment
-              Variables sesuai panduan <span className="mono">NEON_GOOGLE_AUTH_SETUP.md</span>.
-            </p>
-          </div>
-        )}
+          )}
+
+          {!cloudConfigured && (
+            <div className="alert-box alert-warn" style={{ marginBottom: 0, fontSize: '12.5px' }}>
+              Mode preview lokal: OAuth Google aktif otomatis pada deployment Cloudflare Pages.
+            </div>
+          )}
+
+          <p style={{ fontSize: '12px', color: 'var(--ink-muted)', textAlign: 'center' }}>
+            Dengan melanjutkan, kamu menyetujui{' '}
+            <a
+              href="/syarat-ketentuan"
+              onClick={(e) => {
+                if (onOpenTerms) {
+                  e.preventDefault();
+                  onClose();
+                  onOpenTerms();
+                }
+              }}
+            >
+              Syarat &amp; Ketentuan
+            </a>{' '}
+            serta{' '}
+            <a
+              href="/kebijakan-privasi"
+              onClick={(e) => {
+                if (onOpenPrivacy) {
+                  e.preventDefault();
+                  onClose();
+                  onOpenPrivacy();
+                }
+              }}
+            >
+              Kebijakan Privasi
+            </a>
+            .
+          </p>
+        </div>
       </div>
     </div>
   );

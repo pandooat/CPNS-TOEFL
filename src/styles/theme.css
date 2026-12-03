@@ -154,34 +154,47 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-/* ======================== App Shell (Quiet Neutral Exam Paper Canvas) ======================== */
+/* ======================== App Shell (design.md Blueprint Grid + Soft Ambient Glow) ======================== */
 .app-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-paper);
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 10% 6%, rgba(0, 145, 255, 0.07), transparent 36%),
+    radial-gradient(circle at 90% 10%, rgba(230, 240, 0, 0.11), transparent 34%),
+    radial-gradient(circle, rgba(0, 145, 255, 0.2) 1.5px, transparent 1.5px),
+    linear-gradient(to right, rgba(0, 145, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 145, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, 48px 48px;
+  background-position: 0 0, 0 0, -1px -1px, 0 0, 0 0;
 }
 
 .app-shell-exam {
   background-color: var(--bg-paper);
+  background-image:
+    linear-gradient(to right, rgba(0, 145, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 145, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: 0 0;
 }
 
 .main-container {
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 28px 24px 64px;
 }
 
 .footer-bar {
   border-top: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
+  background-color: rgba(255, 255, 255, 0.94);
   padding: 16px 24px;
 }
 
 .footer-inner {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -203,7 +216,7 @@ p {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 6px;
   color: var(--ink-secondary);
 }
 
@@ -211,20 +224,21 @@ p {
   color: var(--brand-blue-ink);
 }
 
-/* ======================== Top Bar ======================== */
+/* ======================== Top Bar (design.md Vibrant EdTech) ======================== */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-hairline);
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0, 145, 255, 0.14);
 }
 
 .topbar-inner {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
-  min-height: 64px;
-  padding: 8px 24px;
+  min-height: 68px;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -234,26 +248,28 @@ p {
 .brand-wordmark-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
-  padding: 6px 14px 6px 8px;
+  padding: 6px 16px 6px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   background-color: var(--brand-blue-btn);
   color: #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 145, 255, 0.24);
   flex-shrink: 0;
   transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
 .brand-wordmark-btn:hover {
   background-color: var(--brand-blue-hover);
+  transform: translateY(-1px);
 }
 
 .brand-mark-square {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 255, 255, 0.18);
   color: var(--brand-lime);
   display: inline-flex;
   align-items: center;
@@ -263,7 +279,7 @@ p {
 
 .brand-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: #ffffff;
 }
@@ -271,7 +287,7 @@ p {
 .nav-main-links {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .nav-link-btn {
@@ -279,13 +295,13 @@ p {
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 14px;
-  border-radius: 10px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
 }
 
@@ -298,7 +314,7 @@ p {
   background-color: var(--brand-lime);
   border-color: var(--brand-lime-border);
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .nav-link-locked {
@@ -306,8 +322,9 @@ p {
 }
 
 .nav-link-locked:hover {
-  background-color: var(--bg-subtle);
-  color: var(--ink-primary);
+  background-color: var(--brand-blue-soft);
+  border-color: var(--brand-blue-border);
+  color: var(--brand-blue-ink);
 }
 
 .nav-link-live {
@@ -452,10 +469,10 @@ p {
 
 .google-signin-btn {
   width: 100%;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid var(--border-strong);
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--brand-blue-border);
   background-color: var(--bg-surface);
   color: var(--ink-primary);
   font-size: 14px;
@@ -463,24 +480,37 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
   transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
-    transform 120ms var(--ease-out);
+    transform 120ms var(--ease-out), box-shadow 140ms var(--ease-out);
 }
 
 .google-signin-btn:hover {
-  background-color: var(--bg-paper);
-  border-color: var(--brand-blue-border);
+  background-color: var(--brand-lime-soft);
+  border-color: var(--brand-blue);
+  box-shadow: 0 8px 18px rgba(0, 145, 255, 0.14);
+  transform: translateY(-1px);
 }
 
 .google-signin-btn:active {
   transform: scale(0.98);
 }
 
+.google-signin-btn-prominent {
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 700;
+  border: 2px solid var(--brand-blue);
+  background-color: var(--bg-surface);
+  box-shadow: 0 8px 20px rgba(0, 145, 255, 0.16);
+}
+
 .google-signin-btn-sm {
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: 14px;
+  box-shadow: none;
 }
 
 /* ======================== Typography & Page Headers ======================== */
@@ -504,31 +534,31 @@ p {
 
 .page-title {
   font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 28px);
-  font-weight: 700;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--ink-primary);
 }
 
 .section-title {
   font-family: var(--font-display);
-  font-size: clamp(19px, 2.2vw, 22px);
-  font-weight: 600;
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 700;
   line-height: 1.28;
   letter-spacing: -0.015em;
   color: var(--ink-primary);
 }
 
-/* ======================== Controls & Buttons (Nested Radius + 44px Touch Target) ======================== */
+/* ======================== Pill Buttons (design.md Section 3A + 44px Touch Target) ======================== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 8px 18px;
-  border-radius: 10px;
+  padding: 8px 20px;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font-size: 14px;
   font-weight: 600;
@@ -538,7 +568,7 @@ p {
   max-width: 100%;
   overflow-wrap: anywhere;
   transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out),
-    color 150ms var(--ease-out), transform 140ms var(--ease-out);
+    color 150ms var(--ease-out), transform 140ms var(--ease-out), box-shadow 150ms var(--ease-out);
 }
 
 .btn:hover {
@@ -564,12 +594,13 @@ p {
   background-color: var(--brand-blue-btn);
   border-color: var(--brand-blue-btn);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-blue);
 }
 
 .btn-primary:hover:not(:disabled) {
   background-color: var(--brand-blue-hover);
   border-color: var(--brand-blue-hover);
+  transform: translateY(-2px);
 }
 
 .btn-locked {
@@ -579,8 +610,9 @@ p {
 }
 
 .btn-locked:hover:not(:disabled) {
-  background-color: #e6ecf2;
-  border-color: var(--brand-blue-border);
+  background-color: var(--brand-blue-soft);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue-ink);
 }
 
 .btn-lime {
@@ -7028,8 +7060,9 @@ p {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--brand-blue-border);
   background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
   margin-bottom: 16px;
 }
 
@@ -7047,43 +7080,121 @@ p {
   }
 }
 
-/* ======================== Quiet Locked-UI Homepage Workspace (4px Grid + 3-State Reflow) ======================== */
+/* ======================== Vibrant Modern EdTech Landing Page (design.md + unslop polish) ======================== */
 .guest-landing-shell {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 44px;
 }
 
-.guest-hero-section {
+.guest-landing-shell .edtech-hero,
+.guest-landing-shell .featured-gradient-shell,
+.guest-landing-shell .cpns-section,
+.guest-landing-shell .toefl-gradient-shell {
+  margin-bottom: 0;
+}
+
+/* Hero Right Column: Interactive CAT & TOEFL Exam Preview inside design.md Lime Frame */
+.hero-preview-card {
+  background-color: var(--bg-surface);
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-top: 8px;
+  gap: 16px;
 }
 
-.guest-hero-head {
+.hero-preview-head {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 680px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.home-hero-title {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 4.2vw, 44px);
+.hero-preview-title {
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
   color: var(--ink-primary);
 }
 
-.guest-hero-sub {
-  font-size: clamp(15px, 1.5vw, 17px);
-  color: var(--ink-secondary);
-  line-height: 1.6;
-  max-width: 58ch;
+.hero-pg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
+.hero-pg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hero-pg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.hero-pg-top strong {
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.hero-pg-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.hero-pg-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue-btn);
+}
+
+.hero-pg-fill-pass {
+  background-color: var(--status-pass-bright);
+}
+
+.hero-pg-fill-ink {
+  background-color: var(--ink-primary);
+}
+
+.hero-preview-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-preview-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-preview-stat-label {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.hero-preview-stat-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+/* Session Switcher Pills inside Featured Tryout Shell */
 .home-session-bar {
   display: inline-flex;
   align-items: center;
@@ -7097,12 +7208,12 @@ p {
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid var(--border-strong);
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-strong);
   background-color: var(--bg-surface);
   color: var(--ink-secondary);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
     color 140ms var(--ease-out), transform 120ms var(--ease-out);
@@ -7125,9 +7236,9 @@ p {
 }
 
 .home-session-tab.locked:hover {
-  background-color: #e6ecf2;
-  border-color: var(--brand-blue-border);
-  color: var(--ink-primary);
+  background-color: var(--brand-blue-soft);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue-ink);
 }
 
 .home-last-score-strip {
@@ -7137,9 +7248,10 @@ p {
   gap: 16px;
   flex-wrap: wrap;
   padding: 16px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  border: 1.5px solid var(--brand-blue-border);
   background-color: var(--bg-surface);
+  box-shadow: var(--shadow-desk);
 }
 
 .home-last-score-info {
@@ -7151,13 +7263,13 @@ p {
 
 .home-last-score-label {
   font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-muted);
+  font-weight: 600;
+  color: var(--brand-blue-ink);
 }
 
 .home-last-score-title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--ink-primary);
 }
 
@@ -7166,164 +7278,156 @@ p {
   color: var(--ink-secondary);
 }
 
-.guest-tryout-picker {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.guest-tryout-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  border-radius: 16px;
-  border: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.guest-tryout-card.is-locked-card {
-  background-color: var(--bg-surface);
-  border-color: var(--border-strong);
-}
-
-.guest-card-meta-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.guest-card-metric {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-
-.guest-tryout-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--ink-primary);
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-}
-
-.guest-tryout-desc {
-  font-size: 14px;
-  color: var(--ink-secondary);
-  line-height: 1.6;
-}
-
-.guest-tryout-cta {
-  width: 100%;
-  margin-top: auto;
-  min-height: 46px;
-}
-
+/* Clean Section Headers */
 .home-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .guest-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.guest-section-head-copy {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 .home-section-sub {
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--ink-secondary);
-  line-height: 1.5;
+  line-height: 1.55;
+  max-width: 60ch;
 }
 
-/* Section 2: Quiet Locked Module Rows (Distinct Rhythm from Tryout Cards) */
-.locked-module-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.locked-module-row {
-  width: 100%;
-  min-height: 76px;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border-hairline);
+/* Crisp Padlock Badge on Locked Cards (design.md cards + unslop stroke-1.5 SVG) */
+.card-lock-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
   background-color: var(--bg-subtle);
-  color: var(--ink-primary);
-  text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
-    transform 120ms var(--ease-out);
-}
-
-.locked-module-row:hover {
-  background-color: #e8eef4;
-  border-color: var(--brand-blue-border);
-}
-
-.locked-module-row:active {
-  transform: scale(0.99);
-}
-
-.locked-module-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.locked-module-top {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.locked-module-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink-primary);
-  line-height: 1.3;
-}
-
-.locked-module-meta {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-
-.locked-module-desc {
-  font-size: 13px;
-  color: var(--ink-secondary);
-  line-height: 1.45;
-}
-
-.locked-module-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
   color: var(--ink-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
 }
 
-.locked-module-row:hover .locked-module-icon {
+.edtech-package-card-locked {
+  background-color: var(--bg-paper);
+  border-style: dashed;
+  border-color: rgba(30, 41, 59, 0.2);
+}
+
+.edtech-package-card-locked:hover .card-lock-badge,
+.cpns-portrait-btn:hover .card-lock-badge,
+.toefl-card-btn:hover .card-lock-badge {
+  background-color: var(--brand-blue-soft);
+  border-color: var(--brand-blue);
   color: var(--brand-blue-ink);
-  border-color: var(--brand-blue-border);
 }
 
-/* Section 3: Open Public References (3 col desktop -> 2 col tablet -> 1 col mobile) */
+/* Interactive Native Button Variants of design.md Portrait & TOEFL Cards */
+.cpns-portrait-btn {
+  width: 100%;
+  text-align: left;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.cpns-portrait-btn:hover {
+  transform: translateY(-4px);
+  border-color: var(--brand-blue);
+  box-shadow: 0 16px 32px rgba(0, 145, 255, 0.12);
+}
+
+.cpns-portrait-btn:active {
+  transform: scale(0.99);
+}
+
+.cpns-portrait-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cpns-code-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cpns-code-pill-lime {
+  background-color: var(--brand-lime);
+  color: var(--ink-primary);
+}
+
+.cpns-portrait-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.toefl-card-btn {
+  width: 100%;
+  text-align: left;
+  background-color: var(--bg-surface);
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+
+.toefl-card-btn:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.14);
+}
+
+.toefl-card-btn:active {
+  transform: scale(0.99);
+}
+
+/* Public References Grid (3 col desktop -> 2 col tablet -> 1 col mobile) */
 .guest-public-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -7334,16 +7438,23 @@ p {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
-  border-radius: 16px;
+  padding: 22px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background-color: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.guest-public-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand-blue-border);
 }
 
 .guest-ref-meta {
   font-size: 12px;
-  color: var(--ink-muted);
+  font-weight: 600;
+  color: var(--brand-blue-ink);
 }
 
 .guest-ref-actions {
@@ -7362,6 +7473,41 @@ p {
 .guest-ref-actions .guest-ref-btn {
   width: auto;
   margin-top: 0;
+}
+
+/* AuthModal Locked Visual Emblem (Lock + Google Logo paired cleanly) */
+.auth-lock-emblem {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--brand-blue-border);
+  margin-bottom: 12px;
+}
+
+.auth-lock-emblem-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-lock-emblem-sep {
+  width: 1px;
+  height: 18px;
+  background-color: var(--border-strong);
+}
+
+.auth-lock-emblem-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 
 .mobile-sheet-item-locked {
@@ -7390,13 +7536,26 @@ p {
 
 /* Tablet Breakpoint (640px - 1023px): Deliberate 2-column reflow */
 @media (max-width: 1023px) {
-  .guest-public-grid {
+  .edtech-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .guest-public-grid,
+  .featured-3col-grid,
+  .cpns-4col-grid,
+  .toefl-3col-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* Mobile Breakpoint (< 640px): 1-column stack, 16px side padding, 44px touch targets */
 @media (max-width: 639px) {
+  .btn-sm {
+    min-height: 44px;
+    padding: 8px 16px;
+  }
+
   .main-container {
     padding: 20px 16px calc(88px + env(safe-area-inset-bottom, 0px));
   }
@@ -7413,14 +7572,23 @@ p {
     gap: 32px;
   }
 
-  .guest-tryout-picker,
-  .locked-module-grid,
+  .featured-3col-grid,
+  .cpns-4col-grid,
+  .toefl-3col-grid,
   .guest-public-grid {
     grid-template-columns: 1fr;
   }
 
-  .guest-tryout-card {
-    padding: 20px;
+  .featured-gradient-shell,
+  .toefl-gradient-shell {
+    padding: 12px;
+    border-radius: 22px;
+    margin-bottom: 0;
+  }
+
+  .featured-inner-card {
+    padding: 16px;
+    border-radius: 16px;
   }
 
   .home-last-score-strip .btn {
