@@ -888,18 +888,21 @@ export function App() {
       {!(activeView === 'exam' && isExamRunning) && (
         <footer className="footer-bar">
           <div className="footer-inner">
-            <span>© 2026 LokaUji · Latihan CAT CPNS &amp; Simulasi TOEFL ITP</span>
+            <div className="footer-brand">
+              <strong className="footer-brand-name">LokaUji</strong>
+              <span className="footer-brand-desc">Latihan CAT CPNS 2026 &amp; Simulasi TOEFL ITP</span>
+            </div>
             <nav className="footer-links" aria-label="Tautan bawah">
               <a href={buildPathForView('formations')} onClick={(e) => handleFooterLink(e, 'formations')}>
                 Formasi 2026
               </a>
               <a href={buildPathForView('timeline')} onClick={(e) => handleFooterLink(e, 'timeline')}>
-                Jadwal CPNS 2026
+                Jadwal CPNS
+              </a>
+              <a href={buildPathForView('blog')} onClick={(e) => handleFooterLink(e, 'blog')}>
+                Blog &amp; Panduan
               </a>
               <a href="/api/jadwal/kalender.ics">Kalender .ics</a>
-              <a href={buildPathForView('blog')} onClick={(e) => handleFooterLink(e, 'blog')}>
-                Blog &amp; Playbook
-              </a>
               <a href={buildPathForView('privacy')} onClick={(e) => handleFooterLink(e, 'privacy')}>
                 Kebijakan Privasi
               </a>
@@ -907,6 +910,7 @@ export function App() {
                 Syarat &amp; Ketentuan
               </a>
             </nav>
+            <div className="footer-legal">© 2026 LokaUji</div>
           </div>
         </footer>
       )}
