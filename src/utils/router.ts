@@ -8,6 +8,10 @@ export interface ParsedRoute {
 const VIEW_TO_PATH: Record<AppView, string> = {
   dashboard: '/',
   exam: '/ujian',
+  tryout: '/tryout',
+  practice: '/latihan',
+  analytics: '/analisis',
+  leaderboard: '/leaderboard',
   formations: '/formasi',
   materials: '/materi',
   timeline: '/jadwal-cpns',
@@ -24,9 +28,15 @@ const VIEW_TO_PATH: Record<AppView, string> = {
 
 const PATH_TO_VIEW: Record<string, AppView> = {
   '/': 'dashboard',
-  '/latihan': 'dashboard',
+  '/tryout': 'tryout',
+  '/tryout-skd': 'tryout',
+  '/tryout-skb': 'tryout',
+  '/latihan': 'practice',
+  '/analisis': 'analytics',
+  '/leaderboard': 'leaderboard',
   '/ujian': 'exam',
   '/formasi': 'formations',
+  '/cari-formasi': 'formations',
   '/materi': 'materials',
   '/jadwal-cpns': 'timeline',
   '/jadwal': 'timeline',
@@ -74,27 +84,66 @@ export function parseAppLocation(pathname: string, search = ''): ParsedRoute {
   return { view: 'dashboard', blogSlug: null };
 }
 
-export function buildPathForView(view: AppView, blogSlug?: string | null): string {
-  if (view === 'blog' && blogSlug) {
-    return `/blog/${encodeURIComponent(blogSlug)}`;
-  }
-  return VIEW_TO_PATH[view] ?? '/';
+export function parseRouteQuery(search = ''): Record<string, string> {
+  const params = new URLSearchParams(search);
+  const out: Record<string, string> = {};
+  params.forEach((v, k) => {
+    const trimmed = v.trim();
+    if (trimmed) out[k] = trimmed;
+  });
+  return out;
 }
 
-export function pushAppRoute(view: AppView, blogSlug?: string | null): void {
-  const target = buildPathForView(view, blogSlug);
-  const current = normalizePathname(window.location.pathname);
-  if (current === target && !window.location.search) return;
+export function buildPathForView(
+  view: AppView,
+  blogSlug?: string | null,
+  query?: Record<string, string | number | undefined | null>
+): string {
+  const base =
+    view === 'blog' && blogSlug
+      ? `/blog/${encodeURIComponent(blogSlug)}`
+      : (VIEW_TO_PATH[view] ?? '/');
+  if (!query) return base;
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      sp.set(k, String(v).trim());
+    }
+  }
+  const qs = sp.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function pushAppRoute(
+  view: AppView,
+  blogSlug?: string | null,
+  query?: Record<string, string | number | undefined | null>
+): void {
+  const target = buildPathForView(view, blogSlug, query);
+  const current = `${normalizePathname(window.location.pathname)}${window.location.search}`;
+  if (current === target) return;
   window.history.pushState({ view, blogSlug: blogSlug ?? null }, '', target);
 }
 
-export function replaceAppRoute(view: AppView, blogSlug?: string | null): void {
-  const target = buildPathForView(view, blogSlug);
+export function replaceAppRoute(
+  view: AppView,
+  blogSlug?: string | null,
+  query?: Record<string, string | number | undefined | null>
+): void {
+  const target = buildPathForView(view, blogSlug, query);
   window.history.replaceState({ view, blogSlug: blogSlug ?? null }, '', target);
 }
 
 export function getDocumentTitleForRoute(view: AppView): string {
   switch (view) {
+    case 'tryout':
+      return 'Katalog Tryout Akbar SKD, SKB & TOEFL ITP | LokaUji 2026';
+    case 'practice':
+      return 'Latihan Soal Adaptif Per Subtes | LokaUji 2026';
+    case 'analytics':
+      return 'Analisis Skor, Sub-Materi & Kalender Belajar | LokaUji 2026';
+    case 'leaderboard':
+      return 'Leaderboard Nasional Tryout Akbar | LokaUji 2026';
     case 'formations':
       return 'Katalog & Analisis Formasi CPNS 2026 | LokaUji';
     case 'materials':

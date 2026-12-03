@@ -8,6 +8,10 @@ describe('clean URL router', () => {
     expect(parseAppLocation('/materi')).toEqual({ view: 'materials', blogSlug: null });
     expect(parseAppLocation('/jadwal-cpns/')).toEqual({ view: 'timeline', blogSlug: null });
     expect(parseAppLocation('/dashboard')).toEqual({ view: 'progress', blogSlug: null });
+    expect(parseAppLocation('/tryout')).toEqual({ view: 'tryout', blogSlug: null });
+    expect(parseAppLocation('/latihan')).toEqual({ view: 'practice', blogSlug: null });
+    expect(parseAppLocation('/analisis')).toEqual({ view: 'analytics', blogSlug: null });
+    expect(parseAppLocation('/leaderboard')).toEqual({ view: 'leaderboard', blogSlug: null });
     expect(parseAppLocation('/lengkapi-profil')).toEqual({ view: 'onboarding', blogSlug: null });
     expect(parseAppLocation('/rumus')).toEqual({ view: 'mnemonics', blogSlug: null });
     expect(parseAppLocation('/profil')).toEqual({ view: 'profile', blogSlug: null });

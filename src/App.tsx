@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { AuthModal, type AuthGateContext } from './components/AuthModal';
+import { ExamLaunchConfirmModal } from './components/ExamLaunchConfirmModal';
 import { GuestLandingView } from './components/GuestLandingView';
 import { ThreeLoadingScreen } from './components/ThreeLoadingScreen';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
@@ -28,10 +29,19 @@ import {
 import {
   buildPathForView,
   parseAppLocation,
+  parseRouteQuery,
   pushAppRoute,
   replaceAppRoute,
 } from './utils/router';
 import { applyRouteSeoMetadata } from './utils/seoManager';
+import {
+  BOOKMARKED_FORMATIONS_KEY,
+  BOOKMARKED_QUESTIONS_KEY,
+  loadBookmarkedIds,
+  saveBookmarkedIds,
+} from './utils/practiceTaxonomy';
+import type { AnalyticsSubTab } from './components/AnalyticsView';
+import type { TryoutTabType } from './components/TryoutCatalogView';
 
 const BankView = lazy(() => import('./components/BankView').then((m) => ({ default: m.BankView })));
 const ExamView = lazy(() => import('./components/ExamView').then((m) => ({ default: m.ExamView })));
@@ -62,12 +72,25 @@ const ProfileView = lazy(() =>
 const LegalView = lazy(() =>
   import('./components/LegalView').then((m) => ({ default: m.LegalView }))
 );
+const TryoutCatalogView = lazy(() =>
+  import('./components/TryoutCatalogView').then((m) => ({ default: m.TryoutCatalogView }))
+);
+const PracticeBuilderView = lazy(() =>
+  import('./components/PracticeBuilderView').then((m) => ({ default: m.PracticeBuilderView }))
+);
+const AnalyticsView = lazy(() =>
+  import('./components/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const LeaderboardView = lazy(() =>
+  import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView }))
+);
 
 import type {
   AppView,
   ExamLaunchConfig,
   ExamSessionResult,
   ExamTrack,
+  PracticeCategoryFilter,
   UniversalQuestion,
 } from './types/question';
 import { CATEGORY_META, loadSavedBank, loadSavedSessions, saveBank, saveSessions } from './utils/scoring';
@@ -88,6 +111,10 @@ const SSCASN_CHECKLIST_KEY = 'lokauji_sscasn2026_flow_checklist_v1';
 
 const VIEW_TO_FEATURE_GATE: Partial<Record<AppView, GatedFeatureKey>> = {
   progress: 'participant_dashboard',
+  tryout: 'tryout_catalog',
+  practice: 'practice_builder',
+  analytics: 'analytics_hub',
+  leaderboard: 'leaderboard',
   materials: 'materials',
   mnemonics: 'mnemonics',
   bank: 'bank_manager',
@@ -115,11 +142,52 @@ function writeStringArray(key: string, values: string[]): void {
 
 export function App() {
   const initialRoute = parseAppLocation(window.location.pathname, window.location.search);
+  const initialQuery = parseRouteQuery(window.location.search);
 
   const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(initialRoute.blogSlug);
   const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
   const [activeTrack, setActiveTrack] = useState<ExamTrack>('CPNS');
   const [materialGroup, setMaterialGroup] = useState<MaterialGroupPreset>('ALL');
+  const [tryoutTabPreset, setTryoutTabPreset] = useState<TryoutTabType>(
+    initialQuery.tab === 'skb' ? 'SKB' : initialQuery.tab === 'toefl' ? 'TOEFL' : 'SKD'
+  );
+  const [practicePreset, setPracticePreset] = useState<{
+    category: PracticeCategoryFilter;
+    count: number;
+  }>({
+    category: (['TWK', 'TIU', 'TKP', 'CAMPUR', 'SKB', 'TOEFL'].includes(
+      (initialQuery.kategori ?? '').toUpperCase()
+    )
+      ? (initialQuery.kategori ?? 'CAMPUR').toUpperCase()
+      : 'CAMPUR') as PracticeCategoryFilter,
+    count: Number(initialQuery.jumlah) || 10,
+  });
+  const [analyticsTabPreset, setAnalyticsTabPreset] = useState<AnalyticsSubTab>(
+    initialQuery.tab === 'materi' ? 'materi' : initialQuery.tab === 'latihan' ? 'latihan' : 'ringkasan'
+  );
+  const [leaderboardPreset, setLeaderboardPreset] = useState<{
+    officialType: 'skd_real' | 'skb_real' | 'toefl_real';
+    examSet: 1 | 2 | 3;
+  }>({
+    officialType:
+      initialQuery.type === 'skb_real' || initialQuery.type === 'toefl_real'
+        ? initialQuery.type
+        : 'skd_real',
+    examSet: initialQuery.set === '2' ? 2 : initialQuery.set === '3' ? 3 : 1,
+  });
+  const [formasiPreset, setFormasiPreset] = useState<{
+    query: string;
+    educationLevel: string;
+  }>({
+    query: initialQuery.q ?? '',
+    educationLevel: initialQuery.jenjang ?? '',
+  });
+  const [bookmarkedFormationIds, setBookmarkedFormationIds] = useState<string[]>(() =>
+    loadBookmarkedIds(BOOKMARKED_FORMATIONS_KEY)
+  );
+  const [bookmarkedQuestionIds, setBookmarkedQuestionIds] = useState<string[]>(() =>
+    loadBookmarkedIds(BOOKMARKED_QUESTIONS_KEY)
+  );
   const [questions, setQuestions] = useState<UniversalQuestion[]>(() =>
     loadSavedBank(ALL_STARTER_QUESTIONS)
   );
@@ -128,6 +196,7 @@ export function App() {
   const [activeExam, setActiveExam] = useState<ExamLaunchConfig | null>(
     () => loadActiveExamDraft()?.config ?? null
   );
+  const [pendingExamConfig, setPendingExamConfig] = useState<ExamLaunchConfig | null>(null);
   const [isExamRunning, setIsExamRunning] = useState(false);
 
   // Google Auth + Neon Cloud Sync state (No biodata popup, no Pro popup)
@@ -290,15 +359,31 @@ export function App() {
     );
     writeStringArray(SSCASN_CHECKLIST_KEY, mergedChecklist);
 
+    const localFormations = loadBookmarkedIds(BOOKMARKED_FORMATIONS_KEY);
+    const cloudFormations = cloudData.progress.bookmarkedFormationIds ?? [];
+    const mergedFormations = Array.from(new Set([...cloudFormations, ...localFormations]));
+    saveBookmarkedIds(BOOKMARKED_FORMATIONS_KEY, mergedFormations);
+    setBookmarkedFormationIds(mergedFormations);
+
+    const localQuestions = loadBookmarkedIds(BOOKMARKED_QUESTIONS_KEY);
+    const cloudQuestions = cloudData.progress.bookmarkedQuestionIds ?? [];
+    const mergedQuestions = Array.from(new Set([...cloudQuestions, ...localQuestions]));
+    saveBookmarkedIds(BOOKMARKED_QUESTIONS_KEY, mergedQuestions);
+    setBookmarkedQuestionIds(mergedQuestions);
+
     const needsProgressUpload =
       mergedMastered.length !== cloudData.progress.masteredMaterialIds.length ||
-      mergedChecklist.length !== cloudData.progress.sscasnChecklistIds.length;
+      mergedChecklist.length !== cloudData.progress.sscasnChecklistIds.length ||
+      mergedFormations.length !== cloudFormations.length ||
+      mergedQuestions.length !== cloudQuestions.length;
 
     if (localOnlyToUpload.length > 0 || needsProgressUpload) {
       const ok = await syncCloudBatch({
         sessions: localOnlyToUpload.length > 0 ? localOnlyToUpload : undefined,
         masteredMaterialIds: mergedMastered,
         sscasnChecklistIds: mergedChecklist,
+        bookmarkedFormationIds: mergedFormations,
+        bookmarkedQuestionIds: mergedQuestions,
       });
       setSyncState(ok ? 'saved' : 'error');
     } else {
@@ -388,9 +473,9 @@ export function App() {
         handleAccessDenied(decision);
         return;
       }
-      launchExamDirect(config);
+      setPendingExamConfig(config);
     },
-    [user, sessions, handleAccessDenied, launchExamDirect]
+    [user, sessions, handleAccessDenied]
   );
 
   const handleResumeExam = () => {
@@ -435,6 +520,97 @@ export function App() {
     }
   };
 
+  const handleToggleBookmarkFormation = useCallback(
+    (formationId: string) => {
+      setBookmarkedFormationIds((prev) => {
+        const exists = prev.includes(formationId);
+        const next = exists ? prev.filter((id) => id !== formationId) : [formationId, ...prev];
+        saveBookmarkedIds(BOOKMARKED_FORMATIONS_KEY, next);
+        if (user) {
+          void syncCloudBatch({ bookmarkedFormationIds: next });
+        }
+        return next;
+      });
+    },
+    [user]
+  );
+
+  const handleToggleBookmarkQuestion = useCallback(
+    (questionId: string) => {
+      setBookmarkedQuestionIds((prev) => {
+        const exists = prev.includes(questionId);
+        const next = exists ? prev.filter((id) => id !== questionId) : [questionId, ...prev];
+        saveBookmarkedIds(BOOKMARKED_QUESTIONS_KEY, next);
+        if (user) {
+          void syncCloudBatch({ bookmarkedQuestionIds: next });
+        }
+        return next;
+      });
+    },
+    [user]
+  );
+
+  const launchOfficialTryoutPackage = useCallback(
+    (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: 1 | 2 | 3) => {
+      const inSet = questions.filter((q) => (q.examSet ?? 1) === examSet);
+      if (officialType === 'skd_real') {
+        const qs = [
+          ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
+          ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
+          ...inSet.filter((q) => q.category === 'TKP').slice(0, 45),
+        ];
+        if (qs.length > 0) {
+          handleStartExam({
+            title: `Tryout Akbar SKD CPNS 2026 Sesi ${examSet} (${qs.length} Soal · 100 Menit)`,
+            mode: 'cat',
+            officialType: 'skd_real',
+            examSet,
+            shuffleOptions: true,
+            durationMin: 100,
+            questionIds: qs.map((q) => q.id),
+          });
+        }
+        return;
+      }
+      if (officialType === 'skb_real') {
+        const qs = [
+          ...inSet.filter((q) => q.category === 'SKB_BPKP').slice(0, 45),
+          ...inSet.filter((q) => q.category === 'SKB_KEMENKEU').slice(0, 40),
+          ...inSet.filter((q) => q.category === 'CAATS').slice(0, 15),
+        ];
+        if (qs.length > 0) {
+          handleStartExam({
+            title: `Tryout Akbar SKB CPNS 2026 Sesi ${examSet} (${qs.length} Soal · 90 Menit)`,
+            mode: 'cat',
+            officialType: 'skb_real',
+            examSet,
+            shuffleOptions: true,
+            durationMin: 90,
+            questionIds: qs.map((q) => q.id),
+          });
+        }
+        return;
+      }
+      const qs = [
+        ...inSet.filter((q) => q.category === 'TOEFL_LISTENING'),
+        ...inSet.filter((q) => q.category === 'TOEFL_STRUCTURE'),
+        ...inSet.filter((q) => q.category === 'TOEFL_READING'),
+      ];
+      if (qs.length > 0) {
+        handleStartExam({
+          title: `Tryout Akbar TOEFL ITP Sesi ${examSet} (${qs.length} Soal · 50 Menit)`,
+          mode: 'cat',
+          officialType: 'toefl_real',
+          examSet,
+          shuffleOptions: false,
+          durationMin: 50,
+          questionIds: qs.map((q) => q.id),
+        });
+      }
+    },
+    [questions, handleStartExam]
+  );
+
   const handleLogout = async () => {
     await logoutCloud();
     setUser(null);
@@ -443,6 +619,10 @@ export function App() {
       activeView === 'bank' ||
       activeView === 'import' ||
       activeView === 'progress' ||
+      activeView === 'tryout' ||
+      activeView === 'practice' ||
+      activeView === 'analytics' ||
+      activeView === 'leaderboard' ||
       activeView === 'materials' ||
       activeView === 'mnemonics' ||
       activeView === 'profile' ||
@@ -556,9 +736,15 @@ export function App() {
   const cpnsCount = questions.filter((q) => CATEGORY_META[q.category].track === 'CPNS').length;
   const toeflCount = questions.filter((q) => CATEGORY_META[q.category].track === 'TOEFL').length;
   const guestUsedFree = hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed());
+  const useDesktopSidebar =
+    isVipMember(user) && activeView !== 'exam' && activeView !== 'onboarding';
 
   return (
-    <div className={`app-shell ${activeView === 'exam' ? 'app-shell-exam' : ''}`}>
+    <div
+      className={`app-shell ${activeView === 'exam' ? 'app-shell-exam' : ''} ${
+        useDesktopSidebar ? 'app-shell-sidebar' : ''
+      }`}
+    >
       {bootSplashPhase !== 'hidden' && (
         <ThreeLoadingScreen
           variant="fullscreen"
@@ -578,6 +764,7 @@ export function App() {
         sessionsCount={sessions.length}
         hasActiveExam={Boolean(activeExam && activeDraft)}
         hideMobileBottomNav={activeView === 'exam' && isExamRunning}
+        useDesktopSidebar={useDesktopSidebar}
         user={user}
         syncState={syncState}
         onOpenLogin={() => {
@@ -641,8 +828,13 @@ export function App() {
 
           {activeView === 'formations' && (
             <FormasiView
+              key={`${formasiPreset.query}-${formasiPreset.educationLevel}`}
+              initialQuery={formasiPreset.query}
+              initialEducationLevel={formasiPreset.educationLevel}
               user={user}
               hasUsedFreeTryout={guestUsedFree}
+              bookmarkedFormationIds={bookmarkedFormationIds}
+              onToggleBookmarkFormation={handleToggleBookmarkFormation}
               onStartFreeTryout={launchDefaultFreeTryout}
               onOpenVipDashboard={() =>
                 handleNavigateTarget({ view: 'progress', track: 'CPNS' })
@@ -661,6 +853,8 @@ export function App() {
               questions={questions}
               sessions={sessions}
               activeDraft={activeDraft}
+              bookmarkedFormationIds={bookmarkedFormationIds}
+              bookmarkedQuestionCount={bookmarkedQuestionIds.length}
               onResumeExam={handleResumeExam}
               onDiscardActiveExam={handleDiscardActiveExam}
               onDeleteSession={handleDeleteSession}
@@ -668,6 +862,32 @@ export function App() {
               onOpenLogin={() => {
                 setAuthGateContext(null);
                 setAuthModalOpen(true);
+              }}
+              onGoTryout={(tab) => {
+                if (tab) setTryoutTabPreset(tab);
+                navigateToView('tryout');
+              }}
+              onGoPractice={(cat, cnt) => {
+                setPracticePreset({ category: cat ?? 'CAMPUR', count: cnt ?? 10 });
+                navigateToView('practice');
+              }}
+              onGoAnalytics={(tab) => {
+                setAnalyticsTabPreset(tab ?? 'ringkasan');
+                navigateToView('analytics');
+              }}
+              onGoLeaderboard={(officialType, examSet) => {
+                setLeaderboardPreset({
+                  officialType: officialType ?? 'skd_real',
+                  examSet: examSet ?? 1,
+                });
+                navigateToView('leaderboard');
+              }}
+              onGoFormations={(preset) => {
+                setFormasiPreset({
+                  query: preset?.query ?? '',
+                  educationLevel: preset?.educationLevel ?? '',
+                });
+                navigateToView('formations');
               }}
               onGoMaterials={(group) =>
                 handleNavigateTarget({
@@ -688,64 +908,79 @@ export function App() {
                 navigateToView('blog', { blogSlug: 'playbook-lulus-cpns-2026-1x-tes' });
               }}
               onStartSubtestPractice={(cat) => {
-                if (cat === 'TOEFL') {
-                  const toeflQs = questions.filter(
-                    (q) => CATEGORY_META[q.category].track === 'TOEFL' && (q.examSet ?? 1) === 1
-                  );
-                  if (toeflQs.length > 0) {
-                    handleStartExam({
-                      title: `Simulasi TOEFL ITP Sesi 1 (${toeflQs.length} Soal · 50 Menit)`,
-                      mode: 'active',
-                      officialType: 'toefl_real',
-                      examSet: 1,
-                      shuffleOptions: false,
-                      durationMin: 50,
-                      questionIds: toeflQs.map((q) => q.id),
-                    });
-                    return;
-                  }
-                  setActiveTrack('TOEFL');
-                  navigateToView('dashboard');
-                  return;
-                }
-                if (cat === 'SKD') {
-                  const inSet = questions.filter((q) => (q.examSet ?? 1) === 1);
-                  const skdQs = [
-                    ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
-                    ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
-                    ...inSet.filter((q) => q.category === 'TKP').slice(0, 45),
-                  ];
-                  if (skdQs.length > 0) {
-                    handleStartExam({
-                      title: `Simulasi SKD CPNS 2026 (${skdQs.length} Soal · 100 Menit)`,
-                      mode: 'cat',
-                      officialType: 'skd_real',
-                      examSet: 1,
-                      shuffleOptions: true,
-                      durationMin: 100,
-                      questionIds: skdQs.map((q) => q.id),
-                    });
-                    return;
-                  }
-                } else {
-                  const subQs = questions
-                    .filter((q) => q.category === cat && (q.examSet ?? 1) === 1)
-                    .slice(0, 20);
-                  if (subQs.length > 0) {
-                    handleStartExam({
-                      title: `Latihan Fokus ${cat} (${subQs.length} Soal)`,
-                      mode: 'active',
-                      examSet: 1,
-                      shuffleOptions: true,
-                      durationMin: Math.max(15, subQs.length),
-                      questionIds: subQs.map((q) => q.id),
-                    });
-                    return;
-                  }
-                }
-                setActiveTrack('CPNS');
-                navigateToView('dashboard');
+                setPracticePreset({
+                  category: cat === 'SKD' ? 'CAMPUR' : cat,
+                  count: 10,
+                });
+                navigateToView('practice');
               }}
+            />
+          )}
+
+          {activeView === 'tryout' && isVipMember(user) && (
+            <TryoutCatalogView
+              key={tryoutTabPreset}
+              initialTab={tryoutTabPreset}
+              questions={questions}
+              sessions={sessions}
+              activeDraft={activeDraft}
+              onResumeExam={handleResumeExam}
+              onDiscardActiveExam={handleDiscardActiveExam}
+              onStartExam={handleStartExam}
+              onOpenLeaderboard={(officialType, examSet) => {
+                setLeaderboardPreset({ officialType, examSet });
+                navigateToView('leaderboard');
+              }}
+              onGoPractice={() => {
+                setPracticePreset({ category: 'CAMPUR', count: 10 });
+                navigateToView('practice');
+              }}
+            />
+          )}
+
+          {activeView === 'practice' && isVipMember(user) && (
+            <PracticeBuilderView
+              key={`${practicePreset.category}-${practicePreset.count}`}
+              initialCategory={practicePreset.category}
+              initialCount={practicePreset.count}
+              questions={questions}
+              sessions={sessions}
+              bookmarkedQuestionIds={bookmarkedQuestionIds}
+              onToggleBookmarkQuestion={handleToggleBookmarkQuestion}
+              onStartExam={handleStartExam}
+            />
+          )}
+
+          {activeView === 'analytics' && isVipMember(user) && (
+            <AnalyticsView
+              key={analyticsTabPreset}
+              initialTab={analyticsTabPreset}
+              questions={questions}
+              sessions={sessions}
+              onDeleteSession={handleDeleteSession}
+              onGoTryout={() => {
+                setTryoutTabPreset('SKD');
+                navigateToView('tryout');
+              }}
+              onGoPractice={(cat, cnt) => {
+                setPracticePreset({ category: cat ?? 'CAMPUR', count: cnt ?? 10 });
+                navigateToView('practice');
+              }}
+              onGoLeaderboard={() => {
+                setLeaderboardPreset({ officialType: 'skd_real', examSet: 1 });
+                navigateToView('leaderboard');
+              }}
+            />
+          )}
+
+          {activeView === 'leaderboard' && isVipMember(user) && (
+            <LeaderboardView
+              key={`${leaderboardPreset.officialType}-${leaderboardPreset.examSet}`}
+              initialOfficialType={leaderboardPreset.officialType}
+              initialExamSet={leaderboardPreset.examSet}
+              user={user}
+              sessions={sessions}
+              onStartTryoutPackage={launchOfficialTryoutPackage}
             />
           )}
 
@@ -941,6 +1176,19 @@ export function App() {
           </div>
         </footer>
       )}
+
+      <ExamLaunchConfirmModal
+        config={pendingExamConfig}
+        questions={questions}
+        sessions={sessions}
+        activeDraft={activeDraft}
+        onCancel={() => setPendingExamConfig(null)}
+        onConfirm={(cfg) => {
+          setPendingExamConfig(null);
+          launchExamDirect(cfg);
+        }}
+        onResumeExistingDraft={handleResumeExam}
+      />
 
       <AuthModal
         open={authModalOpen}

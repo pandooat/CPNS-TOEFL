@@ -1,4 +1,4 @@
-import type { ExamSessionResult } from '../types/question';
+import type { ExamSessionResult, LeaderboardResponse } from '../types/question';
 
 export type UserTier = 'member' | 'pro';
 
@@ -33,6 +33,8 @@ export interface AuthStateResponse {
 export interface CloudProgress {
   masteredMaterialIds: string[];
   sscasnChecklistIds: string[];
+  bookmarkedFormationIds?: string[];
+  bookmarkedQuestionIds?: string[];
 }
 
 export interface CloudHistoryResponse {
@@ -132,6 +134,12 @@ export async function fetchCloudHistory(): Promise<CloudHistoryResponse | null> 
         sscasnChecklistIds: Array.isArray(data.progress?.sscasnChecklistIds)
           ? data.progress!.sscasnChecklistIds
           : [],
+        bookmarkedFormationIds: Array.isArray(data.progress?.bookmarkedFormationIds)
+          ? data.progress!.bookmarkedFormationIds
+          : [],
+        bookmarkedQuestionIds: Array.isArray(data.progress?.bookmarkedQuestionIds)
+          ? data.progress!.bookmarkedQuestionIds
+          : [],
       },
     };
   } catch {
@@ -157,6 +165,8 @@ export async function syncCloudBatch(payload: {
   sessions?: ExamSessionResult[];
   masteredMaterialIds?: string[];
   sscasnChecklistIds?: string[];
+  bookmarkedFormationIds?: string[];
+  bookmarkedQuestionIds?: string[];
 }): Promise<boolean> {
   try {
     const res = await fetch('/api/history', {
@@ -180,6 +190,32 @@ export async function deleteCloudSession(sessionId: string): Promise<boolean> {
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+export async function fetchCloudLeaderboard(params: {
+  scope: 'package' | 'overall';
+  officialType: 'skd_real' | 'skb_real' | 'toefl_real';
+  examSet: 1 | 2 | 3;
+  minDurationSec: number;
+}): Promise<LeaderboardResponse | null> {
+  try {
+    const qs = new URLSearchParams({
+      scope: params.scope,
+      officialType: params.officialType,
+      examSet: String(params.examSet),
+      minDurationSec: String(params.minDurationSec),
+    });
+    const res = await fetch(`/api/leaderboard?${qs.toString()}`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    const contentType = res.headers.get('content-type') ?? '';
+    if (!res.ok || !contentType.includes('application/json')) return null;
+    return (await res.json()) as LeaderboardResponse;
+  } catch {
+    return null;
   }
 }
 

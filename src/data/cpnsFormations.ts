@@ -1,4 +1,6 @@
 export type TightnessLevel = 'PELUANG_BESAR' | 'SEDANG' | 'KETAT' | 'SANGAT_KETAT';
+export type EducationLevel = 'SLTA' | 'D-III' | 'D-IV / S-1' | 'Profesi' | 'S-2' | 'S-3';
+export type FormationType = 'UMUM' | 'CUMLAUDE' | 'DISABILITAS' | 'PUTRA_PAPUA';
 
 export interface CpnsFormationPreset {
   id: string;
@@ -10,9 +12,17 @@ export interface CpnsFormationPreset {
   estimatedApplicants: number;
   competingMajorsCount: number;
   salaryRange: string;
+  salaryMin: number;
+  salaryMax: number;
+  educationLevel: EducationLevel;
+  majorsPreview: string;
+  formationType: FormationType;
+  ageRange: string;
+  isDisabilityFriendly: boolean;
   skbFormat: string;
   hasExtraSkb: boolean;
   toeflMinScore?: number;
+  requirements: string[];
   mentorNote: string;
 }
 
@@ -27,9 +37,21 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 460,
     competingMajorsCount: 30,
     salaryRange: 'Rp7,38 – 9,17 jt',
+    salaryMin: 7_380_000,
+    salaryMax: 9_170_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Teknik / Sains / Farmasi / Kimia / Biologi / Informatika',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN + Wawancara',
     hasExtraSkb: true,
     toeflMinScore: 450,
+    requirements: [
+      'IPK minimal 3,00 (skala 4,00) dari prodi terakreditasi',
+      'Sertifikat TOEFL ITP / Prediction ≥ 450 (berlaku maks 2 tahun)',
+      'Scan KTP, Ijazah, Transkrip Nilai, Pas Foto latar merah, Surat Lamaran & Pernyataan bermeterai',
+    ],
     mentorNote:
       'Kuota lebar (batas 3x = 114 peserta lolos SKB), penempatan pasti Jakarta Pusat, dan kisaran gaji kompetitif.',
   },
@@ -43,8 +65,20 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 48,
     competingMajorsCount: 3,
     salaryRange: 'Rp8,00 – 8,50 jt',
+    salaryMin: 8_000_000,
+    salaryMax: 8_500_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Teknologi Hasil Perikanan / Ilmu Pangan / Pengolahan Hasil Laut',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: false,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'Lulusan S-1/D-IV linear bidang Pengolahan & Mutu Hasil Perikanan',
+      'IPK minimal 2,75 dari perguruan tinggi terakreditasi',
+      'Tidak ada syarat sertifikat TOEFL dan tidak ada wawancara tambahan',
+    ],
     mentorNote:
       'Hidden gem peluang lolos 1x tes tertinggi: hanya ~3 prodi pesaing se-Indonesia dan materi SKB sangat linear.',
   },
@@ -58,8 +92,19 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 520,
     competingMajorsCount: 35,
     salaryRange: 'Rp8,00 – 8,50 jt',
+    salaryMin: 8_000_000,
+    salaryMax: 8_500_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Perikanan / Kelautan / Biologi / Kimia / Teknologi Pangan',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'IPK minimal 2,75 dan bersedia ditempatkan di seluruh unit kerja KKP',
+      'Kualifikasi pendidikan sesuai daftar prodi pada pengumuman SSCASN KKP',
+    ],
     mentorNote:
       'Kuota sangat besar (297 peserta lanjut ke SKB). Wajib cek rincian unit penempatan pada PDF pengumuman KKP.',
   },
@@ -73,8 +118,19 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 210,
     competingMajorsCount: 12,
     salaryRange: 'Rp6,90 – 8,73 jt',
+    salaryMin: 6_900_000,
+    salaryMax: 8_730_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Kebijakan Publik / Administrasi Negara / Ilmu Gizi / Ekonomi Pembangunan',
+    formationType: 'CUMLAUDE',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN + Wawancara',
     hasExtraSkb: true,
+    requirements: [
+      'Tersedia jalur Umum dan Lulusan Terbaik (Cumlaude, prodi & PTN/PTS akreditasi Unggul/A)',
+      'Surat pernyataan bersedia mengabdi minimal 10 tahun tanpa mengajukan pindah',
+    ],
     mentorNote:
       'Prodi pesaing relatif sempit (9–13 prodi), 100% pusat Jakarta, dan tersedia jalur Cumlaude.',
   },
@@ -88,8 +144,19 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 680,
     competingMajorsCount: 16,
     salaryRange: 'Rp6,36 – 7,70 jt',
+    salaryMin: 6_360_000,
+    salaryMax: 7_700_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Manajemen / Akuntansi / Kesehatan Masyarakat / Gizi / Teknik Industri',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'Lulusan S-1/D-IV relevan dengan IPK minimal 3,00',
+      'Penempatan fleksibel antara Pusat Jakarta dan KPPG wilayah Jawa',
+    ],
     mentorNote:
       'Paling fleksibel jika ingin penempatan Jawa non-Jakarta. Pilih unit pusat (4 kuota/unit) daripada unit 1 kuota agar batas SKB lebih aman.',
   },
@@ -103,9 +170,21 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 620,
     competingMajorsCount: 28,
     salaryRange: 'Rp7,20 – 9,40 jt',
+    salaryMin: 7_200_000,
+    salaryMax: 9_400_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Akuntansi / Manajemen / Ilmu Ekonomi / Hukum / Teknik Informatika',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN (SAIPI, SPIP, CAATs) + Psikotes',
     hasExtraSkb: true,
     toeflMinScore: 450,
+    requirements: [
+      'IPK minimal 3,00 (skala 4,00) dari prodi terakreditasi minimal B / Baik Sekali',
+      'Sertifikat TOEFL ITP / Prediction ≥ 450',
+      'Mengikuti SKB CAT BKN + Psikotes Pengawasan Intern',
+    ],
     mentorNote:
       'Instansi favorit pengawasan intern. Kuasai 5 unsur SPIP, SAIPI, dan analisis data audit (CAATs) sejak awal.',
   },
@@ -119,9 +198,21 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 580,
     competingMajorsCount: 32,
     salaryRange: 'Rp8,50 – 12,00 jt',
+    salaryMin: 8_500_000,
+    salaryMax: 12_000_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Akuntansi / Ilmu Ekonomi / Manajemen Keuangan / Kebijakan Publik / Hukum',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT + Psikotes + Wawancara + Kesehatan',
     hasExtraSkb: true,
     toeflMinScore: 500,
+    requirements: [
+      'IPK minimal 3,25 (Umum) atau 3,50 (Cumlaude)',
+      'Sertifikat TOEFL ITP resmi ETS ≥ 500 (atau IELTS ≥ 6.0)',
+      'Lulus pemeriksaan kesehatan & kebugaran serta wawancara manajerial',
+    ],
     mentorNote:
       'Peminat tinggi dengan skor SKD kompetitif (445+). Wajib siapkan sertifikat TOEFL ITP ≥ 500 dan materi Keuangan Negara/PBJ.',
   },
@@ -135,9 +226,21 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 1120,
     competingMajorsCount: 45,
     salaryRange: 'Rp6,80 – 8,60 jt',
+    salaryMin: 6_800_000,
+    salaryMax: 8_600_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Hukum / Hubungan Internasional / Sastra Inggris / Ilmu Komunikasi / TI',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: false,
     skbFormat: 'SKB CAT + Kesamaptaan + Wawancara + TOEFL',
     hasExtraSkb: true,
     toeflMinScore: 450,
+    requirements: [
+      'Tinggi badan & syarat fisik sesuai pengumuman Kemenimipas',
+      'Sertifikat kemampuan Bahasa Inggris TOEFL ≥ 450',
+      'Tahap SKB mencakup CAT, Kesamaptaan, dan Wawancara Pengamatan Fisik',
+    ],
     mentorNote:
       'Peminat besar dan memiliki tahap kesamaptaan/fisik serta syarat bahasa Inggris. Siapkan fisik & wawancara minimal 4 minggu sebelum SKB.',
   },
@@ -151,9 +254,20 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 780,
     competingMajorsCount: 55,
     salaryRange: 'Rp7,80 – 10,50 jt',
+    salaryMin: 7_800_000,
+    salaryMax: 10_500_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Hubungan Internasional / Hukum / Ekonomi / Ilmu Politik / Sastra Asing',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB Substansi + Bahasa Asing + Wawancara Panel',
     hasExtraSkb: true,
     toeflMinScore: 550,
+    requirements: [
+      'Sertifikat TOEFL ITP ≥ 550 / IELTS ≥ 6.5 (wajib masih berlaku saat mendaftar)',
+      'Tes substansi hubungan internasional, esai bahasa Inggris, dan wawancara panel diplomat',
+    ],
     mentorNote:
       'Salah satu formasi paling selektif secara nasional. Syarat TOEFL ITP ≥ 550 / IELTS ≥ 6.5 dan penguasaan isu diplomasi global mutlak.',
   },
@@ -167,9 +281,20 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 900,
     competingMajorsCount: 38,
     salaryRange: 'Rp7,00 – 9,20 jt',
+    salaryMin: 7_000_000,
+    salaryMax: 9_200_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Ilmu Hukum / Teknik Informatika / Sistem Informasi',
+    formationType: 'UMUM',
+    ageRange: '18 – 27 th (Jaksa) / 35 th (Prakom)',
+    isDisabilityFriendly: false,
     skbFormat: 'SKB CAT + Psikotes + Kesehatan + Wawancara',
     hasExtraSkb: true,
     toeflMinScore: 450,
+    requirements: [
+      'Batas usia khusus Calon Jaksa maks 27 tahun; Pranata Komputer maks 35 tahun',
+      'Sertifikat TOEFL ≥ 450 serta bebas buta warna & lulus tes kesehatan/kejiwaan',
+    ],
     mentorNote:
       'Seleksi multi-tahap dengan peminat tinggi. Kunci skor SKD aman ≥ 445 agar tidak tergeser pada kuota 3x formasi.',
   },
@@ -183,8 +308,19 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 540,
     competingMajorsCount: 18,
     salaryRange: 'Rp6,50 – 8,20 jt',
+    salaryMin: 6_500_000,
+    salaryMax: 8_200_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'S-1 Statistika / Sains Data / Matematika / Ilmu Komputer / Informatika',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'Lulusan S-1/D-IV Statistika, Matematika, Sains Data, atau Ilmu Komputer',
+      'SKB 100% CAT BKN tanpa wawancara tambahan',
+    ],
     mentorNote:
       'Kuota nasional sangat lebar dan SKB 100% CAT BKN. Cocok bagi pelamar berlatar belakang data, statistika, atau komputasi.',
   },
@@ -198,8 +334,19 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 410,
     competingMajorsCount: 15,
     salaryRange: 'Rp6,40 – 8,50 jt',
+    salaryMin: 6_400_000,
+    salaryMax: 8_500_000,
+    educationLevel: 'D-III',
+    majorsPreview: 'D-III / D-IV Analis Kesehatan / Kesehatan Masyarakat / Keperawatan',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'Memiliki STR aktif (untuk jabatan tenaga kesehatan tertentu sesuai KepmenPAN-RB)',
+      'SKB 100% CAT BKN terstandardisasi',
+    ],
     mentorNote:
       'Kuota besar dengan syarat kualifikasi teknis/STR spesifik sehingga persaingan prodi lebih terukur.',
   },
@@ -213,9 +360,20 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 420,
     competingMajorsCount: 8,
     salaryRange: 'Rp6,20 – 8,80 jt',
+    salaryMin: 6_200_000,
+    salaryMax: 8_800_000,
+    educationLevel: 'S-2',
+    majorsPreview: 'S-2 / S-3 Linear sesuai Prodi Perguruan Tinggi Negeri tujuan',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th (S-2) / 40 th (S-3)',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT + Microteaching + Wawancara',
     hasExtraSkb: true,
     toeflMinScore: 500,
+    requirements: [
+      'Ijazah Magister (S-2) atau Doktor (S-3) terakreditasi',
+      'SKB meliputi Etika & Tri Dharma, Microteaching, dan Wawancara akademik',
+    ],
     mentorNote:
       'Alokasi terbesar kedua nasional dengan syarat S-2 spesifik prodi. Pastikan kesiapan microteaching dan riset.',
   },
@@ -229,8 +387,19 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 560,
     competingMajorsCount: 350,
     salaryRange: 'Rp2,79 – 8,00 jt',
+    salaryMin: 2_790_000,
+    salaryMax: 8_000_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'Terbuka lintas ~350 prodi S-1 / D-IV (Kearsipan, Administrasi, Ilmu Sosial, dll.)',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: true,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'Terbuka untuk sangat banyak program studi S-1/D-IV',
+      'Wajib perhatikan rasio keketatan tinggi sebelum mengunci pendaftaran',
+    ],
     mentorNote:
       'Waspada jebakan rasio keketatan! Meskipun total kuota nasional besar, jabatan ini dibuka untuk ~350 prodi S-1 sehingga pelamar membludak.',
   },
@@ -244,9 +413,46 @@ export const CPNS_2026_FORMATIONS: CpnsFormationPreset[] = [
     estimatedApplicants: 135,
     competingMajorsCount: 94,
     salaryRange: 'Rp2,79 – 9,02 jt',
+    salaryMin: 2_790_000,
+    salaryMax: 9_020_000,
+    educationLevel: 'D-IV / S-1',
+    majorsPreview: 'Terbuka ~94 prodi S-1 Sosial, Kesehatan, Komunikasi, Psikologi',
+    formationType: 'UMUM',
+    ageRange: '18 – 35 th',
+    isDisabilityFriendly: false,
     skbFormat: 'SKB CAT BKN 100%',
     hasExtraSkb: false,
+    requirements: [
+      'IPK minimal 2,75 dan bersedia ditempatkan sesuai unit pilihan',
+      'Kuota 1 kursi per unit -> hanya 3 peserta terbaik SKD yang lolos ke SKB',
+    ],
     mentorNote:
       'Sangat berisiko tinggi: kuota hanya 1 kursi per unit dengan ~94 prodi pesaing (hanya 3 orang lolos SKB).',
+  },
+  {
+    id: 'kemenimipas-pengaman-slta',
+    agency: 'Kementerian Imigrasi dan Pemasyarakatan (Kemenimipas)',
+    agencyShort: 'Kemenimipas',
+    roleTitle: 'Pengaman Pemasyarakatan Pemula (SLTA)',
+    locationNote: 'UPT Imigrasi & Pemasyarakatan seluruh Indonesia',
+    quota: 2644,
+    estimatedApplicants: 42000,
+    competingMajorsCount: 1,
+    salaryRange: 'Rp5,24 – 6,55 jt',
+    salaryMin: 5_242_880,
+    salaryMax: 6_553_600,
+    educationLevel: 'SLTA',
+    majorsPreview: 'SLTA / SMA / SMK / MA Sederajat',
+    formationType: 'UMUM',
+    ageRange: '18 – 28 th',
+    isDisabilityFriendly: false,
+    skbFormat: 'SKB CAT + Kesamaptaan + Wawancara',
+    hasExtraSkb: true,
+    requirements: [
+      'Lulusan SLTA/SMA/SMK/MA sederajat terdaftar di Kemendikbud/Kemenag',
+      'Usia 18–28 tahun, syarat tinggi badan & kesehatan fisik sesuai ketentuan Kemenimipas',
+    ],
+    mentorNote:
+      'Formasi SLTA dengan alokasi terbesar nasional (2.644 kursi). Kunci skor SKD ≥ 410 serta latihan fisik lari/push-up/sit-up sejak dini.',
   },
 ];

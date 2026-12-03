@@ -132,6 +132,10 @@ export interface ImportReport {
 export type AppView =
   | 'dashboard'
   | 'progress'
+  | 'tryout'
+  | 'practice'
+  | 'analytics'
+  | 'leaderboard'
   | 'formations'
   | 'materials'
   | 'timeline'
@@ -144,6 +148,48 @@ export type AppView =
   | 'profile'
   | 'privacy'
   | 'terms';
+
+export type PracticeCategoryFilter = 'TWK' | 'TIU' | 'TKP' | 'CAMPUR' | 'SKB' | 'TOEFL';
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  domicileProvince: string | null;
+  domicileCity: string | null;
+  avatarUrl: string | null;
+  /** Skor resmi untuk peringkat: percobaan ke-1 Mode CAT (atau rata-rata di Peringkat Umum) */
+  score: number;
+  maxScore: number;
+  twkScore?: number | null;
+  tiuScore?: number | null;
+  tkpScore?: number | null;
+  toeflScaled?: number | null;
+  listeningScaled?: number | null;
+  structureScaled?: number | null;
+  readingScaled?: number | null;
+  passedPg: boolean;
+  durationSec: number;
+  completedAt: string;
+  /** Keterangan skor terbaik + percobaan keberapa (Decision #2A) */
+  bestScore: number;
+  bestAttemptNumber: number;
+  totalAttempts: number;
+  isCurrentUser: boolean;
+}
+
+export interface LeaderboardResponse {
+  configured: boolean;
+  scope: 'package' | 'overall';
+  officialType: 'skd_real' | 'skb_real' | 'toefl_real';
+  examSet: 1 | 2 | 3;
+  minDurationSec: number;
+  totalParticipants: number;
+  myRank: number | null;
+  myPercentile: number | null;
+  myEntry: LeaderboardEntry | null;
+  entries: LeaderboardEntry[];
+}
 
 export type FrequencyTier = 'WAJIB_KUASAI' | 'SERING_KELUAR' | 'LUMBUNG_POIN';
 

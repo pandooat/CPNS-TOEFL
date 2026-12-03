@@ -23,6 +23,10 @@ export type GatedFeatureKey =
   | 'tiu_2026_pack'
   | 'subtest_practice'
   | 'participant_dashboard'
+  | 'tryout_catalog'
+  | 'practice_builder'
+  | 'analytics_hub'
+  | 'leaderboard'
   | 'materials'
   | 'mnemonics'
   | 'bank_manager'
@@ -128,6 +132,26 @@ export function evaluateFeatureAccess(
       title: 'Masuk untuk membuka Dashboard Latihan',
       desc: 'Masuk dengan akun Google untuk melihat analisis skor, target formasi, riwayat ujian, dan seluruh paket latihan.',
       returnTo: '/dashboard',
+    },
+    tryout_catalog: {
+      title: 'Masuk untuk membuka Katalog Tryout Akbar',
+      desc: 'Masuk dengan akun Google untuk membuka Tryout Akbar SKD, SKB, TIU 2026, dan TOEFL ITP Sesi 1–3 lengkap dengan Leaderboard.',
+      returnTo: '/tryout',
+    },
+    practice_builder: {
+      title: 'Masuk untuk membuka Latihan Adaptif',
+      desc: 'Masuk dengan akun Google untuk memilih sub-tes TWK, TIU, TKP, SKB, dan TOEFL secara spesifik lengkap dengan pembahasan.',
+      returnTo: '/latihan',
+    },
+    analytics_hub: {
+      title: 'Masuk untuk membuka Analisis Skor & Sub-Materi',
+      desc: 'Masuk dengan akun Google untuk melihat kelemahan sub-materi, pola TKP, kecepatan per soal, dan kalender belajar 30 hari.',
+      returnTo: '/analisis',
+    },
+    leaderboard: {
+      title: 'Masuk untuk melihat Leaderboard Tryout Akbar',
+      desc: 'Masuk dengan akun Google dan lengkapi biodata untuk melihat peringkat nasional Tryout Akbar dan posisimu di antara peserta lain.',
+      returnTo: '/leaderboard',
     },
     materials: {
       title: 'Masuk untuk membuka Materi Sering Keluar',

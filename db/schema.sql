@@ -57,11 +57,17 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
 CREATE INDEX IF NOT EXISTS idx_exam_sessions_user_completed
   ON exam_sessions(user_id, completed_at DESC);
 
--- Progres belajar lintas perangkat: materi dikuasai, checklist SSCASN, & target formasi.
+CREATE INDEX IF NOT EXISTS idx_exam_sessions_leaderboard
+  ON exam_sessions(official_type, exam_set, mode, completed_at ASC)
+  WHERE mode = 'cat' AND official_type IS NOT NULL;
+
+-- Progres belajar lintas perangkat: materi dikuasai, checklist SSCASN, bookmark, & target formasi.
 CREATE TABLE IF NOT EXISTS user_progress (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   mastered_material_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
   sscasn_checklist_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  bookmarked_formation_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  bookmarked_question_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
   participant_profile JSONB,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
