@@ -1302,6 +1302,12 @@ p {
   gap: 10px;
 }
 
+.warmup-row .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 44px;
+}
+
 /* Subtest Practice List (Clean Rows — High Scanability, Low Visual Noise) */
 .subtest-section {
   margin-bottom: 28px;
