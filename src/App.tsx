@@ -1147,7 +1147,7 @@ export function App() {
         </Suspense>
       </main>
 
-      {!(activeView === 'exam' && isExamRunning) && (
+      {!isVipMember(user) && !(activeView === 'exam' && isExamRunning) && (
         <footer className="footer-bar">
           <div className="footer-inner">
             <div className="footer-brand">
