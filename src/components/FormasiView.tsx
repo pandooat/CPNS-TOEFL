@@ -1,10 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  CPNS_2026_FORMATIONS,
-  type CpnsFormationPreset,
-  type EducationLevel,
-  type TightnessLevel,
-} from '../data/cpnsFormations';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CPNS_2026_FORMATIONS, type EducationLevel } from '../data/cpnsFormations';
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
 import {
@@ -14,12 +9,25 @@ import {
   type CustomFormationInput,
 } from '../utils/formationAdvisor';
 import {
+  OPPORTUNITY_TIER_META,
+  formatCompactId,
+  formatDecimalId,
+  formatMillionsRupiah,
+  formatUpdatedDateId,
+  getShortEventLabel,
+  loadSscasnInsightsBundle,
+  type SpotlightFormationRow,
+  type SscasnInsightsBundle,
+} from '../utils/formasiInsightsEngine';
+import {
   filterAndSortSscasnFormations,
   formatRupiahShort,
   loadSscasnStaticDataset,
+  type OpportunityTier,
   type SscasnDatasetBundle,
   type SscasnFormationRecord,
 } from '../utils/sscasnFormationLoader';
+import { FormasiInsightsPanel, type InsightDrillDownParams } from './FormasiInsightsPanel';
 import { LockIcon } from './Icons';
 
 interface FormasiViewProps {
@@ -35,14 +43,8 @@ interface FormasiViewProps {
   onGoBlog: () => void;
 }
 
-const TIGHTNESS_LABELS: Record<TightnessLevel, { label: string; tagClass: string }> = {
-  PELUANG_BESAR: { label: 'Peluang Besar', tagClass: 'tag-pass' },
-  SEDANG: { label: 'Persaingan Sedang', tagClass: 'tag-blue' },
-  KETAT: { label: 'Ketat', tagClass: 'tag-warn' },
-  SANGAT_KETAT: { label: 'Sangat Ketat', tagClass: 'tag-err' },
-};
-
 const PAGE_SIZE = 24;
+const DEFAULT_EVENT_ID = '01a1f6d0-b9de-7098-8ffc-ea929f5ad285';
 
 export function FormasiView({
   initialQuery = '',
@@ -56,235 +58,317 @@ export function FormasiView({
   onGoTimeline,
   onGoBlog,
 }: FormasiViewProps) {
-  const [sourceTab, setSourceTab] = useState<'curated' | 'sscasn' | 'custom'>('curated');
+  const hasInitialFilter = Boolean(initialQuery.trim() || initialEducationLevel.trim());
+  const [activeTab, setActiveTab] = useState<'insights' | 'catalog'>(
+    hasInitialFilter ? 'catalog' : 'insights'
+  );
+  const [selectedEventId, setSelectedEventId] = useState<string>(DEFAULT_EVENT_ID);
+
+  // Insights & Dataset State (with explicit error state per R-27)
+  const [insightsBundle, setInsightsBundle] = useState<SscasnInsightsBundle | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(true);
+  const [insightsError, setInsightsError] = useState(false);
+
+  const [datasetBundle, setDatasetBundle] = useState<SscasnDatasetBundle | null>(null);
+  const [datasetLoading, setDatasetLoading] = useState(true);
+  const [datasetError, setDatasetError] = useState(false);
+
+  // Catalog Filters
   const [query, setQuery] = useState(initialQuery);
   const [eduFilter, setEduFilter] = useState<string>(initialEducationLevel);
   const [agencyFilter, setAgencyFilter] = useState<string>('');
-  const [levelFilter, setLevelFilter] = useState<'ALL' | TightnessLevel>('ALL');
   const [formationTypeFilter, setFormationTypeFilter] = useState<string>('');
-  const [sortBy, setSortBy] = useState<'relevant' | 'salary_desc' | 'quota_desc' | 'chance_best'>('relevant');
-  const [toeflOnly, setToeflOnly] = useState(false);
-  const [disabilityOnly, setDisabilityOnly] = useState(false);
+  const [tierFilter, setTierFilter] = useState<'' | OpportunityTier>('');
+  const [sortBy, setSortBy] = useState<
+    'relevant' | 'opportunity_desc' | 'majors_asc' | 'salary_desc' | 'quota_desc' | 'age_desc'
+  >('relevant');
   const [onlySalary, setOnlySalary] = useState(false);
+  const [disabilityOnly, setDisabilityOnly] = useState(false);
+  const [butuhStrOnly, setButuhStrOnly] = useState(false);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
-  const [sscasnPage, setSscasnPage] = useState(1);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const [sscasnBundle, setSscasnBundle] = useState<SscasnDatasetBundle | null>(null);
-  const [sscasnLoading, setSscasnLoading] = useState(false);
-
-  const [selectedTargetId, setSelectedTargetId] = useState<string>(
-    () => loadParticipantProfile().selectedFormationId
-  );
-  const [customForm, setCustomForm] = useState<CustomFormationInput>(
-    () => loadParticipantProfile().customFormation
-  );
   const [targetToast, setTargetToast] = useState<string | null>(null);
-  const [detailPreset, setDetailPreset] = useState<CpnsFormationPreset | null>(null);
-  const [detailSscasn, setDetailSscasn] = useState<SscasnFormationRecord | null>(null);
+  const [detailRecord, setDetailRecord] = useState<SscasnFormationRecord | null>(null);
 
+  const topRef = useRef<HTMLDivElement | null>(null);
   const isVip = isVipMember(user);
   const bookmarkSet = useMemo(() => new Set(bookmarkedFormationIds), [bookmarkedFormationIds]);
 
-  // Lazy-load static SSCASN dataset (/data-formasi/formasi.json) when user opens SSCASN tab or once in background
-  useEffect(() => {
-    let cancelled = false;
-    setSscasnLoading(true);
-    loadSscasnStaticDataset().then((bundle) => {
-      if (cancelled) return;
-      setSscasnBundle(bundle);
-      setSscasnLoading(false);
+  const fetchInsights = useCallback((force = false) => {
+    setInsightsLoading(true);
+    setInsightsError(false);
+    return loadSscasnInsightsBundle('/data-formasi/insights.json', force).then((bundle) => {
+      if (!bundle) {
+        setInsightsError(true);
+        setInsightsLoading(false);
+        return;
+      }
+      setInsightsBundle(bundle);
+      if (bundle.primaryEventId) {
+        setSelectedEventId((cur) => (bundle.byEvent[cur] ? cur : bundle.primaryEventId));
+      }
+      setInsightsLoading(false);
     });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   useEffect(() => {
-    setSscasnPage(1);
-  }, [query, eduFilter, agencyFilter, formationTypeFilter, sortBy, onlySalary, disabilityOnly, bookmarkedOnly]);
+    void fetchInsights(false);
+  }, [fetchInsights]);
 
-  const handleSelectFormationTarget = (
-    formationId: string,
-    roleTitle: string,
-    recommendedSkd: number,
-    toeflMin?: number
-  ) => {
-    const cur = loadParticipantProfile();
-    saveParticipantProfile({
-      ...cur,
-      formationMode: 'preset',
-      selectedFormationId: formationId,
-      targetSkdTotal: Math.max(cur.targetSkdTotal, recommendedSkd),
-      targetToefl: toeflMin ? Math.max(cur.targetToefl, toeflMin) : cur.targetToefl,
-    });
-    setSelectedTargetId(formationId);
-    setTargetToast(
-      `Target utama "${roleTitle}" disimpan. ${
-        isVip
-          ? 'Langsung aktif di Dashboard & Analisis.'
-          : 'Otomatis tersambung ke Dashboard setelah kamu masuk.'
-      }`
+  const activeEventMeta = useMemo(() => {
+    if (!insightsBundle) return null;
+    return (
+      insightsBundle.events.find((e) => e.eventId === selectedEventId) ??
+      insightsBundle.events[0] ??
+      null
     );
-    window.setTimeout(() => setTargetToast(null), 4200);
-  };
+  }, [insightsBundle, selectedEventId]);
 
-  const curatedAgencies = useMemo(
-    () => Array.from(new Set(CPNS_2026_FORMATIONS.map((f) => f.agency))).sort((a, b) => a.localeCompare(b, 'id')),
-    []
-  );
+  const activeInsights = useMemo(() => {
+    if (!insightsBundle) return null;
+    return (
+      insightsBundle.byEvent[selectedEventId] ??
+      insightsBundle.byEvent[insightsBundle.primaryEventId] ??
+      null
+    );
+  }, [insightsBundle, selectedEventId]);
 
-  const enrichedCurated = useMemo(
-    () =>
-      CPNS_2026_FORMATIONS.map((f) => ({
-        formation: f,
-        report: analyzeFormationTightness(f, CPNS_2026_FORMATIONS),
-      })),
-    []
-  );
+  const activeDatasetUrl = activeEventMeta?.datasetUrl ?? '/data-formasi/formasi.json';
 
-  const filteredCurated = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = enrichedCurated.filter(({ formation, report }) => {
-      if (levelFilter !== 'ALL' && report.level !== levelFilter) return false;
-      if (eduFilter && formation.educationLevel !== eduFilter) return false;
-      if (agencyFilter && formation.agency !== agencyFilter) return false;
-      if (toeflOnly && !formation.toeflMinScore) return false;
-      if (disabilityOnly && !formation.isDisabilityFriendly) return false;
-      if (bookmarkedOnly && !bookmarkSet.has(formation.id)) return false;
-      if (!q) return true;
-      return (
-        formation.agency.toLowerCase().includes(q) ||
-        formation.agencyShort.toLowerCase().includes(q) ||
-        formation.roleTitle.toLowerCase().includes(q) ||
-        formation.majorsPreview.toLowerCase().includes(q) ||
-        formation.locationNote.toLowerCase().includes(q) ||
-        formation.mentorNote.toLowerCase().includes(q)
-      );
+  const fetchCatalog = useCallback((url: string, force = false) => {
+    setDatasetLoading(true);
+    setDatasetError(false);
+    return loadSscasnStaticDataset(url, force).then((bundle) => {
+      if (!bundle) {
+        setDatasetError(true);
+        setDatasetLoading(false);
+        return;
+      }
+      setDatasetBundle(bundle);
+      setDatasetLoading(false);
     });
+  }, []);
 
-    if (sortBy === 'salary_desc') {
-      return [...list].sort((a, b) => b.formation.salaryMax - a.formation.salaryMax);
-    }
-    if (sortBy === 'quota_desc') {
-      return [...list].sort((a, b) => b.formation.quota - a.formation.quota);
-    }
-    if (sortBy === 'chance_best') {
-      return [...list].sort((a, b) => a.report.ratioPerSeat - b.report.ratioPerSeat);
-    }
-    return list;
-  }, [
-    enrichedCurated,
-    query,
-    levelFilter,
-    eduFilter,
-    agencyFilter,
-    toeflOnly,
-    disabilityOnly,
-    bookmarkedOnly,
-    bookmarkSet,
-    sortBy,
-  ]);
+  useEffect(() => {
+    void fetchCatalog(activeDatasetUrl, false);
+  }, [activeDatasetUrl, fetchCatalog]);
 
-  const filteredSscasn = useMemo(() => {
-    if (!sscasnBundle) return [];
-    return filterAndSortSscasnFormations(sscasnBundle.items, {
-      query,
-      educationLevel: eduFilter,
-      agency: agencyFilter,
-      formationType: formationTypeFilter,
-      sortBy: sortBy === 'chance_best' ? 'quota_desc' : sortBy,
-      onlyWithSalary: onlySalary,
-      disabilityOnly,
-      bookmarkedOnly,
-      bookmarkedIds: bookmarkSet,
-    });
+  // Close modal on Escape key (R-32)
+  useEffect(() => {
+    if (!detailRecord) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDetailRecord(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [detailRecord]);
+
+  useEffect(() => {
+    setPage(1);
   }, [
-    sscasnBundle,
+    selectedEventId,
     query,
     eduFilter,
     agencyFilter,
     formationTypeFilter,
+    tierFilter,
     sortBy,
     onlySalary,
     disabilityOnly,
+    butuhStrOnly,
+    bookmarkedOnly,
+  ]);
+
+  const filteredItems = useMemo(() => {
+    if (!datasetBundle) return [];
+    return filterAndSortSscasnFormations(datasetBundle.items, {
+      query,
+      educationLevel: eduFilter,
+      agency: agencyFilter,
+      formationType: formationTypeFilter,
+      opportunityTier: tierFilter,
+      sortBy,
+      onlyWithSalary: onlySalary,
+      disabilityOnly,
+      butuhStrOnly,
+      bookmarkedOnly,
+      bookmarkedIds: bookmarkSet,
+    });
+  }, [
+    datasetBundle,
+    query,
+    eduFilter,
+    agencyFilter,
+    formationTypeFilter,
+    tierFilter,
+    sortBy,
+    onlySalary,
+    disabilityOnly,
+    butuhStrOnly,
     bookmarkedOnly,
     bookmarkSet,
   ]);
 
-  const sscasnTotalPages = Math.max(1, Math.ceil(filteredSscasn.length / PAGE_SIZE));
-  const sscasnPageItems = useMemo(
-    () => filteredSscasn.slice((sscasnPage - 1) * PAGE_SIZE, sscasnPage * PAGE_SIZE),
-    [filteredSscasn, sscasnPage]
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
+  const pageItems = useMemo(
+    () => filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filteredItems, page]
   );
 
-  const customReport = useMemo(
-    () =>
-      analyzeFormationTightness(
-        {
-          agency: customForm.agency,
-          roleTitle: customForm.roleTitle,
-          quota: customForm.quota,
-          estimatedApplicants: customForm.estimatedApplicants,
-          competingMajorsCount: customForm.competingMajorsCount,
-          toeflMinScore: customForm.toeflMinScore > 0 ? customForm.toeflMinScore : undefined,
-          hasExtraSkb: customForm.hasExtraSkb,
-        },
-        CPNS_2026_FORMATIONS
-      ),
-    [customForm]
-  );
+  // Active filters list for clear badge count and quick removal chips
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: string; label: string; onClear: () => void }[] = [];
+    if (eduFilter) chips.push({ key: 'edu', label: `Jenjang: ${eduFilter}`, onClear: () => setEduFilter('') });
+    if (agencyFilter) chips.push({ key: 'agency', label: agencyFilter, onClear: () => setAgencyFilter('') });
+    if (tierFilter) {
+      chips.push({
+        key: 'tier',
+        label: `Peluang: ${OPPORTUNITY_TIER_META[tierFilter].label}`,
+        onClear: () => setTierFilter(''),
+      });
+    }
+    if (formationTypeFilter) {
+      chips.push({ key: 'type', label: formationTypeFilter, onClear: () => setFormationTypeFilter('') });
+    }
+    if (onlySalary) chips.push({ key: 'sal', label: 'Ada kisaran gaji', onClear: () => setOnlySalary(false) });
+    if (butuhStrOnly) chips.push({ key: 'str', label: 'Wajib STR', onClear: () => setButuhStrOnly(false) });
+    if (disabilityOnly) {
+      chips.push({ key: 'dis', label: 'Ramah disabilitas', onClear: () => setDisabilityOnly(false) });
+    }
+    if (bookmarkedOnly) chips.push({ key: 'bm', label: 'Disimpan', onClear: () => setBookmarkedOnly(false) });
+    return chips;
+  }, [eduFilter, agencyFilter, tierFilter, formationTypeFilter, onlySalary, butuhStrOnly, disabilityOnly, bookmarkedOnly]);
 
-  const totalCuratedQuota = useMemo(
-    () => CPNS_2026_FORMATIONS.reduce((sum, item) => sum + item.quota, 0),
-    []
-  );
+  const hasAnyFilter = Boolean(query.trim() || activeFilterChips.length > 0 || sortBy !== 'relevant');
 
   const resetFilters = () => {
     setQuery('');
     setEduFilter('');
     setAgencyFilter('');
-    setLevelFilter('ALL');
     setFormationTypeFilter('');
+    setTierFilter('');
     setSortBy('relevant');
-    setToeflOnly(false);
-    setDisabilityOnly(false);
     setOnlySalary(false);
+    setDisabilityOnly(false);
+    setButuhStrOnly(false);
     setBookmarkedOnly(false);
   };
 
+  const handleDrillDown = (params: InsightDrillDownParams) => {
+    setQuery(params.query ?? '');
+    setAgencyFilter(params.agency ?? '');
+    setEduFilter(params.educationLevel ?? '');
+    setFormationTypeFilter(params.formationType ?? '');
+    setTierFilter(params.opportunityTier ?? '');
+    setButuhStrOnly(Boolean(params.butuhStrOnly));
+    setDisabilityOnly(Boolean(params.disabilityOnly));
+    setOnlySalary(false);
+    setBookmarkedOnly(false);
+    setSortBy(params.sortBy ?? 'opportunity_desc');
+    setMobileFiltersOpen(false);
+    setActiveTab('catalog');
+    setPage(1);
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleSwitchEvent = (eventId: string) => {
+    if (eventId === selectedEventId) return;
+    setSelectedEventId(eventId);
+    resetFilters();
+    setDetailRecord(null);
+  };
+
+  const handleInspectFormationById = (id: string, fallback?: SpotlightFormationRow) => {
+    const found = datasetBundle?.items.find((x) => x.id === id);
+    if (found) {
+      setDetailRecord(found);
+      return;
+    }
+    if (fallback) {
+      setDetailRecord({
+        id: fallback.id,
+        pengadaan: activeEventMeta?.pengadaan[0] ?? 'CPNS',
+        jenisFormasi: 'UMUM',
+        jabatan: fallback.jabatan,
+        instansi: fallback.instansi,
+        unitKerja: fallback.unitKerja,
+        jenjang: fallback.jenjang,
+        pendidikan: 'Sedang memuat daftar jurusan lengkap dari katalog.',
+        alokasi: fallback.alokasi,
+        usiaMin: 18,
+        usiaMax: 35,
+        gajiMin: fallback.gajiMin,
+        gajiMax: fallback.gajiMax,
+        disabilitas: false,
+        competingMajorsCount: fallback.competingMajorsCount,
+        opportunityScore: fallback.opportunityScore,
+        opportunityTier: fallback.opportunityTier,
+        butuhStr: Boolean(fallback.butuhStr),
+        submitBkn: fallback.submitBkn,
+      });
+    }
+  };
+
+  const handleSetAsTarget = (rec: SscasnFormationRecord) => {
+    const cur = loadParticipantProfile();
+    const estApplicants =
+      rec.submitBkn !== null
+        ? Math.max(1, rec.submitBkn)
+        : Math.max(rec.alokasi * 4, Math.round(rec.alokasi * ((115 - rec.opportunityScore) / 3.2)));
+    const nextCustom: CustomFormationInput = {
+      agency: rec.instansi,
+      roleTitle: rec.jabatan,
+      quota: rec.alokasi,
+      estimatedApplicants: estApplicants,
+      competingMajorsCount: rec.competingMajorsCount,
+      toeflMinScore: 0,
+      hasExtraSkb: false,
+    };
+    const report = analyzeFormationTightness(nextCustom, CPNS_2026_FORMATIONS);
+    saveParticipantProfile({
+      ...cur,
+      formationMode: 'custom',
+      customFormation: nextCustom,
+      targetSkdTotal: Math.max(cur.targetSkdTotal, report.recommendedSkdTotal),
+    });
+    setTargetToast(
+      `Target "${rec.jabatan}" di ${rec.instansi} tersimpan. Saran skor SKD minimal ${report.recommendedSkdTotal}.`
+    );
+    window.setTimeout(() => setTargetToast(null), 4200);
+  };
+
+  const kpiFormations = activeInsights?.kpis.totalFormations ?? datasetBundle?.totalFormations ?? 0;
+  const kpiQuota = activeInsights?.kpis.totalQuota ?? datasetBundle?.totalQuota ?? 0;
+  const kpiAgencies = activeInsights?.kpis.totalAgencies ?? datasetBundle?.agencies.length ?? 0;
+  const diff = insightsBundle?.diffFromPrevious;
+  const updatedLabel = insightsBundle
+    ? formatUpdatedDateId(insightsBundle.updatedAtWib || insightsBundle.updatedAtDisplay)
+    : null;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Header + Stats + Mode Switcher */}
-      <header className="ledger-panel">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '16px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ maxWidth: '680px' }}>
-            <div className="section-kicker">Katalog Formasi CASN 2026 · SSCASN BKN</div>
-            <h1 className="page-title" style={{ marginBottom: '8px' }}>
-              Eksplorasi Formasi &amp; Analisis Keketatan
-            </h1>
-            <p style={{ fontSize: '14px', color: 'var(--ink-secondary)' }}>
-              Bandingkan kuota, rasio pelamar, batas lolos SKB (3× kuota), syarat TOEFL ITP, serta tandai{' '}
-              <strong>★ Formasi Incaran</strong> agar otomatis tersinkron ke Dashboard.
+    <div ref={topRef} className="fi-page-root">
+      {/* Header + Event Switcher Atas + KPI Ringkas + 2 Tab Utama */}
+      <header className="ledger-panel fi-hero-panel">
+        <div className="fi-hero-top">
+          <div className="fi-hero-copy">
+            <h1 className="fi-h1">Formasi SSCASN 2026</h1>
+            {updatedLabel && <p className="fi-hero-meta">Diperbarui {updatedLabel}</p>}
+            <p className="fi-hero-desc">
+              Data resmi portal SSCASN BKN. Bandingkan kuota, pesaing jurusan, dan kisaran gaji sebelum memilih formasi.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="fi-hero-actions">
             {!isVip && !hasUsedFreeTryout ? (
-              <button type="button" className="btn btn-primary btn-sm" onClick={onStartFreeTryout}>
+              <button type="button" className="btn btn-primary btn-sm fi-touch-btn" onClick={onStartFreeTryout}>
                 Mulai Tryout SKD
               </button>
             ) : (
               <button
                 type="button"
-                className={`btn btn-sm ${isVip ? 'btn-primary' : 'btn-locked'}`}
+                className={`btn btn-sm fi-touch-btn ${isVip ? 'btn-primary' : 'btn-locked'}`}
                 onClick={onOpenVipDashboard}
               >
                 {!isVip && <LockIcon size={14} />}
@@ -292,446 +376,457 @@ export function FormasiView({
               </button>
             )}
             <a
-              href="https://sscasn.bkn.go.id/"
+              href="https://sscasn.bkn.go.id/daftar-formasi/"
               target="_blank"
               rel="noreferrer"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm fi-touch-btn"
               style={{ textDecoration: 'none' }}
             >
-              Portal SSCASN BKN
+              Portal BKN
             </a>
           </div>
         </div>
 
-        {/* Live Stats Strip */}
-        <div className="lu-formasi-stats-strip mono">
-          <div>
-            <strong>{CPNS_2026_FORMATIONS.length}</strong>
-            <span>Formasi Analisis Keketatan</span>
+        {/* Event Switcher Ringkas di Atas */}
+        {insightsBundle && insightsBundle.events.length > 1 && (
+          <div className="fi-event-bar" role="group" aria-label="Pilih event seleksi">
+            {insightsBundle.events.map((ev) => {
+              const isActive = ev.eventId === selectedEventId;
+              return (
+                <button
+                  key={ev.eventId}
+                  type="button"
+                  className={`fi-event-tab ${isActive ? 'active' : ''}`}
+                  aria-pressed={isActive}
+                  onClick={() => handleSwitchEvent(ev.eventId)}
+                >
+                  <span>{getShortEventLabel(ev.name)}</span>
+                  <span className="fi-event-tab-count fi-num">{formatCompactId(ev.totalFormations)}</span>
+                </button>
+              );
+            })}
           </div>
-          <div>
-            <strong>
-              {sscasnBundle
-                ? sscasnBundle.totalFormations.toLocaleString('id-ID')
-                : totalCuratedQuota.toLocaleString('id-ID')}
+        )}
+
+        {/* Ringkasan KPI Kompak (5 kolom desktop, 3+2 ringkas di mobile) */}
+        <div className="fi-kpi-strip">
+          <div className="fi-kpi-cell">
+            <span className="fi-kpi-label">Formasi</span>
+            <strong className="fi-num">{formatCompactId(kpiFormations)}</strong>
+            {diff && activeEventMeta?.isPrimary && (diff.addedCount > 0 || diff.modifiedCount > 0) && (
+              <span className="fi-kpi-sub">
+                +{diff.addedCount} baru, {diff.modifiedCount} berubah
+              </span>
+            )}
+          </div>
+          <div className="fi-kpi-cell">
+            <span className="fi-kpi-label">Kursi</span>
+            <strong className="fi-num">{formatCompactId(kpiQuota)}</strong>
+            {activeInsights && (
+              <span className="fi-kpi-sub">
+                Rerata {formatDecimalId(activeInsights.kpis.avgQuotaPerFormation, 2)} / formasi
+              </span>
+            )}
+          </div>
+          <div className="fi-kpi-cell">
+            <span className="fi-kpi-label">Instansi</span>
+            <strong className="fi-num">{formatCompactId(kpiAgencies)}</strong>
+            {activeInsights && (
+              <span className="fi-kpi-sub">{formatCompactId(activeInsights.kpis.totalJobs)} jabatan</span>
+            )}
+          </div>
+          <div className="fi-kpi-cell fi-kpi-salary">
+            <span className="fi-kpi-label">Rerata gaji</span>
+            <strong className="fi-num">
+              {activeInsights?.kpis.avgSalaryMin && activeInsights?.kpis.avgSalaryMax
+                ? `${formatMillionsRupiah(activeInsights.kpis.avgSalaryMin)} s.d. ${formatMillionsRupiah(activeInsights.kpis.avgSalaryMax)}`
+                : 'Belum dicantumkan'}
             </strong>
-            <span>{sscasnBundle ? 'Baris Database SSCASN' : 'Alokasi Sampel'}</span>
+            {activeInsights?.kpis.maxSalary && (
+              <span className="fi-kpi-sub">Tertinggi {formatMillionsRupiah(activeInsights.kpis.maxSalary)}</span>
+            )}
           </div>
-          <div>
-            <strong>{sscasnBundle ? sscasnBundle.agencies.length : curatedAgencies.length}</strong>
-            <span>Instansi Terdata</span>
-          </div>
-          <div>
-            <strong>{bookmarkedFormationIds.length}</strong>
-            <span>Formasi Incaranmu</span>
+          <div className="fi-kpi-cell fi-kpi-saved">
+            <span className="fi-kpi-label">Disimpan</span>
+            <strong className="fi-num">{bookmarkedFormationIds.length}</strong>
+            <span className="fi-kpi-sub">Incaranmu</span>
           </div>
         </div>
 
-        {/* Source Switcher */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
-          <div className="segmented-group" role="tablist" aria-label="Sumber data formasi">
+        {/* 2 Tab Utama: Ringkasan Data & Daftar Formasi */}
+        <div className="fi-tabs-bar">
+          <div className="segmented-group fi-main-tabs" role="tablist" aria-label="Tampilan halaman formasi">
             <button
               type="button"
               role="tab"
-              aria-selected={sourceTab === 'curated'}
-              className={`segmented-btn ${sourceTab === 'curated' ? 'active' : ''}`}
-              onClick={() => setSourceTab('curated')}
+              aria-selected={activeTab === 'insights'}
+              className={`segmented-btn ${activeTab === 'insights' ? 'active' : ''}`}
+              onClick={() => setActiveTab('insights')}
             >
-              Analisis Keketatan ({CPNS_2026_FORMATIONS.length})
+              Ringkasan data
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={sourceTab === 'sscasn'}
-              className={`segmented-btn ${sourceTab === 'sscasn' ? 'active' : ''}`}
-              onClick={() => setSourceTab('sscasn')}
+              aria-selected={activeTab === 'catalog'}
+              className={`segmented-btn ${activeTab === 'catalog' ? 'active' : ''}`}
+              onClick={() => setActiveTab('catalog')}
             >
-              Database SSCASN ({sscasnBundle ? sscasnBundle.totalFormations.toLocaleString('id-ID') : 'JSON'})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sourceTab === 'custom'}
-              className={`segmented-btn ${sourceTab === 'custom' ? 'active' : ''}`}
-              onClick={() => setSourceTab('custom')}
-            >
-              Kalkulator Kustom
+              Daftar formasi ({formatCompactId(kpiFormations)})
             </button>
           </div>
-
-          {sourceTab !== 'custom' && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters}>
-              Atur Ulang Filter
-            </button>
-          )}
         </div>
 
-        {/* Unified Filter Bar (for Curated & SSCASN tabs) */}
-        {sourceTab !== 'custom' && (
-          <div className="lu-formasi-filters-wrap">
-            <input
-              type="search"
-              className="form-input"
-              placeholder="Cari jabatan, instansi, lokasi, atau jurusan (mis. S-1 Akuntansi, BPKP, Jakarta)..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Cari formasi CPNS 2026"
-            />
-
-            <div className="lu-formasi-select-row">
-              <select
-                className="form-input"
-                value={eduFilter}
-                onChange={(e) => setEduFilter(e.target.value)}
-                aria-label="Filter jenjang pendidikan"
+        {/* Redesigned Filter Panel untuk Daftar Formasi */}
+        {activeTab === 'catalog' && (
+          <div className="fi-filter-panel">
+            <div className="fi-filter-search-row">
+              <label htmlFor="fi-catalog-search" className="fi-sr-only">
+                Cari formasi berdasarkan jabatan, instansi, lokasi, atau jurusan
+              </label>
+              <input
+                id="fi-catalog-search"
+                type="search"
+                className="form-input fi-search-input"
+                placeholder="Cari jabatan, instansi, lokasi, atau jurusan"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <button
+                type="button"
+                className={`btn btn-sm fi-touch-btn fi-mobile-filter-toggle ${mobileFiltersOpen || activeFilterChips.length > 0 ? 'btn-primary' : 'btn-ghost'}`}
+                aria-expanded={mobileFiltersOpen}
+                onClick={() => setMobileFiltersOpen((v) => !v)}
               >
-                <option value="">Semua Jenjang</option>
-                {(['SLTA', 'D-III', 'D-IV / S-1', 'Profesi', 'S-2', 'S-3'] as EducationLevel[]).map(
-                  (ed) => (
-                    <option key={ed} value={ed}>
-                      {ed}
-                    </option>
-                  )
-                )}
-              </select>
+                Filter{activeFilterChips.length > 0 ? ` (${activeFilterChips.length})` : ''}
+              </button>
+              {hasAnyFilter && (
+                <button type="button" className="btn btn-ghost btn-sm fi-touch-btn" onClick={resetFilters}>
+                  Reset
+                </button>
+              )}
+            </div>
 
-              <select
-                className="form-input"
-                value={agencyFilter}
-                onChange={(e) => setAgencyFilter(e.target.value)}
-                aria-label="Filter instansi"
-              >
-                <option value="">Semua Instansi</option>
-                {sourceTab === 'sscasn' && sscasnBundle
-                  ? sscasnBundle.agencies.map((ag) => (
+            <div className={`fi-filter-drawer ${mobileFiltersOpen ? 'open' : ''}`}>
+              <div className="fi-filter-grid">
+                <div className="fi-field">
+                  <label htmlFor="fi-f-edu">Jenjang</label>
+                  <select
+                    id="fi-f-edu"
+                    className="form-input fi-select"
+                    value={eduFilter}
+                    onChange={(e) => setEduFilter(e.target.value)}
+                  >
+                    <option value="">Semua jenjang</option>
+                    {(['SLTA', 'D-III', 'D-IV / S-1', 'Profesi', 'S-2', 'S-3'] as EducationLevel[]).map((ed) => (
+                      <option key={ed} value={ed}>
+                        {ed}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="fi-field">
+                  <label htmlFor="fi-f-agency">Instansi</label>
+                  <select
+                    id="fi-f-agency"
+                    className="form-input fi-select"
+                    value={agencyFilter}
+                    onChange={(e) => setAgencyFilter(e.target.value)}
+                  >
+                    <option value="">Semua instansi ({datasetBundle?.agencies.length ?? 0})</option>
+                    {(datasetBundle?.agencies ?? []).map((ag) => (
                       <option key={ag.name} value={ag.name}>
                         {ag.name} ({ag.count.toLocaleString('id-ID')})
                       </option>
-                    ))
-                  : curatedAgencies.map((ag) => (
-                      <option key={ag} value={ag}>
-                        {ag}
+                    ))}
+                  </select>
+                </div>
+
+                <div className="fi-field">
+                  <label htmlFor="fi-f-tier">Tingkat peluang</label>
+                  <select
+                    id="fi-f-tier"
+                    className="form-input fi-select"
+                    value={tierFilter}
+                    onChange={(e) => setTierFilter(e.target.value as '' | OpportunityTier)}
+                  >
+                    <option value="">Semua tingkat</option>
+                    <option value="PELUANG_TINGGI">Peluang tinggi (70-100)</option>
+                    <option value="SEDANG">Sedang (45-69)</option>
+                    <option value="KETAT">Ketat (25-44)</option>
+                    <option value="SANGAT_KETAT">Sangat ketat (0-24)</option>
+                  </select>
+                </div>
+
+                <div className="fi-field">
+                  <label htmlFor="fi-f-type">Jenis formasi</label>
+                  <select
+                    id="fi-f-type"
+                    className="form-input fi-select"
+                    value={formationTypeFilter}
+                    onChange={(e) => setFormationTypeFilter(e.target.value)}
+                  >
+                    <option value="">Semua jenis</option>
+                    {(datasetBundle?.formationTypes ?? []).map((ft) => (
+                      <option key={ft.name} value={ft.name}>
+                        {ft.name} ({ft.count.toLocaleString('id-ID')})
                       </option>
                     ))}
-              </select>
+                  </select>
+                </div>
 
-              {sourceTab === 'curated' ? (
-                <select
-                  className="form-input"
-                  value={levelFilter}
-                  onChange={(e) => setLevelFilter(e.target.value as 'ALL' | TightnessLevel)}
-                  aria-label="Filter tingkat keketatan"
-                >
-                  <option value="ALL">Semua Keketatan</option>
-                  <option value="PELUANG_BESAR">Peluang Besar</option>
-                  <option value="SEDANG">Persaingan Sedang</option>
-                  <option value="KETAT">Ketat</option>
-                  <option value="SANGAT_KETAT">Sangat Ketat</option>
-                </select>
-              ) : (
-                <select
-                  className="form-input"
-                  value={formationTypeFilter}
-                  onChange={(e) => setFormationTypeFilter(e.target.value)}
-                  aria-label="Filter jenis formasi"
-                >
-                  <option value="">Semua Jenis Formasi</option>
-                  {(sscasnBundle?.formationTypes ?? []).map((ft) => (
-                    <option key={ft.name} value={ft.name}>
-                      {ft.name} ({ft.count.toLocaleString('id-ID')})
-                    </option>
-                  ))}
-                </select>
-              )}
+                <div className="fi-field">
+                  <label htmlFor="fi-f-sort">Urutkan</label>
+                  <select
+                    id="fi-f-sort"
+                    className="form-input fi-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  >
+                    <option value="relevant">Bawaan</option>
+                    <option value="opportunity_desc">Skor peluang tertinggi</option>
+                    <option value="majors_asc">Pesaing jurusan tersedikit</option>
+                    <option value="salary_desc">Gaji tertinggi</option>
+                    <option value="quota_desc">Kursi terbanyak</option>
+                    <option value="age_desc">Batas usia tertinggi</option>
+                  </select>
+                </div>
+              </div>
 
-              <select
-                className="form-input"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                aria-label="Urutkan formasi"
-              >
-                <option value="relevant">Urut: Relevan</option>
-                <option value="salary_desc">Gaji Tertinggi</option>
-                <option value="quota_desc">Kuota Terbanyak</option>
-                {sourceTab === 'curated' && <option value="chance_best">Peluang Terbaik (1:N)</option>}
-              </select>
+              <div className="fi-toggle-chip-row" role="group" aria-label="Saringan cepat">
+                <button
+                  type="button"
+                  className={`fi-toggle-chip ${onlySalary ? 'active' : ''}`}
+                  aria-pressed={onlySalary}
+                  onClick={() => setOnlySalary((v) => !v)}
+                >
+                  Ada kisaran gaji
+                </button>
+                <button
+                  type="button"
+                  className={`fi-toggle-chip ${butuhStrOnly ? 'active' : ''}`}
+                  aria-pressed={butuhStrOnly}
+                  onClick={() => setButuhStrOnly((v) => !v)}
+                >
+                  Wajib STR
+                </button>
+                <button
+                  type="button"
+                  className={`fi-toggle-chip ${disabilityOnly ? 'active' : ''}`}
+                  aria-pressed={disabilityOnly}
+                  onClick={() => setDisabilityOnly((v) => !v)}
+                >
+                  Ramah disabilitas
+                </button>
+                <button
+                  type="button"
+                  className={`fi-toggle-chip ${bookmarkedOnly ? 'active' : ''}`}
+                  aria-pressed={bookmarkedOnly}
+                  onClick={() => setBookmarkedOnly((v) => !v)}
+                >
+                  Disimpan ({bookmarkedFormationIds.length})
+                </button>
+              </div>
             </div>
 
-            <div className="lu-formasi-checks-row">
-              {sourceTab === 'curated' ? (
-                <label className="shuffle-toggle">
-                  <input
-                    type="checkbox"
-                    checked={toeflOnly}
-                    onChange={(e) => setToeflOnly(e.target.checked)}
-                  />
-                  <span>Hanya butuh TOEFL</span>
-                </label>
-              ) : (
-                <label className="shuffle-toggle">
-                  <input
-                    type="checkbox"
-                    checked={onlySalary}
-                    onChange={(e) => setOnlySalary(e.target.checked)}
-                  />
-                  <span>Ada perkiraan gaji</span>
-                </label>
-              )}
-
-              <label className="shuffle-toggle">
-                <input
-                  type="checkbox"
-                  checked={disabilityOnly}
-                  onChange={(e) => setDisabilityOnly(e.target.checked)}
-                />
-                <span>Terbuka disabilitas</span>
-              </label>
-
-              <label className="shuffle-toggle">
-                <input
-                  type="checkbox"
-                  checked={bookmarkedOnly}
-                  onChange={(e) => setBookmarkedOnly(e.target.checked)}
-                />
-                <span>★ Incaranku ({bookmarkedFormationIds.length})</span>
-              </label>
-            </div>
+            {activeFilterChips.length > 0 && (
+              <div className="fi-active-chips" aria-label="Saringan yang aktif">
+                {activeFilterChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    className="fi-active-chip"
+                    onClick={chip.onClear}
+                    aria-label={`Hapus saringan ${chip.label}`}
+                  >
+                    <span>{chip.label}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </header>
 
       {targetToast && (
-        <div className="alert-success auth-notice-bar" role="status" style={{ marginBottom: 0 }}>
-          <span>{targetToast}</span>
-          <button
-            type="button"
-            className={`btn btn-sm ${!isVip && hasUsedFreeTryout ? 'btn-locked' : 'btn-primary'}`}
-            onClick={!isVip && !hasUsedFreeTryout ? onStartFreeTryout : onOpenVipDashboard}
-          >
-            {!isVip && hasUsedFreeTryout && <LockIcon size={14} />}
-            <span>{!isVip && !hasUsedFreeTryout ? 'Mulai Tryout' : 'Buka Dashboard'}</span>
-          </button>
+        <div className="ledger-panel fi-toast" role="status">
+          {targetToast}
         </div>
       )}
 
-      {/* ==================== TAB 1: KATALOG ANALISIS KEKETATAN (CURATED) ==================== */}
-      {sourceTab === 'curated' && (
-        filteredCurated.length === 0 ? (
-          <div className="state-box">
-            <p style={{ fontWeight: 600, marginBottom: '4px' }}>Formasi tidak ditemukan</p>
-            <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-              Coba ubah kata kunci atau klik Atur Ulang Filter.
-            </p>
-          </div>
-        ) : (
-          <div className="formasi-card-grid">
-            {filteredCurated.map(({ formation, report }) => {
-              const meta = TIGHTNESS_LABELS[report.level];
-              const isBookmarked = bookmarkSet.has(formation.id);
-              return (
-                <article key={formation.id} className="ledger-panel formasi-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="tag tag-blue">{formation.agencyShort}</span>
-                      <span className="tag">{formation.educationLevel}</span>
-                    </div>
-                    <span className={`tag ${meta.tagClass}`}>{meta.label}</span>
-                  </div>
-
-                  <div>
-                    <h2 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>
-                      {formation.roleTitle}
-                    </h2>
-                    <div style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-                      {formation.agency} · {formation.locationNote}
-                    </div>
-                  </div>
-
-                  <div className="formasi-metrics-grid mono">
-                    <div>
-                      <span className="formasi-metric-label">Kuota / Lolos SKB</span>
-                      <strong>
-                        {formation.quota} / {report.skbCutoffSeats}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="formasi-metric-label">Rasio Keketatan</span>
-                      <strong>1 : {report.ratioPerSeat}</strong>
-                    </div>
-                    <div>
-                      <span className="formasi-metric-label">Skor Aman SKD</span>
-                      <strong style={{ color: 'var(--brand-blue-ink)' }}>
-                        {report.recommendedSkdTotal}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="formasi-metric-label">Gaji / Bulan</span>
-                      <strong>{formation.salaryRange}</strong>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', fontSize: '12px' }}>
-                    <span className="tag">{formation.ageRange}</span>
-                    {formation.toeflMinScore ? (
-                      <span className="tag tag-lime">TOEFL Min. {formation.toeflMinScore}</span>
-                    ) : (
-                      <span className="tag">Tanpa Syarat TOEFL</span>
-                    )}
-                    {formation.isDisabilityFriendly && <span className="tag tag-pass">Ramah Disabilitas</span>}
-                  </div>
-
-                  <p style={{ fontSize: '13px', color: 'var(--ink-secondary)', marginTop: 'auto' }}>
-                    {formation.mentorNote}
-                  </p>
-
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '6px' }}>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${isBookmarked ? 'btn-lime' : 'btn-ghost'}`}
-                      onClick={() => onToggleBookmarkFormation(formation.id)}
-                      title="Tandai sebagai Formasi Incaran"
-                    >
-                      {isBookmarked ? '★ Incaran' : '☆ Incaran'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${selectedTargetId === formation.id ? 'btn-primary' : 'btn-ghost'}`}
-                      style={{ flex: 1 }}
-                      onClick={() =>
-                        handleSelectFormationTarget(
-                          formation.id,
-                          formation.roleTitle,
-                          report.recommendedSkdTotal,
-                          formation.toeflMinScore
-                        )
-                      }
-                    >
-                      {selectedTargetId === formation.id ? '✓ Target Aktif' : 'Jadikan Target'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setDetailPreset(formation)}
-                    >
-                      Rincian
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )
+      {/* TAB 1: RINGKASAN DATA */}
+      {activeTab === 'insights' && (
+        <>
+          {insightsLoading && !activeInsights ? (
+            <section className="ledger-panel fi-state-box" role="status">
+              <p className="fi-state-title">Memuat ringkasan formasi SSCASN 2026</p>
+              <p className="fi-state-desc">Menyiapkan data instansi, jurusan, dan sebaran skor peluang.</p>
+            </section>
+          ) : insightsError && !activeInsights ? (
+            <section className="ledger-panel fi-state-box" role="alert">
+              <p className="fi-state-title">Gagal memuat berkas ringkasan formasi</p>
+              <p className="fi-state-desc">
+                Periksa koneksi lokal atau muat ulang halaman agar data ringkasan terbaca.
+              </p>
+              <div className="fi-state-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm fi-touch-btn"
+                  onClick={() => void fetchInsights(true)}
+                >
+                  Coba muat ulang
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm fi-touch-btn"
+                  onClick={() => setActiveTab('catalog')}
+                >
+                  Buka daftar formasi
+                </button>
+              </div>
+            </section>
+          ) : activeInsights ? (
+            <FormasiInsightsPanel
+              insights={activeInsights}
+              catalogItems={datasetBundle?.items ?? []}
+              catalogLoading={datasetLoading}
+              bookmarkedIds={bookmarkSet}
+              onToggleBookmark={onToggleBookmarkFormation}
+              onInspectFormationById={handleInspectFormationById}
+              onDrillDown={handleDrillDown}
+            />
+          ) : null}
+        </>
       )}
 
-      {/* ==================== TAB 2: DATABASE STATIS SSCASN 2026 ==================== */}
-      {sourceTab === 'sscasn' && (
-        <section className="ledger-panel pd-panel">
-          <div className="pd-panel-head">
-            <div>
-              <div className="section-kicker">
-                {sscasnBundle ? `${sscasnBundle.source} · Diperbarui ${sscasnBundle.updatedAt}` : 'Dataset Statis /data-formasi/formasi.json'}
-              </div>
-              <h2 className="section-title">
-                {filteredSscasn.length.toLocaleString('id-ID')} formasi ditemukan
-              </h2>
+      {/* TAB 2: DAFTAR FORMASI LENGKAP */}
+      {activeTab === 'catalog' && (
+        <section className="fi-stack" aria-label="Daftar formasi SSCASN">
+          <div className="fi-catalog-meta-bar">
+            <div className="fi-catalog-count fi-num">
+              {datasetLoading ? (
+                <span>Memuat seluruh {formatCompactId(kpiFormations)} formasi...</span>
+              ) : datasetError ? (
+                <span>Data daftar formasi gagal dimuat.</span>
+              ) : (
+                <>
+                  Menampilkan <strong>{formatCompactId(filteredItems.length)}</strong> dari{' '}
+                  <strong>{formatCompactId(datasetBundle?.totalFormations ?? 0)}</strong> formasi (halaman {page} dari{' '}
+                  {totalPages})
+                </>
+              )}
             </div>
-            {sscasnTotalPages > 1 && (
-              <div className="mono" style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '12.5px' }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={sscasnPage <= 1}
-                  onClick={() => setSscasnPage((p) => Math.max(1, p - 1))}
-                >
-                  ←
-                </button>
-                <span>
-                  Hal {sscasnPage}/{sscasnTotalPages}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={sscasnPage >= sscasnTotalPages}
-                  onClick={() => setSscasnPage((p) => Math.min(sscasnTotalPages, p + 1))}
-                >
-                  →
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm fi-touch-btn"
+              onClick={() => setActiveTab('insights')}
+            >
+              ← Ringkasan data
+            </button>
           </div>
 
-          {sscasnLoading ? (
-            <div className="state-box">Memuat database statis formasi SSCASN...</div>
-          ) : !sscasnBundle || sscasnPageItems.length === 0 ? (
-            <div className="state-box">
-              <p style={{ fontWeight: 600 }}>Tidak ada baris SSCASN yang cocok dengan filter</p>
-              <p style={{ fontSize: '13px', color: 'var(--ink-secondary)', marginTop: '4px' }}>
-                Dataset statis membaca <code>public/data-formasi/formasi.json</code> (siap memuat hingga 20.000+ formasi).
+          {datasetLoading && pageItems.length === 0 ? (
+            <div className="ledger-panel fi-state-box" role="status">
+              <p className="fi-state-title">Memuat daftar formasi</p>
+              <p className="fi-state-desc">Mengambil data formasi dan syarat administrasi untuk event terpilih.</p>
+            </div>
+          ) : datasetError && pageItems.length === 0 ? (
+            <div className="ledger-panel fi-state-box" role="alert">
+              <p className="fi-state-title">Daftar formasi tidak dapat dimuat</p>
+              <p className="fi-state-desc">Berkas JSON formasi gagal dibaca. Coba muat ulang di bawah.</p>
+              <div className="fi-state-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm fi-touch-btn"
+                  onClick={() => void fetchCatalog(activeDatasetUrl, true)}
+                >
+                  Muat ulang daftar
+                </button>
+              </div>
+            </div>
+          ) : pageItems.length === 0 ? (
+            <div className="ledger-panel fi-state-box">
+              <p className="fi-state-title">Tidak ada formasi yang cocok</p>
+              <p className="fi-state-desc">
+                Kombinasi kata kunci atau saringan saat ini terlalu sempit. Hapus sebagian filter untuk melihat hasil
+                lainnya.
               </p>
+              <div className="fi-state-actions">
+                <button type="button" className="btn btn-primary btn-sm fi-touch-btn" onClick={resetFilters}>
+                  Tampilkan semua formasi
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="formasi-card-grid">
-              {sscasnPageItems.map((item) => {
-                const isBookmarked = bookmarkSet.has(item.id);
+            <div className="fi-catalog-grid">
+              {pageItems.map((item) => {
+                const tMeta = OPPORTUNITY_TIER_META[item.opportunityTier];
+                const isSaved = bookmarkSet.has(item.id);
                 return (
-                  <article key={item.id} className="ledger-panel formasi-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <span className="tag tag-blue">{item.pengadaan}</span>
-                        <span className="tag">{item.jenisFormasi}</span>
-                      </div>
-                      <span className="tag tag-lime">{item.jenjang}</span>
+                  <article key={item.id} className="ledger-panel fi-card">
+                    <div className="fi-card-badges">
+                      <span className="tag tag-blue">{item.pengadaan}</span>
+                      <span className="tag">{item.jenisFormasi}</span>
+                      <span className={`tag ${tMeta.tagClass}`}>
+                        {tMeta.label}, skor {item.opportunityScore}
+                      </span>
+                      {item.butuhStr && <span className="tag">Wajib STR</span>}
                     </div>
 
-                    <div>
-                      <h3 style={{ fontSize: '15.5px', fontWeight: 700, marginBottom: '4px' }}>
-                        {item.jabatan}
-                      </h3>
-                      <div style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-                        <strong>{item.instansi}</strong> · {item.unitKerja}
-                      </div>
-                    </div>
+                    <h3 className="fi-card-title">{item.jabatan}</h3>
+                    <div className="fi-card-agency">{item.instansi}</div>
+                    <div className="fi-card-unit">{item.unitKerja}</div>
 
-                    <div className="formasi-metrics-grid mono">
+                    <div className="fi-card-metrics fi-num">
                       <div>
-                        <span className="formasi-metric-label">Alokasi</span>
-                        <strong>{item.alokasi.toLocaleString('id-ID')} kursi</strong>
-                      </div>
-                      <div>
-                        <span className="formasi-metric-label">Usia Pelamar</span>
+                        <span>Alokasi / SKB</span>
                         <strong>
-                          {item.usiaMin} – {item.usiaMax} th
+                          {formatCompactId(item.alokasi)} / {formatCompactId(item.alokasi * 3)}
                         </strong>
                       </div>
-                      <div style={{ gridColumn: '1 / -1' }}>
-                        <span className="formasi-metric-label">Perkiraan Penghasilan</span>
+                      <div>
+                        <span>Pesaing jurusan</span>
+                        <strong>{item.competingMajorsCount} jurusan</strong>
+                      </div>
+                      <div>
+                        <span>Kisaran gaji</span>
                         <strong>
                           {item.gajiMin || item.gajiMax
-                            ? `${formatRupiahShort(item.gajiMin)} – ${formatRupiahShort(item.gajiMax)}`
-                            : 'Belum dicantumkan instansi'}
+                            ? `${formatMillionsRupiah(item.gajiMin)} s.d. ${formatMillionsRupiah(item.gajiMax)}`
+                            : 'Belum dicantumkan'}
+                        </strong>
+                      </div>
+                      <div>
+                        <span>Submit BKN</span>
+                        <strong>
+                          {item.submitBkn !== null
+                            ? `${formatCompactId(item.submitBkn)} (1:${Math.max(1, Math.round(item.submitBkn / item.alokasi))})`
+                            : 'Belum dirilis'}
                         </strong>
                       </div>
                     </div>
 
-                    <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                      <strong>Pendidikan:</strong> {item.pendidikan}
+                    <div className="fi-card-edu">
+                      <strong>{item.jenjang}:</strong>{' '}
+                      {item.pendidikan.length > 115 ? `${item.pendidikan.slice(0, 112)}...` : item.pendidikan}
                     </div>
 
-                    <div style={{ display: 'flex', gap: '6px', marginTop: 'auto', paddingTop: '6px' }}>
+                    <div className="fi-card-actions">
                       <button
                         type="button"
-                        className={`btn btn-sm ${isBookmarked ? 'btn-lime' : 'btn-ghost'}`}
-                        onClick={() => onToggleBookmarkFormation(item.id)}
+                        className="btn btn-ghost btn-sm fi-touch-btn"
+                        onClick={() => setDetailRecord(item)}
                       >
-                        {isBookmarked ? '★ Incaran' : '☆ Jadikan Incaran'}
+                        Lihat rincian
                       </button>
                       <button
                         type="button"
-                        className="btn btn-primary btn-sm"
-                        style={{ flex: 1 }}
-                        onClick={() => setDetailSscasn(item)}
+                        className={`btn btn-sm fi-touch-btn ${isSaved ? 'btn-lime' : 'btn-ghost'}`}
+                        onClick={() => onToggleBookmarkFormation(item.id)}
                       >
-                        Lihat Rincian &amp; Syarat
+                        {isSaved ? 'Tersimpan' : 'Simpan'}
                       </button>
                     </div>
                   </article>
@@ -739,329 +834,178 @@ export function FormasiView({
               })}
             </div>
           )}
+
+          {totalPages > 1 && (
+            <nav className="fi-pagination" aria-label="Navigasi halaman daftar formasi">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm fi-touch-btn"
+                disabled={page <= 1}
+                onClick={() => {
+                  setPage((p) => Math.max(1, p - 1));
+                  topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                ← Sebelumnya
+              </button>
+              <span className="fi-num fi-page-indicator">
+                Halaman {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm fi-touch-btn"
+                disabled={page >= totalPages}
+                onClick={() => {
+                  setPage((p) => Math.min(totalPages, p + 1));
+                  topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                Berikutnya →
+              </button>
+            </nav>
+          )}
         </section>
       )}
 
-      {/* ==================== TAB 3: KALKULATOR FORMASI KUSTOM ==================== */}
-      {sourceTab === 'custom' && (
-        <div className="lu-two-col">
-          <section className="ledger-panel pd-panel">
-            <div className="pd-panel-head">
-              <div>
-                <div className="section-kicker">Simulasi Formasi Sendiri</div>
-                <h2 className="section-title">Input Data Formasi SSCASN-mu</h2>
-              </div>
-            </div>
-            <div className="lu-custom-form-grid">
-              <label>
-                <span>Instansi</span>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={customForm.agency}
-                  onChange={(e) => setCustomForm((p) => ({ ...p, agency: e.target.value }))}
-                />
-              </label>
-              <label>
-                <span>Nama Jabatan</span>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={customForm.roleTitle}
-                  onChange={(e) => setCustomForm((p) => ({ ...p, roleTitle: e.target.value }))}
-                />
-              </label>
-              <label>
-                <span>Kuota Formasi</span>
-                <input
-                  type="number"
-                  className="form-input"
-                  min={1}
-                  value={customForm.quota}
-                  onChange={(e) => setCustomForm((p) => ({ ...p, quota: Math.max(1, Number(e.target.value) || 1) }))}
-                />
-              </label>
-              <label>
-                <span>Estimasi Pelamar</span>
-                <input
-                  type="number"
-                  className="form-input"
-                  min={1}
-                  value={customForm.estimatedApplicants}
-                  onChange={(e) =>
-                    setCustomForm((p) => ({ ...p, estimatedApplicants: Math.max(1, Number(e.target.value) || 1) }))
-                  }
-                />
-              </label>
-              <label>
-                <span>Jumlah Prodi Pesaing</span>
-                <input
-                  type="number"
-                  className="form-input"
-                  min={1}
-                  value={customForm.competingMajorsCount}
-                  onChange={(e) =>
-                    setCustomForm((p) => ({ ...p, competingMajorsCount: Math.max(1, Number(e.target.value) || 1) }))
-                  }
-                />
-              </label>
-              <label>
-                <span>Syarat TOEFL Min. (0 jika tanpa syarat)</span>
-                <input
-                  type="number"
-                  className="form-input"
-                  min={0}
-                  max={677}
-                  value={customForm.toeflMinScore}
-                  onChange={(e) =>
-                    setCustomForm((p) => ({ ...p, toeflMinScore: Math.max(0, Number(e.target.value) || 0) }))
-                  }
-                />
-              </label>
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ marginTop: '14px' }}
-              onClick={() => {
-                const cur = loadParticipantProfile();
-                saveParticipantProfile({
-                  ...cur,
-                  formationMode: 'custom',
-                  customFormation: customForm,
-                  targetSkdTotal: Math.max(cur.targetSkdTotal, customReport.recommendedSkdTotal),
-                });
-                setTargetToast('Formasi kustom disimpan sebagai target aktif di Dashboard.');
-                window.setTimeout(() => setTargetToast(null), 3500);
-              }}
-            >
-              Simpan Sebagai Target Aktif
-            </button>
-          </section>
-
-          <section className="ledger-panel pd-panel">
-            <div className="pd-panel-head">
-              <div>
-                <div className="section-kicker">Hasil Analisis Keketatan</div>
-                <h2 className="section-title">{customForm.roleTitle}</h2>
-              </div>
-              <span className={`tag ${customReport.badgeClass}`}>{customReport.label}</span>
-            </div>
-            <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)', marginBottom: '12px' }}>
-              {customReport.summary}
-            </p>
-            <div className="formasi-metrics-grid mono" style={{ marginBottom: '14px' }}>
-              <div>
-                <span className="formasi-metric-label">Rasio Keketatan</span>
-                <strong>1 : {customReport.ratioPerSeat}</strong>
-              </div>
-              <div>
-                <span className="formasi-metric-label">Batas Lolos SKB (3×)</span>
-                <strong>{customReport.skbCutoffSeats} peserta</strong>
-              </div>
-              <div>
-                <span className="formasi-metric-label">Skor Aman SKD</span>
-                <strong style={{ color: 'var(--brand-blue-ink)' }}>{customReport.recommendedSkdTotal}</strong>
-              </div>
-              <div>
-                <span className="formasi-metric-label">Rincian Target</span>
-                <strong>
-                  {customReport.recommendedTwk}/{customReport.recommendedTiu}/{customReport.recommendedTkp}
-                </strong>
-              </div>
-            </div>
-            <ul className="lu-briefing-list">
-              {customReport.adviceList.map((a, idx) => (
-                <li key={idx}>
-                  <strong>{a.title}:</strong> {a.detail}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      )}
-
-      {/* Detail Modal for Curated Formation */}
-      {detailPreset && (
+      {/* Modal Detail Formasi (closable via button, backdrop, or Escape key) */}
+      {detailRecord && (
         <div
           className="lu-modal-backdrop"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setDetailPreset(null);
+            if (e.target === e.currentTarget) setDetailRecord(null);
           }}
         >
-          <div className="lu-modal-card" role="dialog" aria-modal="true">
+          <div className="lu-modal-card" role="dialog" aria-modal="true" aria-labelledby="fi-modal-title">
             <div className="lu-modal-head">
               <div>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                  <span className="tag tag-blue">{detailPreset.agencyShort}</span>
-                  <span className="tag">{detailPreset.educationLevel}</span>
-                  <span className="tag tag-lime">{detailPreset.formationType}</span>
+                <div className="fi-card-badges" style={{ marginBottom: '8px' }}>
+                  <span className="tag tag-blue">{detailRecord.pengadaan}</span>
+                  <span className="tag">{detailRecord.jenisFormasi}</span>
+                  <span className="tag">{detailRecord.jenjang}</span>
+                  <span className={`tag ${OPPORTUNITY_TIER_META[detailRecord.opportunityTier].tagClass}`}>
+                    {OPPORTUNITY_TIER_META[detailRecord.opportunityTier].label}, skor {detailRecord.opportunityScore}
+                  </span>
                 </div>
-                <h2 style={{ fontSize: '20px', fontWeight: 800 }}>{detailPreset.roleTitle}</h2>
-                <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-                  {detailPreset.agency} · {detailPreset.locationNote}
+                <h2 id="fi-modal-title" style={{ fontSize: '20px', fontWeight: 600, margin: 0 }}>
+                  {detailRecord.jabatan}
+                </h2>
+                <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)', margin: '4px 0 0' }}>
+                  {detailRecord.instansi} · {detailRecord.unitKerja}
                 </p>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDetailPreset(null)}>
-                Tutup
-              </button>
-            </div>
-            <div className="formasi-metrics-grid mono" style={{ marginBottom: '12px' }}>
-              <div>
-                <span className="formasi-metric-label">Alokasi / SKB (3×)</span>
-                <strong>
-                  {detailPreset.quota} / {detailPreset.quota * 3}
-                </strong>
-              </div>
-              <div>
-                <span className="formasi-metric-label">Gaji / Bulan</span>
-                <strong>{detailPreset.salaryRange}</strong>
-              </div>
-              <div>
-                <span className="formasi-metric-label">Usia Pelamar</span>
-                <strong>{detailPreset.ageRange}</strong>
-              </div>
-              <div>
-                <span className="formasi-metric-label">Format SKB</span>
-                <strong>{detailPreset.skbFormat}</strong>
-              </div>
-            </div>
-            <div style={{ fontSize: '13px', marginBottom: '10px' }}>
-              <strong>Kualifikasi Pendidikan:</strong> {detailPreset.majorsPreview}
-            </div>
-            <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
-              Syarat &amp; Catatan Administrasi:
-            </div>
-            <ul className="lu-briefing-list">
-              {detailPreset.requirements.map((req, idx) => (
-                <li key={idx}>{req}</li>
-              ))}
-            </ul>
-            <div className="lu-modal-actions">
               <button
                 type="button"
-                className={`btn btn-sm ${bookmarkSet.has(detailPreset.id) ? 'btn-lime' : 'btn-ghost'}`}
-                onClick={() => onToggleBookmarkFormation(detailPreset.id)}
+                className="btn btn-ghost btn-sm fi-touch-btn"
+                onClick={() => setDetailRecord(null)}
               >
-                {bookmarkSet.has(detailPreset.id) ? '★ Tersimpan di Incaran' : '☆ Tambah ke Incaran'}
-              </button>
-              <a
-                href="https://sscasn.bkn.go.id/"
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-primary btn-sm"
-                style={{ textDecoration: 'none' }}
-              >
-                Cek Resmi di SSCASN →
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Detail Modal for SSCASN Static Record */}
-      {detailSscasn && (
-        <div
-          className="lu-modal-backdrop"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDetailSscasn(null);
-          }}
-        >
-          <div className="lu-modal-card" role="dialog" aria-modal="true">
-            <div className="lu-modal-head">
-              <div>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                  <span className="tag tag-blue">{detailSscasn.pengadaan}</span>
-                  <span className="tag">{detailSscasn.jenisFormasi}</span>
-                  <span className="tag tag-lime">{detailSscasn.jenjang}</span>
-                </div>
-                <h2 style={{ fontSize: '20px', fontWeight: 800 }}>{detailSscasn.jabatan}</h2>
-                <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
-                  {detailSscasn.instansi} · {detailSscasn.unitKerja}
-                </p>
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDetailSscasn(null)}>
                 Tutup
               </button>
             </div>
-            <div className="formasi-metrics-grid mono" style={{ marginBottom: '12px' }}>
+
+            <div className="formasi-metrics-grid fi-num" style={{ marginBottom: '12px' }}>
               <div>
-                <span className="formasi-metric-label">Alokasi</span>
-                <strong>{detailSscasn.alokasi.toLocaleString('id-ID')} kursi</strong>
+                <span className="formasi-metric-label">Alokasi / batas SKB</span>
+                <strong>
+                  {formatCompactId(detailRecord.alokasi)} / {formatCompactId(detailRecord.alokasi * 3)}
+                </strong>
               </div>
               <div>
-                <span className="formasi-metric-label">Usia</span>
+                <span className="formasi-metric-label">Pesaing jurusan</span>
+                <strong>{detailRecord.competingMajorsCount} jurusan</strong>
+              </div>
+              <div>
+                <span className="formasi-metric-label">Batas usia</span>
                 <strong>
-                  {detailSscasn.usiaMin} – {detailSscasn.usiaMax} th
+                  {detailRecord.usiaMin} s.d. {detailRecord.usiaMax} tahun
+                </strong>
+              </div>
+              <div>
+                <span className="formasi-metric-label">Submit BKN</span>
+                <strong>
+                  {detailRecord.submitBkn !== null
+                    ? `${formatCompactId(detailRecord.submitBkn)} pelamar`
+                    : 'Belum dirilis'}
                 </strong>
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <span className="formasi-metric-label">Perkiraan Penghasilan</span>
+                <span className="formasi-metric-label">Kisaran penghasilan</span>
                 <strong>
-                  {detailSscasn.gajiMin || detailSscasn.gajiMax
-                    ? `${formatRupiahShort(detailSscasn.gajiMin)} – ${formatRupiahShort(detailSscasn.gajiMax)}`
+                  {detailRecord.gajiMin || detailRecord.gajiMax
+                    ? `${formatRupiahShort(detailRecord.gajiMin)} s.d. ${formatRupiahShort(detailRecord.gajiMax)}`
                     : 'Belum dicantumkan instansi'}
                 </strong>
               </div>
             </div>
-            <div style={{ fontSize: '13px', marginBottom: '10px' }}>
-              <strong>Kualifikasi Pendidikan:</strong> {detailSscasn.pendidikan}
+
+            <div style={{ fontSize: '13.5px', marginBottom: '12px', lineHeight: 1.55 }}>
+              <strong>Kualifikasi pendidikan ({detailRecord.competingMajorsCount} jurusan):</strong>{' '}
+              {detailRecord.pendidikan}
             </div>
-            {detailSscasn.syarat && detailSscasn.syarat.length > 0 && (
+
+            {detailRecord.syarat && detailRecord.syarat.length > 0 && (
               <>
-                <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
-                  Persyaratan:
+                <div style={{ fontSize: '13.5px', fontWeight: 600, marginBottom: '6px' }}>
+                  Persyaratan administrasi ({detailRecord.syarat.length} dokumen)
                 </div>
                 <ul className="lu-briefing-list">
-                  {detailSscasn.syarat.map((s, idx) => (
+                  {detailRecord.syarat.map((s, idx) => (
                     <li key={idx}>{s}</li>
                   ))}
                 </ul>
               </>
             )}
+
             <div className="lu-modal-actions">
               <button
                 type="button"
-                className={`btn btn-sm ${bookmarkSet.has(detailSscasn.id) ? 'btn-lime' : 'btn-ghost'}`}
-                onClick={() => onToggleBookmarkFormation(detailSscasn.id)}
+                className={`btn btn-sm fi-touch-btn ${bookmarkSet.has(detailRecord.id) ? 'btn-lime' : 'btn-ghost'}`}
+                onClick={() => onToggleBookmarkFormation(detailRecord.id)}
               >
-                {bookmarkSet.has(detailSscasn.id) ? '★ Tersimpan di Incaran' : '☆ Jadikan Incaran'}
+                {bookmarkSet.has(detailRecord.id) ? 'Tersimpan di incaran' : 'Simpan incaran'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm fi-touch-btn"
+                onClick={() => {
+                  handleSetAsTarget(detailRecord);
+                  setDetailRecord(null);
+                }}
+              >
+                Jadikan target SKD
               </button>
               <a
-                href={detailSscasn.linkSscasn ?? 'https://sscasn.bkn.go.id/daftar-formasi/'}
+                href={detailRecord.linkSscasn ?? 'https://sscasn.bkn.go.id/daftar-formasi/'}
                 target="_blank"
                 rel="noreferrer"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm fi-touch-btn"
                 style={{ textDecoration: 'none' }}
               >
-                Buka di SSCASN BKN →
+                Buka portal SSCASN
               </a>
             </div>
           </div>
         </div>
       )}
 
-      {/* Cross-link footer CTA */}
-      <section className="ledger-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+      {/* Tautan lanjutan */}
+      <section className="ledger-panel fi-footer-cta">
         <div>
-          <div className="section-kicker">Langkah Berikutnya</div>
-          <h2 className="section-title">Sudah Menemukan Formasi Incaranmu?</h2>
-          <p style={{ fontSize: '13.5px', color: 'var(--ink-secondary)', marginTop: '4px' }}>
-            Cek jadwal resmi pendaftaran BKN atau langsung ukur skor awalmu lewat Tryout Akbar.
+          <h2 className="fi-h2">Siap lanjut ke persiapan ujian?</h2>
+          <p className="fi-subtitle">
+            Cek jadwal resmi pendaftaran BKN atau ukur kemampuan awalmu lewat tryout SKD.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onGoTimeline}>
-            Lihat Jadwal CPNS 2026
+        <div className="fi-footer-cta-actions">
+          <button type="button" className="btn btn-ghost btn-sm fi-touch-btn" onClick={onGoTimeline}>
+            Lihat jadwal 2026
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onGoBlog}>
-            Baca Panduan
+          <button type="button" className="btn btn-ghost btn-sm fi-touch-btn" onClick={onGoBlog}>
+            Baca panduan
           </button>
           <button
             type="button"
-            className={`btn btn-sm ${!isVip && hasUsedFreeTryout ? 'btn-locked' : 'btn-primary'}`}
+            className={`btn btn-sm fi-touch-btn ${!isVip && hasUsedFreeTryout ? 'btn-locked' : 'btn-primary'}`}
             onClick={!isVip && !hasUsedFreeTryout ? onStartFreeTryout : onOpenVipDashboard}
           >
             {!isVip && hasUsedFreeTryout && <LockIcon size={14} />}

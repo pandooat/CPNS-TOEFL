@@ -868,7 +868,6 @@ export function TopBar({
                   <line x1="4" y1="17" x2="20" y2="17" />
                 </svg>
               )}
-              <span className="mobile-menu-label">{mobileSheetOpen ? 'Tutup' : 'Menu'}</span>
             </button>
           </div>
         </div>

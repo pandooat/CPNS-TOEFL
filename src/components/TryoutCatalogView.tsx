@@ -50,21 +50,21 @@ const TRACK_META: Record<
     subtitle: 'Seleksi Kompetensi Dasar · TWK, TIU, TKP',
     officialType: 'skd_real',
     durationMin: 100,
-    scopeLine: 'TWK · TIU · TKP',
+    scopeLine: 'TWK, TIU, TKP',
   },
   SKB: {
     heading: 'Try Out SKB',
     subtitle: 'Seleksi Kompetensi Bidang · BPKP, Kemenkeu, CAATs',
     officialType: 'skb_real',
     durationMin: 90,
-    scopeLine: 'BPKP · Kemenkeu · CAATs',
+    scopeLine: 'BPKP, Kemenkeu, CAATs',
   },
   TOEFL: {
     heading: 'Try Out TOEFL ITP',
     subtitle: 'Simulasi ETS Prediction · Listening, Structure, Reading',
     officialType: 'toefl_real',
     durationMin: 50,
-    scopeLine: 'Skala ETS 310–677',
+    scopeLine: 'Skala ETS 310-677',
   },
 };
 
@@ -266,14 +266,6 @@ export function TryoutCatalogView({
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const jumpToSection = (key: TryoutSectionKey) => {
-    setOpenSections((prev) => ({ ...prev, [key]: true }));
-    window.requestAnimationFrame(() => {
-      const el = document.getElementById(`to-${key}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
-
   const launchWeeklyTryout = (setNum: 1 | 2 | 3, mode: 'cat' | 'active') => {
     const qs = buildQuestionsForSet(tab, setNum);
     if (qs.length === 0) return;
@@ -375,34 +367,6 @@ export function TryoutCatalogView({
             </div>
           </div>
         </div>
-
-        {/* Quick-Jump Section Chips */}
-        <div className="lu-to-jump-bar" role="navigation" aria-label="Lompat ke kategori try out">
-          <button
-            type="button"
-            className={`lu-to-jump-chip ${openSections.mingguan ? 'active' : ''}`}
-            onClick={() => jumpToSection('mingguan')}
-          >
-            <span>Mingguan</span>
-            <span className="mono lu-to-jump-count">{weeklySets.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`lu-to-jump-chip ${openSections.upcoming ? 'active' : ''}`}
-            onClick={() => jumpToSection('upcoming')}
-          >
-            <span>Akan Datang</span>
-            <span className="mono lu-to-jump-count">{upcomingItems.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`lu-to-jump-chip ${openSections.intensif ? 'active' : ''}`}
-            onClick={() => jumpToSection('intensif')}
-          >
-            <span>Intensif</span>
-            <span className="mono lu-to-jump-count">{intensiveItems.length}</span>
-          </button>
-        </div>
       </header>
 
       {/* SECTION 1: Try Out Mingguan */}
@@ -417,7 +381,7 @@ export function TryoutCatalogView({
           <div className="lu-to-section-head-text">
             <div className="lu-to-section-title-row">
               <h2 className="section-title">Try Out Mingguan</h2>
-              <span className="tag tag-lime mono">{weeklySets.length}</span>
+              <span className="tag tag-lime fi-num">{weeklySets.length}</span>
             </div>
             <p className="lu-to-section-desc">
               Rilis paket resmi berkala · Percobaan ke-1 Mode CAT masuk Leaderboard Nasional
@@ -440,54 +404,54 @@ export function TryoutCatalogView({
                   <article key={`${tab}-weekly-${setNum}`} className="lu-to-card">
                     <div className="lu-to-card-head">
                       <div className="lu-part-badge lu-part-badge-mingguan">
-                        <span className="lu-part-kicker">SESI</span>
-                        <strong className="mono">{setNum}</strong>
+                        <span className="lu-part-kicker">Sesi</span>
+                        <strong className="fi-num">{setNum}</strong>
                       </div>
 
                       <div className="lu-to-card-body">
                         <div className="lu-to-tag-row">
-                          <span className="tag tag-blue">Mingguan</span>
                           {setNum === 3 && <span className="tag tag-lime">Terbaru</span>}
                           {tab === 'SKD' && <span className="tag">KepmenPANRB 2026</span>}
                           {stats && (
                             <span className={`tag ${stats.firstPassed ? 'tag-pass' : 'tag-warn'}`}>
-                              {stats.firstPassed ? '✓ Lulus PG' : 'Belum PG'}
+                              {stats.firstPassed ? 'Lulus PG' : 'Belum PG'}
                             </span>
                           )}
                         </div>
 
                         <h3 className="lu-to-card-title">
                           {tab === 'SKD'
-                            ? `TRYOUT SKD CPNS 2026 · SESI ${setNum}`
+                            ? `Tryout SKD CPNS 2026 · Sesi ${setNum}`
                             : tab === 'SKB'
-                              ? `TRYOUT SKB CPNS 2026 · SESI ${setNum}`
-                              : `TOEFL ITP FULL TEST · SESI ${setNum}`}
+                              ? `Tryout SKB CPNS 2026 · Sesi ${setNum}`
+                              : `TOEFL ITP Full Test · Sesi ${setNum}`}
                         </h3>
 
-                        <div className="mono lu-to-card-meta">
+                        <div className="lu-to-card-meta fi-num">
                           {qs.length} soal · {trackMeta.durationMin} menit · {trackMeta.scopeLine}
                         </div>
                       </div>
                     </div>
 
                     {stats ? (
-                      <div className="lu-attempt-strip mono">
-                        <div>
-                          <span>Skor Peringkat (Ke-1): </span>
+                      <div className="lu-attempt-strip fi-num">
+                        <span>
+                          Peringkat ke-1:{' '}
                           <strong>
                             {stats.firstScore}/{stats.maxScore}
                           </strong>
-                        </div>
-                        <div>
-                          <span>Terbaik: </span>
+                        </span>
+                        <span className="lu-attempt-sep" aria-hidden="true">·</span>
+                        <span>
+                          Terbaik:{' '}
                           <strong style={{ color: 'var(--brand-blue-ink)' }}>
-                            {stats.bestScore} (Ke-{stats.bestAttemptNumber} dari {stats.totalAttempts})
+                            {stats.bestScore} (#{stats.bestAttemptNumber}/{stats.totalAttempts})
                           </strong>
-                        </div>
+                        </span>
                       </div>
                     ) : (
                       <div className="lu-attempt-strip lu-attempt-empty">
-                        Belum dikerjakan Mode CAT · Percobaan ke-1 menentukan peringkat nasional.
+                        Belum dikerjakan · Percobaan ke-1 masuk peringkat nasional
                       </div>
                     )}
 
@@ -537,7 +501,7 @@ export function TryoutCatalogView({
           <div className="lu-to-section-head-text">
             <div className="lu-to-section-title-row">
               <h2 className="section-title">Try Out Akan Datang</h2>
-              <span className="tag tag-blue mono">{upcomingItems.length}</span>
+              <span className="tag tag-blue fi-num">{upcomingItems.length}</span>
             </div>
             <p className="lu-to-section-desc">
               Jadwal rilis paket berikutnya · Aktifkan pengingat gratis &amp; simpan ke kalender
@@ -559,20 +523,20 @@ export function TryoutCatalogView({
                   <article key={item.id} className="lu-to-card lu-to-card-upcoming">
                     <div className="lu-to-card-head">
                       <div className="lu-part-badge lu-part-badge-upcoming">
-                        <span className="lu-part-kicker">SESI</span>
-                        <strong className="mono">{item.sessionNumber}</strong>
+                        <span className="lu-part-kicker">Sesi</span>
+                        <strong className="fi-num">{item.sessionNumber}</strong>
                       </div>
 
                       <div className="lu-to-card-body">
                         <div className="lu-to-tag-row">
-                          <span className="tag tag-warn mono">{item.countdownLabel}</span>
+                          <span className="tag tag-warn fi-num">{item.countdownLabel}</span>
                           <span className="tag">{item.badgeText}</span>
                         </div>
 
                         <h3 className="lu-to-card-title">{item.title}</h3>
 
-                        <div className="mono lu-to-card-meta">
-                          {item.releaseLabel} · {item.questionCount} soal · {item.durationMin} mnt
+                        <div className="lu-to-card-meta fi-num">
+                          {item.releaseLabel} · {item.questionCount} soal · {item.durationMin} menit
                         </div>
                       </div>
                     </div>
@@ -588,11 +552,11 @@ export function TryoutCatalogView({
                           aria-pressed={isReminded}
                           onClick={() => handleToggleReminder(item.id)}
                         >
-                          {isReminded ? '✓ Pengingat Aktif' : 'Ingatkan Saya'}
+                          {isReminded ? 'Pengingat aktif' : 'Ingatkan saya'}
                         </button>
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm mono"
+                          className="btn btn-ghost btn-sm fi-num"
                           title="Unduh pengingat kalender (.ics)"
                           onClick={() => downloadTryoutReminderIcs(item)}
                         >
@@ -620,7 +584,7 @@ export function TryoutCatalogView({
           <div className="lu-to-section-head-text">
             <div className="lu-to-section-title-row">
               <h2 className="section-title">Try Out Intensif</h2>
-              <span className="tag tag-pass mono">{intensiveItems.length}</span>
+              <span className="tag tag-pass fi-num">{intensiveItems.length}</span>
             </div>
             <p className="lu-to-section-desc">
               Latihan ekstra &amp; HOTS+ di luar jadwal mingguan, siap dikerjakan kapan saja
@@ -640,19 +604,18 @@ export function TryoutCatalogView({
                 <article key={item.id} className="lu-to-card">
                   <div className="lu-to-card-head">
                     <div className="lu-part-badge lu-part-badge-intensif">
-                      <span className="lu-part-kicker">INT</span>
-                      <strong className="mono">{item.partCode}</strong>
+                      <span className="lu-part-kicker">Int</span>
+                      <strong className="fi-num">{item.partCode}</strong>
                     </div>
 
                     <div className="lu-to-card-body">
                       <div className="lu-to-tag-row">
-                        <span className="tag tag-pass">Intensif</span>
                         <span className="tag tag-blue">{item.badgeText}</span>
                       </div>
 
-                      <h3 className="lu-to-card-title">{item.title}</h3>
+                      <h3 className="lu-to-card-title">{item.title.replace(/^\[INTENSIF\]\s*/i, '')}</h3>
 
-                      <div className="mono lu-to-card-meta">
+                      <div className="lu-to-card-meta fi-num">
                         {item.questionIds.length} soal · {item.durationMin} menit
                       </div>
                     </div>
@@ -666,14 +629,14 @@ export function TryoutCatalogView({
                       className="btn btn-primary btn-sm lu-to-btn-main"
                       onClick={() => launchIntensive(item, 'active')}
                     >
-                      Mulai Belajar
+                      Mulai belajar
                     </button>
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
                       onClick={() => launchIntensive(item, 'cat')}
                     >
-                      Mode Timer
+                      Mode timer
                     </button>
                   </div>
                 </article>

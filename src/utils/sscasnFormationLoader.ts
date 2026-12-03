@@ -1,6 +1,8 @@
+export type OpportunityTier = 'PELUANG_TINGGI' | 'SEDANG' | 'KETAT' | 'SANGAT_KETAT';
+
 export interface SscasnFormationRecord {
   id: string;
-  pengadaan: string; // e.g. 'CPNS'
+  pengadaan: string; // e.g. 'CPNS', 'PPPK GURU', 'PPPK TEKNIS'
   jenisFormasi: string; // e.g. 'UMUM', 'LULUSAN TERBAIK', 'PENYANDANG DISABILITAS'
   jabatan: string;
   instansi: string;
@@ -13,12 +15,19 @@ export interface SscasnFormationRecord {
   gajiMin: number | null;
   gajiMax: number | null;
   disabilitas: boolean;
+  competingMajorsCount: number;
+  opportunityScore: number;
+  opportunityTier: OpportunityTier;
+  butuhStr: boolean;
+  submitBkn: number | null;
   syarat?: string[];
   linkSscasn?: string;
 }
 
 export interface SscasnDatasetBundle {
   source: string;
+  eventId?: string;
+  eventName?: string;
   updatedAt: string;
   totalFormations: number;
   totalQuota: number;
@@ -33,22 +42,26 @@ export interface SscasnFilterParams {
   educationLevel: string;
   agency: string;
   formationType: string;
-  sortBy: 'relevant' | 'salary_desc' | 'quota_desc' | 'age_desc';
+  opportunityTier?: '' | OpportunityTier;
+  sortBy: 'relevant' | 'salary_desc' | 'quota_desc' | 'age_desc' | 'opportunity_desc' | 'majors_asc';
   onlyWithSalary: boolean;
   disabilityOnly: boolean;
+  butuhStrOnly?: boolean;
   bookmarkedOnly: boolean;
   bookmarkedIds: ReadonlySet<string>;
 }
 
 const DEFAULT_DATASET_URL = '/data-formasi/formasi.json';
+const DEFAULT_TIERS: OpportunityTier[] = ['PELUANG_TINGGI', 'SEDANG', 'KETAT', 'SANGAT_KETAT'];
 
 function normalizeEducationLevel(raw: string): string {
   const s = (raw || '').toUpperCase();
-  if (/S-?3|DOKTOR/.test(s)) return 'S-3';
+  if (/S-?3|DOKTOR|SUBSPESIALIS/.test(s)) return 'S-3';
   if (/S-?2|MAGISTER/.test(s)) return 'S-2';
   if (/PROFESI|DOKTER|APOTEKER|NERS/.test(s)) return 'Profesi';
-  if (/S-?1|D-?IV|D4|SARJANA/.test(s)) return 'D-IV / S-1';
-  if (/D-?III|D3|DIPLOMA/.test(s)) return 'D-III';
+  if (/S-?1|D-?IV|D4|DIPLOMA IV/.test(s)) return 'D-IV / S-1';
+  if (/D-?III|D3|DIPLOMA III|SARJANA MUDA/.test(s)) return 'D-III';
+  if (/SARJANA/.test(s)) return 'D-IV / S-1';
   if (/SLTA|SMA|SMK|MA\b/.test(s)) return 'SLTA';
   return raw || 'D-IV / S-1';
 }
@@ -64,16 +77,83 @@ function toNumberOrNull(v: unknown): number | null {
   return null;
 }
 
+function toNonNegIntOrNull(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.round(v);
+  return null;
+}
+
+export function countUniqueMajors(pendidikan: string): number {
+  if (!pendidikan) return 1;
+  const set = new Set<string>();
+  for (const part of pendidikan.split('|')) {
+    const cleaned = part.trim().toUpperCase();
+    if (cleaned) set.add(cleaned);
+  }
+  return Math.max(1, set.size);
+}
+
+export function computeFallbackOpportunity(params: {
+  alokasi: number;
+  competingMajorsCount: number;
+  jenisFormasi: string;
+  gajiMax: number | null;
+  butuhStr: boolean;
+  reqCount: number;
+  submitBkn: number | null;
+}): { score: number; tier: OpportunityTier } {
+  const { alokasi, competingMajorsCount, jenisFormasi, gajiMax, butuhStr, reqCount, submitBkn } = params;
+  const jml = Math.max(1, alokasi);
+  let score: number;
+
+  if (submitBkn !== null && submitBkn >= 0) {
+    const ratio = submitBkn / jml;
+    if (ratio <= 5) score = Math.max(70, Math.min(100, Math.round(96 - ratio * 4)));
+    else if (ratio <= 15) score = Math.max(45, Math.min(69, Math.round(70 - (ratio - 5) * 2.4)));
+    else if (ratio <= 35) score = Math.max(25, Math.min(44, Math.round(45 - (ratio - 15) * 1.0)));
+    else score = Math.max(0, Math.min(24, Math.round(25 - Math.min(25, (ratio - 35) * 0.4))));
+  } else {
+    let s = 50;
+    if (jml === 1) s -= 18;
+    else if (jml <= 3) s -= 6;
+    else if (jml <= 10) s += 8;
+    else if (jml <= 50) s += 18;
+    else s += 26;
+
+    if (competingMajorsCount === 1) s += 18;
+    else if (competingMajorsCount <= 3) s += 10;
+    else if (competingMajorsCount <= 6) s += 2;
+    else if (competingMajorsCount <= 15) s -= 12;
+    else s -= 24;
+
+    if (butuhStr) s += 10;
+    if (jenisFormasi !== 'UMUM') s += 14;
+    if (reqCount >= 4) s += 4;
+    if (gajiMax && gajiMax >= 12_000_000) s -= 8;
+    else if (gajiMax && gajiMax >= 9_000_000) s -= 4;
+    score = Math.max(0, Math.min(100, Math.round(s)));
+  }
+
+  const tier: OpportunityTier =
+    score >= 70 ? 'PELUANG_TINGGI' : score >= 45 ? 'SEDANG' : score >= 25 ? 'KETAT' : 'SANGAT_KETAT';
+  return { score, tier };
+}
+
+function isOpportunityTier(val: unknown): val is OpportunityTier {
+  return val === 'PELUANG_TINGGI' || val === 'SEDANG' || val === 'KETAT' || val === 'SANGAT_KETAT';
+}
+
 /**
  * Parses static SSCASN JSON into a normalized bundle.
  * Supports:
  * 1) Standard object format: { updatedAt, source, items: [...] }
  * 2) Plain JSON array of formation objects: [ { id, jabatan, instansi, ... } ]
- * 3) Compact dictionary-encoded SSCASN format: { updatedAt, instansi:[], pengadaan:[], jenis:[], jenjang:[], data:[...] }
+ * 3) Compact dictionary-encoded SSCASN format (v1 & v2 with opportunity metrics + syarat dictionary)
  */
 export function parseSscasnDatasetPayload(raw: unknown): SscasnDatasetBundle {
-  let updatedAt = '2026-12-03';
+  let updatedAt = '2026-12-04';
   let source = 'SSCASN BKN 2026';
+  let eventId: string | undefined;
+  let eventName: string | undefined;
   let items: SscasnFormationRecord[] = [];
 
   if (Array.isArray(raw)) {
@@ -83,6 +163,8 @@ export function parseSscasnDatasetPayload(raw: unknown): SscasnDatasetBundle {
     if (typeof obj.updatedAt === 'string' && obj.updatedAt.trim()) updatedAt = obj.updatedAt.trim();
     if (typeof obj.updated_at === 'string' && obj.updated_at.trim()) updatedAt = obj.updated_at.trim();
     if (typeof obj.source === 'string' && obj.source.trim()) source = obj.source.trim();
+    if (typeof obj.eventId === 'string' && obj.eventId.trim()) eventId = obj.eventId.trim();
+    if (typeof obj.eventName === 'string' && obj.eventName.trim()) eventName = obj.eventName.trim();
 
     if (Array.isArray(obj.items)) {
       items = obj.items.map((row, idx) => normalizePlainRow(row as Record<string, unknown>, idx));
@@ -91,30 +173,73 @@ export function parseSscasnDatasetPayload(raw: unknown): SscasnDatasetBundle {
       const pengDict = Array.isArray(obj.pengadaan) ? (obj.pengadaan as string[]) : ['CPNS'];
       const jenisDict = Array.isArray(obj.jenis) ? (obj.jenis as string[]) : ['UMUM'];
       const jenjangDict = Array.isArray(obj.jenjang) ? (obj.jenjang as string[]) : [];
+      const tierDict = Array.isArray(obj.tiers) ? (obj.tiers as string[]) : DEFAULT_TIERS;
+      const syaratDict = Array.isArray(obj.syarat) ? (obj.syarat as string[]) : [];
 
       items = (obj.data as unknown[]).map((entry, idx) => {
         if (Array.isArray(entry)) {
-          // Compact tuple: [id, pengIdx, jenisIdx, jabatan, instIdx, unit, jenjangIdx, pend, alokasi, usiaMin, usiaMax, gajiMin, gajiMax, disabilitas]
+          // v1: [id, pengIdx, jenisIdx, jabatan, instIdx, unit, jenjangIdx, pend, alokasi, usiaMin, usiaMax, gajiMin, gajiMax, disabilitas]
+          // v2: [...v1, competingMajorsCount, opportunityScore, tierIdx, butuhStr, submitBkn, syaratIdxs]
           const jenjangVal =
             typeof entry[6] === 'number'
               ? (jenjangDict[entry[6]] ?? 'D-IV / S-1')
               : String(entry[6] ?? '');
           const pend = String(entry[7] ?? '');
+          const jenisFormasi = jenisDict[Number(entry[2]) || 0] ?? 'UMUM';
+          const alokasi = Math.max(1, Number(entry[8]) || 1);
+          const gajiMin = toNumberOrNull(entry[11]);
+          const gajiMax = toNumberOrNull(entry[12]);
+          const butuhStr = Boolean(entry[17]);
+          const submitBkn = toNonNegIntOrNull(entry[18]);
+          const syarat =
+            Array.isArray(entry[19]) && syaratDict.length > 0
+              ? (entry[19] as unknown[])
+                  .map((si) => (typeof si === 'number' ? syaratDict[si] : undefined))
+                  .filter((s): s is string => typeof s === 'string' && s.length > 0)
+              : undefined;
+
+          const competingMajorsCount =
+            typeof entry[14] === 'number' && entry[14] > 0
+              ? Math.round(entry[14])
+              : countUniqueMajors(pend);
+
+          const rawTier = typeof entry[16] === 'number' ? tierDict[entry[16]] : undefined;
+          const fallback = computeFallbackOpportunity({
+            alokasi,
+            competingMajorsCount,
+            jenisFormasi,
+            gajiMax,
+            butuhStr,
+            reqCount: syarat?.length ?? 0,
+            submitBkn,
+          });
+          const opportunityScore =
+            typeof entry[15] === 'number' && Number.isFinite(entry[15])
+              ? Math.max(0, Math.min(100, Math.round(entry[15])))
+              : fallback.score;
+          const opportunityTier: OpportunityTier = isOpportunityTier(rawTier) ? rawTier : fallback.tier;
+
           return {
             id: String(entry[0] ?? `sscasn-${idx + 1}`),
             pengadaan: pengDict[Number(entry[1]) || 0] ?? 'CPNS',
-            jenisFormasi: jenisDict[Number(entry[2]) || 0] ?? 'UMUM',
+            jenisFormasi,
             jabatan: String(entry[3] ?? 'Jabatan Fungsional'),
             instansi: instDict[Number(entry[4]) || 0] ?? 'Instansi Pusat',
             unitKerja: String(entry[5] ?? 'Unit Pusat'),
             jenjang: normalizeEducationLevel(jenjangVal || pend),
             pendidikan: pend || jenjangVal,
-            alokasi: Math.max(1, Number(entry[8]) || 1),
+            alokasi,
             usiaMin: Number(entry[9]) || 18,
             usiaMax: Number(entry[10]) || 35,
-            gajiMin: toNumberOrNull(entry[11]),
-            gajiMax: toNumberOrNull(entry[12]),
+            gajiMin,
+            gajiMax,
             disabilitas: Boolean(entry[13]),
+            competingMajorsCount,
+            opportunityScore,
+            opportunityTier,
+            butuhStr,
+            submitBkn,
+            syarat,
           };
         }
         return normalizePlainRow(entry as Record<string, unknown>, idx);
@@ -141,6 +266,8 @@ export function parseSscasnDatasetPayload(raw: unknown): SscasnDatasetBundle {
 
   return {
     source,
+    eventId,
+    eventName,
     updatedAt,
     totalFormations: items.length,
     totalQuota,
@@ -156,38 +283,66 @@ export function parseSscasnDatasetPayload(raw: unknown): SscasnDatasetBundle {
 }
 
 function normalizePlainRow(row: Record<string, unknown>, idx: number): SscasnFormationRecord {
-  const pend = String(row.pendidikan ?? row.education ?? row.jurusan ?? 'D-IV / S-1').trim();
-  const jenjangRaw = String(row.jenjang ?? row.educationLevel ?? pend).trim();
+  const pend = String(row.pendidikan ?? row.nama_pendidikan ?? row.education ?? row.jurusan ?? 'D-IV / S-1').trim();
+  const jenjangRaw = String(row.jenjang ?? row.group_pendidikan ?? row.educationLevel ?? pend).trim();
   const jenis = String(row.jenisFormasi ?? row.jenis_formasi ?? row.jenis ?? 'UMUM').trim().toUpperCase();
+  const alokasi = Math.max(1, Number(row.alokasi ?? row.jumlah ?? row.quota ?? 1) || 1);
+  const gajiMin = toNumberOrNull(row.gajiMin ?? row.gaji_min ?? row.penghasilan_min);
+  const gajiMax = toNumberOrNull(row.gajiMax ?? row.gaji_max ?? row.penghasilan_max);
+  const butuhStr = Boolean(row.butuhStr ?? (row.is_butuh_str === '1' || row.is_butuh_str === 1));
+  const submitBkn = toNonNegIntOrNull(row.submitBkn ?? row.submit_bkn);
+  const syarat = Array.isArray(row.syarat)
+    ? row.syarat.filter((x): x is string => typeof x === 'string')
+    : undefined;
+  const competingMajorsCount =
+    typeof row.competingMajorsCount === 'number' && row.competingMajorsCount > 0
+      ? Math.round(row.competingMajorsCount)
+      : countUniqueMajors(pend);
+  const fallback = computeFallbackOpportunity({
+    alokasi,
+    competingMajorsCount,
+    jenisFormasi: jenis,
+    gajiMax,
+    butuhStr,
+    reqCount: syarat?.length ?? 0,
+    submitBkn,
+  });
+
   return {
     id: String(row.id ?? row.kunci ?? `sscasn-${idx + 1}`),
-    pengadaan: String(row.pengadaan ?? 'CPNS').trim().toUpperCase(),
+    pengadaan: String(row.pengadaan ?? row.jenis_pengadaan ?? 'CPNS').trim().toUpperCase(),
     jenisFormasi: jenis,
-    jabatan: String(row.jabatan ?? row.roleTitle ?? 'Jabatan CPNS').trim(),
+    jabatan: String(row.jabatan ?? row.nama_jabatan ?? row.roleTitle ?? 'Jabatan CPNS').trim(),
     instansi: String(row.instansi ?? row.agency ?? 'Instansi Pemerintah').trim(),
-    unitKerja: String(row.unitKerja ?? row.unit_kerja ?? row.lokasi ?? 'Unit Penempatan').trim(),
+    unitKerja: String(row.unitKerja ?? row.unit_kerja ?? row.lokasi_formasi ?? row.lokasi ?? 'Unit Penempatan').trim(),
     jenjang: normalizeEducationLevel(jenjangRaw),
     pendidikan: pend,
-    alokasi: Math.max(1, Number(row.alokasi ?? row.jumlah ?? row.quota ?? 1) || 1),
+    alokasi,
     usiaMin: Number(row.usiaMin ?? row.usia_min ?? 18) || 18,
     usiaMax: Number(row.usiaMax ?? row.usia_max ?? 35) || 35,
-    gajiMin: toNumberOrNull(row.gajiMin ?? row.gaji_min),
-    gajiMax: toNumberOrNull(row.gajiMax ?? row.gaji_max),
-    disabilitas: Boolean(row.disabilitas ?? jenis.includes('DISABILITAS')),
-    syarat: Array.isArray(row.syarat)
-      ? row.syarat.filter((x): x is string => typeof x === 'string')
-      : undefined,
+    gajiMin,
+    gajiMax,
+    disabilitas: Boolean(row.disabilitas ?? (row.is_disabilitas === '1' || jenis.includes('DISABILITAS'))),
+    competingMajorsCount,
+    opportunityScore:
+      typeof row.opportunityScore === 'number' && Number.isFinite(row.opportunityScore)
+        ? Math.max(0, Math.min(100, Math.round(row.opportunityScore)))
+        : fallback.score,
+    opportunityTier: isOpportunityTier(row.opportunityTier) ? row.opportunityTier : fallback.tier,
+    butuhStr,
+    submitBkn,
+    syarat,
     linkSscasn: typeof row.linkSscasn === 'string' ? row.linkSscasn : undefined,
   };
 }
 
-let cachedBundle: SscasnDatasetBundle | null = null;
+const bundleCache = new Map<string, SscasnDatasetBundle>();
 
 export async function loadSscasnStaticDataset(
   url = DEFAULT_DATASET_URL,
   forceReload = false
 ): Promise<SscasnDatasetBundle | null> {
-  if (cachedBundle && !forceReload) return cachedBundle;
+  if (!forceReload && bundleCache.has(url)) return bundleCache.get(url) ?? null;
   try {
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
@@ -196,7 +351,7 @@ export async function loadSscasnStaticDataset(
     const raw = await res.json();
     const bundle = parseSscasnDatasetPayload(raw);
     if (bundle.items.length === 0) return null;
-    cachedBundle = bundle;
+    bundleCache.set(url, bundle);
     return bundle;
   } catch {
     return null;
@@ -214,8 +369,10 @@ export function filterAndSortSscasnFormations(
     if (params.educationLevel && item.jenjang !== params.educationLevel) return false;
     if (params.agency && item.instansi !== params.agency) return false;
     if (params.formationType && item.jenisFormasi !== params.formationType) return false;
+    if (params.opportunityTier && item.opportunityTier !== params.opportunityTier) return false;
     if (params.onlyWithSalary && !item.gajiMin && !item.gajiMax) return false;
     if (params.disabilityOnly && !item.disabilitas) return false;
+    if (params.butuhStrOnly && !item.butuhStr) return false;
     if (params.bookmarkedOnly && !params.bookmarkedIds.has(item.id)) return false;
 
     if (tokens.length > 0) {
@@ -227,6 +384,16 @@ export function filterAndSortSscasnFormations(
     return true;
   });
 
+  if (params.sortBy === 'opportunity_desc') {
+    return [...filtered].sort(
+      (a, b) => b.opportunityScore - a.opportunityScore || b.alokasi - a.alokasi
+    );
+  }
+  if (params.sortBy === 'majors_asc') {
+    return [...filtered].sort(
+      (a, b) => a.competingMajorsCount - b.competingMajorsCount || b.alokasi - a.alokasi
+    );
+  }
   if (params.sortBy === 'salary_desc') {
     return [...filtered].sort(
       (a, b) => (b.gajiMax ?? b.gajiMin ?? 0) - (a.gajiMax ?? a.gajiMin ?? 0)

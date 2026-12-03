@@ -5,8 +5,8 @@ import {
 } from './sscasnFormationLoader';
 
 describe('sscasnFormationLoader', () => {
-  it('parses both standard object items and compact dictionary-encoded SSCASN datasets', () => {
-    const compact = parseSscasnDatasetPayload({
+  it('parses both v1 and v2 compact dictionary-encoded SSCASN datasets', () => {
+    const compactV1 = parseSscasnDatasetPayload({
       updatedAt: '2026-12-03 20:05 WIB',
       pengadaan: ['CPNS'],
       jenis: ['UMUM', 'PENYANDANG DISABILITAS'],
@@ -18,18 +18,86 @@ describe('sscasnFormationLoader', () => {
       ],
     });
 
-    expect(compact.totalFormations).toBe(2);
-    expect(compact.totalQuota).toBe(125);
-    expect(compact.agencies.length).toBe(2);
-    expect(compact.items[0].jenjang).toBe('D-IV / S-1');
-    expect(compact.items[1].disabilitas).toBe(true);
+    expect(compactV1.totalFormations).toBe(2);
+    expect(compactV1.totalQuota).toBe(125);
+    expect(compactV1.agencies.length).toBe(2);
+    expect(compactV1.items[0].jenjang).toBe('D-IV / S-1');
+    expect(compactV1.items[1].disabilitas).toBe(true);
+    expect(compactV1.items[0].opportunityScore).toBeGreaterThanOrEqual(70);
+
+    const compactV2 = parseSscasnDatasetPayload({
+      schemaVersion: 2,
+      eventId: 'ev-1',
+      eventName: 'Seleksi CASN Nasional 2026',
+      updatedAt: '04 Dec 2026 08:00 WIB',
+      pengadaan: ['CPNS'],
+      jenis: ['UMUM'],
+      instansi: ['Kejaksaan Republik Indonesia'],
+      jenjang: ['Profesi'],
+      tiers: ['PELUANG_TINGGI', 'SEDANG', 'KETAT', 'SANGAT_KETAT'],
+      syarat: ['[Wajib] STR Aktif', '[Wajib] Transkrip Nilai'],
+      data: [
+        ['f-v2', 0, 0, 'Dokter Ahli Pertama', 0, 'Kejaksaan', 0, 'PROFESI DOKTER', 74, 18, 35, 7500000, 9777284, 0, 1, 96, 0, 1, 140, [0, 1]],
+      ],
+    });
+
+    expect(compactV2.eventId).toBe('ev-1');
+    expect(compactV2.items[0].competingMajorsCount).toBe(1);
+    expect(compactV2.items[0].opportunityScore).toBe(96);
+    expect(compactV2.items[0].opportunityTier).toBe('PELUANG_TINGGI');
+    expect(compactV2.items[0].butuhStr).toBe(true);
+    expect(compactV2.items[0].submitBkn).toBe(140);
+    expect(compactV2.items[0].syarat).toEqual(['[Wajib] STR Aktif', '[Wajib] Transkrip Nilai']);
   });
 
-  it('filters by multi-word query, agency, bookmark and sorts by salary/quota', () => {
+  it('filters by multi-word query, agency, opportunity tier, STR, bookmark and sorts accurately', () => {
     const bundle = parseSscasnDatasetPayload({
       items: [
-        { id: 'a', jabatan: 'Auditor Ahli Pertama', instansi: 'BPKP', unitKerja: 'Jakarta', jenjang: 'D-IV / S-1', pendidikan: 'S-1 Akuntansi', alokasi: 25, gajiMin: 7200000, gajiMax: 9400000, disabilitas: true },
-        { id: 'b', jabatan: 'Analis Keuangan', instansi: 'Kemenkeu', unitKerja: 'Jakarta', jenjang: 'D-IV / S-1', pendidikan: 'S-1 Akuntansi', alokasi: 158, gajiMin: 8500000, gajiMax: 12000000, disabilitas: false },
+        {
+          id: 'a',
+          jabatan: 'Auditor Ahli Pertama',
+          instansi: 'BPKP',
+          unitKerja: 'Jakarta',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 Akuntansi | S-1 Manajemen | S-1 Hukum',
+          alokasi: 25,
+          gajiMin: 7200000,
+          gajiMax: 9400000,
+          disabilitas: true,
+          butuhStr: false,
+          opportunityScore: 76,
+          opportunityTier: 'PELUANG_TINGGI',
+        },
+        {
+          id: 'b',
+          jabatan: 'Analis Keuangan',
+          instansi: 'Kemenkeu',
+          unitKerja: 'Jakarta',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 Akuntansi',
+          alokasi: 158,
+          gajiMin: 8500000,
+          gajiMax: 12000000,
+          disabilitas: false,
+          butuhStr: true,
+          opportunityScore: 88,
+          opportunityTier: 'PELUANG_TINGGI',
+        },
+        {
+          id: 'c',
+          jabatan: 'Penata Kebijakan',
+          instansi: 'BKKBN',
+          unitKerja: 'Jakarta',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 Akuntansi | S-1 Hukum | S-1 Biologi | S-1 Sosiologi',
+          alokasi: 1,
+          gajiMin: 7000000,
+          gajiMax: 9000000,
+          disabilitas: false,
+          butuhStr: false,
+          opportunityScore: 18,
+          opportunityTier: 'SANGAT_KETAT',
+        },
       ],
     });
 
@@ -44,7 +112,48 @@ describe('sscasnFormationLoader', () => {
       bookmarkedOnly: false,
       bookmarkedIds: new Set(),
     });
-    expect(sortedSalary.map((x) => x.id)).toEqual(['b', 'a']);
+    expect(sortedSalary.map((x) => x.id)).toEqual(['b', 'a', 'c']);
+
+    const sortedOpportunity = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      opportunityTier: 'PELUANG_TINGGI',
+      sortBy: 'opportunity_desc',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(sortedOpportunity.map((x) => x.id)).toEqual(['b', 'a']);
+
+    const onlyStr = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      sortBy: 'relevant',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      butuhStrOnly: true,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(onlyStr.map((x) => x.id)).toEqual(['b']);
+
+    const sortedMajorsAsc = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      sortBy: 'majors_asc',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(sortedMajorsAsc.map((x) => x.id)).toEqual(['b', 'a', 'c']);
 
     const onlyBookmarked = filterAndSortSscasnFormations(bundle.items, {
       query: '',
