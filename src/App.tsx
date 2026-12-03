@@ -606,6 +606,9 @@ export function App() {
               onGoBlog={() => {
                 navigateToView('blog', { blogSlug: null });
               }}
+              onOpenBlogArticle={(slug) => {
+                navigateToView('blog', { blogSlug: slug });
+              }}
             />
           )}
 

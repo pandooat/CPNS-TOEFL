@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getActiveAndNextStages, getDaysUntil } from '../data/sscasnTimeline';
+import { BLOG_ARTICLES, BLOG_CATEGORY_META } from '../data/blogArticles';
+import { CPNS_2026_FORMATIONS } from '../data/cpnsFormations';
+import {
+  SSCASN_2026_REGISTRATION_FLOW,
+  SSCASN_2026_STAGES,
+  getActiveAndNextStages,
+  getDaysUntil,
+  getStageStatus,
+} from '../data/sscasnTimeline';
 import type { ExamLaunchConfig, ExamSessionResult, UniversalQuestion } from '../types/question';
 import {
   hasGuestUsedFreeTryout,
@@ -7,8 +15,20 @@ import {
   type GatedFeatureKey,
 } from '../utils/accessControl';
 import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
+import { analyzeFormationTightness } from '../utils/formationAdvisor';
 import { formatDuration } from '../utils/scoring';
-import { LockIcon } from './Icons';
+import { CheckCircleIcon, LockIcon } from './Icons';
+
+const FLOW_CHECKLIST_STORAGE_KEY = 'lokauji_sscasn2026_flow_checklist_v1';
+
+const CURATED_FORMATION_IDS = [
+  'kkp-pembina-mutu',
+  'kemenkum-paten',
+  'bpkp-auditor',
+  'kemenkeu-analis-apbn',
+];
+
+const KEY_TIMELINE_STAGE_STEPS = [1, 2, 3, 7, 10];
 
 interface GuestLandingViewProps {
   questions: UniversalQuestion[];
@@ -23,6 +43,7 @@ interface GuestLandingViewProps {
   onGoFormations: () => void;
   onGoTimeline: () => void;
   onGoBlog: () => void;
+  onOpenBlogArticle?: (slug: string) => void;
 }
 
 interface CpnsCategoryCard {
@@ -98,6 +119,36 @@ const TOEFL_STUDY_CARDS: ToeflStudyCard[] = [
   },
 ];
 
+function loadChecklistIds(): string[] {
+  try {
+    const raw = localStorage.getItem(FLOW_CHECKLIST_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function formatCountdownShort(days: number): string {
+  if (days > 0) return `H-${days}`;
+  if (days === 0) return 'Hari ini';
+  return 'Selesai';
+}
+
+function tightnessMeterMeta(level: string): { pct: number; fillClass: string } {
+  switch (level) {
+    case 'PELUANG_BESAR':
+      return { pct: 28, fillClass: 'meter-pass' };
+    case 'SEDANG':
+      return { pct: 52, fillClass: 'meter-blue' };
+    case 'KETAT':
+      return { pct: 76, fillClass: 'meter-flag' };
+    default:
+      return { pct: 94, fillClass: 'meter-err' };
+  }
+}
+
 export function GuestLandingView({
   questions,
   sessions,
@@ -109,8 +160,12 @@ export function GuestLandingView({
   onGoFormations,
   onGoTimeline,
   onGoBlog,
+  onOpenBlogArticle,
 }: GuestLandingViewProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [formasiFilter, setFormasiFilter] = useState<'POPULER' | 'PELUANG' | 'TOEFL'>('POPULER');
+  const [selectedFormationId, setSelectedFormationId] = useState<string>('kemenkum-paten');
+  const [checkedFlowIds, setCheckedFlowIds] = useState<string[]>(() => loadChecklistIds());
 
   useEffect(() => {
     if (!activeDraft || activeDraft.isPaused) return;
@@ -118,6 +173,14 @@ export function GuestLandingView({
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [activeDraft]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FLOW_CHECKLIST_STORAGE_KEY, JSON.stringify(checkedFlowIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [checkedFlowIds]);
 
   const guestUsedTryout = useMemo(
     () => hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed()),
@@ -144,17 +207,87 @@ export function GuestLandingView({
     ];
   }, [questions]);
 
+  const allEnrichedFormations = useMemo(
+    () =>
+      CPNS_2026_FORMATIONS.map((f) => ({
+        formation: f,
+        report: analyzeFormationTightness(f),
+      })),
+    []
+  );
+
+  const previewFormations = useMemo(() => {
+    if (formasiFilter === 'PELUANG') {
+      return allEnrichedFormations
+        .filter((x) => x.report.level === 'PELUANG_BESAR' || x.report.level === 'SEDANG')
+        .sort((a, b) => a.report.ratioPerSeat - b.report.ratioPerSeat)
+        .slice(0, 4);
+    }
+    if (formasiFilter === 'TOEFL') {
+      return allEnrichedFormations
+        .filter((x) => Boolean(x.formation.toeflMinScore))
+        .slice(0, 4);
+    }
+    const curated = CURATED_FORMATION_IDS.map((id) =>
+      allEnrichedFormations.find((x) => x.formation.id === id)
+    ).filter((x): x is (typeof allEnrichedFormations)[number] => Boolean(x));
+    return curated.length > 0 ? curated : allEnrichedFormations.slice(0, 4);
+  }, [allEnrichedFormations, formasiFilter]);
+
+  const activeFormationEntry = useMemo(() => {
+    return (
+      previewFormations.find((x) => x.formation.id === selectedFormationId) ??
+      previewFormations[0] ??
+      allEnrichedFormations[0]
+    );
+  }, [previewFormations, selectedFormationId, allEnrichedFormations]);
+
   const sscasnSnapshot = useMemo(() => {
     const today = new Date();
-    const { activeStages, nextStage } = getActiveAndNextStages(today);
+    const { activeStages, nextStage, completedCount } = getActiveAndNextStages(today);
     const primaryStage =
-      activeStages.length > 0 ? activeStages[activeStages.length - 1] : nextStage;
+      activeStages.length > 0 ? activeStages[activeStages.length - 1] : nextStage ?? SSCASN_2026_STAGES[0];
+    const daysToRegClose = getDaysUntil('2026-12-21', today);
     const daysToSkd = getDaysUntil('2027-02-02', today);
+    const daysToNext = nextStage ? getDaysUntil(nextStage.startDate, today) : 0;
+    const daysLeftInActive =
+      activeStages.length > 0 ? Math.max(0, getDaysUntil(primaryStage.endDate, today)) : null;
+
+    const keyStages = SSCASN_2026_STAGES.filter((s) => KEY_TIMELINE_STAGE_STEPS.includes(s.step)).map(
+      (s) => ({
+        stage: s,
+        status: getStageStatus(s, today),
+        daysToStart: getDaysUntil(s.startDate, today),
+        daysToEnd: getDaysUntil(s.endDate, today),
+      })
+    );
+
     return {
+      isActive: activeStages.length > 0,
       primaryStage,
+      nextStage,
+      completedCount,
+      daysToRegClose,
       daysToSkd,
+      daysToNext,
+      daysLeftInActive,
+      keyStages,
     };
   }, []);
+
+  const quickChecklistSteps = useMemo(() => SSCASN_2026_REGISTRATION_FLOW.slice(0, 5), []);
+  const checklistDoneTotal = checkedFlowIds.length;
+  const checklistPct = Math.round(
+    (checklistDoneTotal / SSCASN_2026_REGISTRATION_FLOW.length) * 100
+  );
+
+  const toggleChecklistStep = (id: string) => {
+    setCheckedFlowIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const featuredBlogArticles = useMemo(() => BLOG_ARTICLES.slice(0, 3), []);
 
   const activeDraftAnswered = countDraftAnswered(activeDraft);
   const activeDraftTiming = activeDraft ? computeLiveDraftTiming(activeDraft, nowMs) : null;
@@ -182,6 +315,8 @@ export function GuestLandingView({
       questionIds: toeflS1Questions.map((q) => q.id),
     });
   };
+
+  const activeMeter = tightnessMeterMeta(activeFormationEntry.report.level);
 
   return (
     <div className="guest-landing-shell">
@@ -292,7 +427,7 @@ export function GuestLandingView({
             <div className="hero-preview-head">
               <span className="hero-preview-title">Standar Simulasi 2026</span>
               <span className="tag tag-blue mono">
-                SKD H-{Math.max(0, sscasnSnapshot.daysToSkd)}
+                SKD {formatCountdownShort(sscasnSnapshot.daysToSkd)}
               </span>
             </div>
 
@@ -434,7 +569,6 @@ export function GuestLandingView({
           </div>
 
           <div className="featured-3col-grid">
-            {/* Card 1: SKD CPNS 2026 */}
             <article className="edtech-package-card">
               <div className="edtech-package-card-head">
                 <span className="tag tag-blue">CAT BKN · Sesi 1</span>
@@ -464,7 +598,6 @@ export function GuestLandingView({
               </div>
             </article>
 
-            {/* Card 2: TOEFL ITP Prediction */}
             <article className="edtech-package-card">
               <div className="edtech-package-card-head">
                 <span className="tag tag-lime">ETS 310-677 · Sesi 1</span>
@@ -494,7 +627,6 @@ export function GuestLandingView({
               </div>
             </article>
 
-            {/* Card 3: Paket Khusus TIU 2026 (Locked) */}
             <article className="edtech-package-card edtech-package-card-locked">
               <div className="edtech-package-card-head">
                 <span className="tag">Pola 2026 · 30 soal</span>
@@ -601,81 +733,372 @@ export function GuestLandingView({
         </div>
       </section>
 
-      {/* ==================== 5. REFERENSI SELEKSI CPNS 2026 (Terbuka Langsung) ==================== */}
-      <section className="home-section" aria-labelledby="guest-public-hub-heading">
+      {/* ==================== 5. SECTION MANDIRI: ANALISIS FORMASI CPNS 2026 (Gambaran Simple) ==================== */}
+      <section className="home-section" aria-labelledby="home-formasi-heading">
         <div className="guest-section-head">
           <div className="guest-section-head-copy">
-            <h2 id="guest-public-hub-heading" className="section-title">
-              Referensi Seleksi CPNS 2026
+            <h2 id="home-formasi-heading" className="section-title">
+              Analisis Formasi CPNS 2026
             </h2>
             <p className="home-section-sub">
-              Cek keketatan formasi instansi, jadwal tahapan resmi SSCASN, dan panduan seleksi.
+              Pilih contoh instansi di bawah untuk melihat rasio keketatan, batas lolos SKB (3x
+              kuota), dan target skor SKD aman.
             </p>
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={onGoFormations}>
+            Lihat Semua {CPNS_2026_FORMATIONS.length} Formasi
+          </button>
+        </div>
+
+        <div className="home-formasi-panel">
+          <div className="home-formasi-filter-row" role="tablist" aria-label="Filter contoh formasi">
+            {(
+              [
+                { id: 'POPULER', label: 'Contoh Populer' },
+                { id: 'PELUANG', label: 'Peluang Besar' },
+                { id: 'TOEFL', label: 'Syarat TOEFL' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={formasiFilter === tab.id}
+                className={`home-filter-pill ${formasiFilter === tab.id ? 'active' : ''}`}
+                onClick={() => setFormasiFilter(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="home-formasi-split">
+            {/* Left: Interactive Formation Selector Rows */}
+            <div className="home-formasi-list" role="listbox" aria-label="Daftar contoh formasi">
+              {previewFormations.map(({ formation, report }) => {
+                const isSelected = formation.id === activeFormationEntry.formation.id;
+                return (
+                  <button
+                    key={formation.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`home-formasi-row ${isSelected ? 'active' : ''}`}
+                    onClick={() => setSelectedFormationId(formation.id)}
+                  >
+                    <div className="home-formasi-row-main">
+                      <div className="home-formasi-row-top">
+                        <span className="home-formasi-agency">{formation.agencyShort}</span>
+                        <span className={`tag ${report.badgeClass}`}>{report.label}</span>
+                      </div>
+                      <span className="home-formasi-role">{formation.roleTitle}</span>
+                    </div>
+                    <div className="home-formasi-row-stats mono">
+                      <strong>1 : {report.ratioPerSeat}</strong>
+                      <span>Kuota {formation.quota}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right: Simple Formation Analysis Snapshot */}
+            <div className="home-formasi-summary" aria-live="polite">
+              <div className="home-formasi-summary-head">
+                <div>
+                  <span className="mono home-formasi-summary-kicker">
+                    {activeFormationEntry.formation.agency}
+                  </span>
+                  <h3 className="home-formasi-summary-title">
+                    {activeFormationEntry.formation.roleTitle}
+                  </h3>
+                  <p className="home-formasi-summary-loc">
+                    {activeFormationEntry.formation.locationNote}
+                  </p>
+                </div>
+                <span className={`tag ${activeFormationEntry.report.badgeClass}`}>
+                  {activeFormationEntry.report.label}
+                </span>
+              </div>
+
+              <div className="home-formasi-metrics">
+                <div className="home-formasi-metric-box">
+                  <span className="home-formasi-metric-label">Rasio pelamar</span>
+                  <strong className="mono home-formasi-metric-val">
+                    1 : {activeFormationEntry.report.ratioPerSeat}
+                  </strong>
+                  <span className="home-formasi-metric-sub">
+                    ~{activeFormationEntry.formation.estimatedApplicants} pelamar
+                  </span>
+                </div>
+
+                <div className="home-formasi-metric-box">
+                  <span className="home-formasi-metric-label">Batas lolos SKB</span>
+                  <strong className="mono home-formasi-metric-val">
+                    {activeFormationEntry.report.skbCutoffSeats} orang
+                  </strong>
+                  <span className="home-formasi-metric-sub">
+                    3x kuota ({activeFormationEntry.formation.quota})
+                  </span>
+                </div>
+
+                <div className="home-formasi-metric-box">
+                  <span className="home-formasi-metric-label">Target SKD aman</span>
+                  <strong className="mono home-formasi-metric-val">
+                    {activeFormationEntry.report.recommendedSkdTotal}
+                  </strong>
+                  <span className="home-formasi-metric-sub">
+                    {activeFormationEntry.formation.toeflMinScore
+                      ? `TOEFL min ${activeFormationEntry.formation.toeflMinScore}`
+                      : 'Tanpa syarat TOEFL'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="home-tightness-block">
+                <div className="home-tightness-top">
+                  <span>Tingkat persaingan</span>
+                  <span className="mono">{activeFormationEntry.formation.skbFormat}</span>
+                </div>
+                <div className="home-tightness-track" aria-hidden="true">
+                  <div
+                    className={`home-tightness-fill ${activeMeter.fillClass}`}
+                    style={{ width: `${activeMeter.pct}%` }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+                onClick={onGoFormations}
+              >
+                Bandingkan di Katalog Formasi
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 6. SECTION MANDIRI: JADWAL CPNS 2026 & CHECKLIST ==================== */}
+      <section className="home-section" aria-labelledby="home-jadwal-heading">
+        <div className="guest-section-head">
+          <div className="guest-section-head-copy">
+            <h2 id="home-jadwal-heading" className="section-title">
+              Jadwal CPNS 2026 &amp; Checklist Persiapan
+            </h2>
+            <p className="home-section-sub">
+              Pantau tahap seleksi SSCASN yang sedang berjalan, sisa hari menuju tahap berikutnya,
+              dan progres checklist berkasmu.
+            </p>
+          </div>
+          <div className="home-jadwal-head-actions">
+            <button type="button" className="btn btn-ghost" onClick={onGoTimeline}>
+              Lihat 15 Tahap Lengkap
+            </button>
+            <a
+              href="/api/jadwal/kalender.ics"
+              className="btn btn-ghost"
+              aria-label="Unduh pengingat kalender SSCASN 2026 format ICS"
+            >
+              Unduh .ics
+            </a>
           </div>
         </div>
 
-        <div className="guest-public-grid">
-          <article className="guest-public-card">
-            <span className="mono guest-ref-meta">15 instansi</span>
-            <h3 className="edtech-card-title">Katalog &amp; Analisis Formasi</h3>
-            <p className="edtech-card-desc">
-              Bandingkan kuota, rasio keketatan, batas lolos SKB (3x kuota), syarat TOEFL ITP, dan
-              target skor SKD aman.
-            </p>
-            <button
-              type="button"
-              className="btn btn-ghost guest-ref-btn"
-              onClick={onGoFormations}
-            >
-              Lihat Formasi
-            </button>
-          </article>
+        <div className="home-jadwal-panel">
+          {/* Top Live Stage Status + 3 Tabular Countdowns */}
+          <div className="home-jadwal-top">
+            <div className="home-jadwal-now">
+              <span className="tag tag-lime">
+                Tahap {sscasnSnapshot.primaryStage.step} dari {SSCASN_2026_STAGES.length} ·{' '}
+                {sscasnSnapshot.isActive ? 'Sedang Berlangsung' : 'Tahap Berikutnya'}
+              </span>
+              <h3 className="home-jadwal-stage-title">{sscasnSnapshot.primaryStage.title}</h3>
+              <span className="mono home-jadwal-stage-date">
+                {sscasnSnapshot.primaryStage.dateLabel}
+                {sscasnSnapshot.daysLeftInActive !== null
+                  ? ` · Sisa ${sscasnSnapshot.daysLeftInActive} hari`
+                  : ''}
+              </span>
+            </div>
 
-          <article className="guest-public-card">
-            <span className="mono guest-ref-meta">
-              {sscasnSnapshot.primaryStage
-                ? `Tahap ${sscasnSnapshot.primaryStage.step}/15 · SKD H-${Math.max(0, sscasnSnapshot.daysToSkd)}`
-                : 'Resmi BKN 2026'}
-            </span>
-            <h3 className="edtech-card-title">Jadwal CPNS 2026 &amp; Checklist</h3>
-            <p className="edtech-card-desc">
-              Pantau 15 tahapan seleksi SSCASN, checklist berkas administrasi, dan unduh pengingat
-              kalender <span className="mono">.ics</span>.
-            </p>
-            <div className="guest-ref-actions">
+            <div className="home-countdown-strip">
+              <div className="home-countdown-chip">
+                <span className="home-countdown-label">Tutup Daftar</span>
+                <strong className="mono home-countdown-val">
+                  {formatCountdownShort(sscasnSnapshot.daysToRegClose)}
+                </strong>
+              </div>
+              {sscasnSnapshot.nextStage && (
+                <div className="home-countdown-chip">
+                  <span className="home-countdown-label">Tahap Berikutnya</span>
+                  <strong className="mono home-countdown-val">
+                    {formatCountdownShort(sscasnSnapshot.daysToNext)}
+                  </strong>
+                </div>
+              )}
+              <div className="home-countdown-chip home-countdown-chip-accent">
+                <span className="home-countdown-label">Pelaksanaan SKD</span>
+                <strong className="mono home-countdown-val">
+                  {formatCountdownShort(sscasnSnapshot.daysToSkd)}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          {/* 2-Column Body: Focused Stage Flow (Left) + Synced Simple Checklist (Right) */}
+          <div className="home-jadwal-split">
+            {/* Left: Alur Tahapan Kunci */}
+            <div className="home-stage-rail-wrap">
+              <div className="home-subblock-head">
+                <strong>Alur Tahapan Kunci SSCASN 2026</strong>
+                <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                  {sscasnSnapshot.completedCount}/15 selesai
+                </span>
+              </div>
+
+              <ol className="home-stage-rail">
+                {sscasnSnapshot.keyStages.map(({ stage, status, daysToStart, daysToEnd }) => {
+                  const statusLabel =
+                    status === 'DONE'
+                      ? 'Selesai'
+                      : status === 'ACTIVE'
+                        ? daysToEnd >= 0
+                          ? `Aktif · Sisa ${daysToEnd} hari`
+                          : 'Aktif'
+                        : formatCountdownShort(daysToStart);
+                  return (
+                    <li
+                      key={stage.id}
+                      className={`home-stage-node ${
+                        status === 'DONE'
+                          ? 'is-done'
+                          : status === 'ACTIVE'
+                            ? 'is-active'
+                            : 'is-upcoming'
+                      }`}
+                    >
+                      <span className="home-stage-dot mono" aria-hidden="true">
+                        {status === 'DONE' ? <CheckCircleIcon size={14} /> : String(stage.step).padStart(2, '0')}
+                      </span>
+                      <div className="home-stage-body">
+                        <div className="home-stage-row-top">
+                          <span className="home-stage-name">{stage.title}</span>
+                          <span
+                            className={`tag ${
+                              status === 'ACTIVE'
+                                ? 'tag-lime'
+                                : status === 'DONE'
+                                  ? 'tag-pass'
+                                  : 'tag-blue'
+                            } mono`}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
+                        <span className="mono home-stage-dates">{stage.dateLabel}</span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+
+            {/* Right: Simple Interactive Checklist (Synced 1:1 with /jadwal-cpns) */}
+            <div className="home-checklist-card">
+              <div className="home-subblock-head">
+                <strong>Checklist Persiapan Awal</strong>
+                <span className="mono home-checklist-count">
+                  {checklistDoneTotal}/{SSCASN_2026_REGISTRATION_FLOW.length} selesai
+                </span>
+              </div>
+
+              <div className="home-checklist-progress" aria-hidden="true">
+                <div className="home-checklist-progress-fill" style={{ width: `${checklistPct}%` }} />
+              </div>
+
+              <div className="home-checklist-list" role="group" aria-label="Checklist persiapan pendaftaran CPNS">
+                {quickChecklistSteps.map((step) => {
+                  const isChecked = checkedFlowIds.includes(step.id);
+                  return (
+                    <label
+                      key={step.id}
+                      className={`home-checklist-item ${isChecked ? 'is-checked' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleChecklistStep(step.id)}
+                      />
+                      <span className="home-checklist-text">
+                        <span className="home-checklist-step-title">
+                          {step.step}. {step.title}
+                        </span>
+                        <span className="home-checklist-step-note">{step.checklistNote}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
-                className="btn btn-ghost guest-ref-btn"
-                style={{ flex: 1 }}
+                className="btn btn-ghost"
+                style={{ width: '100%', marginTop: 'auto' }}
                 onClick={onGoTimeline}
               >
-                Buka Jadwal
+                Kelola Semua 7 Checklist &amp; Jadwal
               </button>
-              <a
-                href="/api/jadwal/kalender.ics"
-                className="btn btn-ghost guest-ref-btn"
-                aria-label="Unduh file kalender SSCASN format ICS"
-              >
-                Unduh .ics
-              </a>
             </div>
-          </article>
+          </div>
+        </div>
+      </section>
 
-          <article className="guest-public-card">
-            <span className="mono guest-ref-meta">9 artikel</span>
-            <h3 className="edtech-card-title">Blog &amp; Panduan Seleksi</h3>
-            <p className="edtech-card-desc">
-              Bedah kisi-kisi SKD 2026, checklist administrasi anti-TMS, strategi TOEFL 500+, dan
-              panduan persiapan tes.
+      {/* ==================== 7. SECTION MANDIRI: BLOG & PANDUAN SELEKSI ==================== */}
+      <section className="home-section" aria-labelledby="home-blog-heading">
+        <div className="guest-section-head">
+          <div className="guest-section-head-copy">
+            <h2 id="home-blog-heading" className="section-title">
+              Blog &amp; Panduan Seleksi
+            </h2>
+            <p className="home-section-sub">
+              Bedah kisi-kisi SKD 2026, checklist administrasi anti-TMS, dan strategi skor TOEFL.
             </p>
-            <button
-              type="button"
-              className="btn btn-ghost guest-ref-btn"
-              onClick={onGoBlog}
-            >
-              Baca Panduan
-            </button>
-          </article>
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={onGoBlog}>
+            Lihat Semua {BLOG_ARTICLES.length} Artikel
+          </button>
+        </div>
+
+        <div className="home-blog-grid">
+          {featuredBlogArticles.map((art) => {
+            const catMeta = BLOG_CATEGORY_META[art.category];
+            return (
+              <article key={art.slug} className="home-blog-card">
+                <div className="home-blog-card-top">
+                  <span className={`tag ${catMeta.tagClass}`}>{catMeta.label}</span>
+                  <span className="mono home-blog-read">{art.readMinutes} mnt baca</span>
+                </div>
+                <h3 className="home-blog-title">{art.title}</h3>
+                <p className="home-blog-excerpt">{art.excerpt}</p>
+                <button
+                  type="button"
+                  className="btn btn-ghost guest-ref-btn"
+                  onClick={() => {
+                    if (onOpenBlogArticle) {
+                      onOpenBlogArticle(art.slug);
+                    } else {
+                      onGoBlog();
+                    }
+                  }}
+                >
+                  Baca Panduan
+                </button>
+              </article>
+            );
+          })}
         </div>
       </section>
     </div>
