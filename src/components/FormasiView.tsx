@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react';
 import { CPNS_2026_FORMATIONS, type TightnessLevel } from '../data/cpnsFormations';
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
-import { analyzeFormationTightness } from '../utils/formationAdvisor';
+import {
+  analyzeFormationTightness,
+  loadParticipantProfile,
+  saveParticipantProfile,
+} from '../utils/formationAdvisor';
 
 interface FormasiViewProps {
   user: CloudUser | null;
@@ -31,8 +35,32 @@ export function FormasiView({
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<'ALL' | TightnessLevel>('ALL');
   const [toeflOnly, setToeflOnly] = useState(false);
+  const [selectedTargetId, setSelectedTargetId] = useState<string>(
+    () => loadParticipantProfile().selectedFormationId
+  );
+  const [targetToast, setTargetToast] = useState<string | null>(null);
 
   const isVip = isVipMember(user);
+
+  const handleSelectFormationTarget = (formationId: string, roleTitle: string, recommendedSkd: number, toeflMin?: number) => {
+    const cur = loadParticipantProfile();
+    saveParticipantProfile({
+      ...cur,
+      formationMode: 'preset',
+      selectedFormationId: formationId,
+      targetSkdTotal: Math.max(cur.targetSkdTotal, recommendedSkd),
+      targetToefl: toeflMin ? Math.max(cur.targetToefl, toeflMin) : cur.targetToefl,
+    });
+    setSelectedTargetId(formationId);
+    setTargetToast(
+      `Target formasi "${roleTitle}" disimpan! ${
+        isVip
+          ? 'Langsung aktif di Dashboard Peserta CPNS VIP.'
+          : 'Otomatis tersambung ke Dashboard CPNS VIP setelah kamu login Google.'
+      }`
+    );
+    window.setTimeout(() => setTargetToast(null), 4500);
+  };
 
   const enriched = useMemo(
     () =>
@@ -144,6 +172,19 @@ export function FormasiView({
         </div>
       </header>
 
+      {targetToast && (
+        <div className="alert-success auth-notice-bar" role="status" style={{ marginBottom: 0 }}>
+          <span>{targetToast}</span>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={!isVip && !hasUsedFreeTryout ? onStartFreeTryout : onOpenVipDashboard}
+          >
+            {!isVip && !hasUsedFreeTryout ? 'Mulai 1× Tryout' : 'Buka Dashboard VIP'}
+          </button>
+        </div>
+      )}
+
       {filtered.length === 0 ? (
         <div className="state-box">
           <p style={{ fontWeight: 600, marginBottom: '4px' }}>Formasi tidak ditemukan</p>
@@ -206,6 +247,43 @@ export function FormasiView({
                 <p style={{ fontSize: '13px', color: 'var(--ink-secondary)', marginTop: 'auto' }}>
                   {formation.mentorNote}
                 </p>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', paddingTop: '6px' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${selectedTargetId === formation.id ? 'btn-lime' : 'btn-ghost'}`}
+                    style={{ flex: 1 }}
+                    onClick={() =>
+                      handleSelectFormationTarget(
+                        formation.id,
+                        formation.roleTitle,
+                        report.recommendedSkdTotal,
+                        formation.toeflMinScore
+                      )
+                    }
+                  >
+                    {selectedTargetId === formation.id ? '✓ Target Aktif' : 'Jadikan Target Saya'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      handleSelectFormationTarget(
+                        formation.id,
+                        formation.roleTitle,
+                        report.recommendedSkdTotal,
+                        formation.toeflMinScore
+                      );
+                      if (!isVip && !hasUsedFreeTryout) {
+                        onStartFreeTryout();
+                      } else {
+                        onOpenVipDashboard();
+                      }
+                    }}
+                  >
+                    {!isVip && !hasUsedFreeTryout ? 'Simulasikan' : 'Analisis VIP'}
+                  </button>
+                </div>
               </article>
             );
           })}

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { AuthModal, type AuthGateContext } from './components/AuthModal';
-import { DashboardView } from './components/DashboardView';
+import { GuestLandingView } from './components/GuestLandingView';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { TOEFL_STARTER_QUESTIONS } from './data/toeflQuestions';
@@ -210,8 +210,8 @@ export function App() {
       return;
     }
 
-    // If user is already VIP and opens /lengkapi-profil, send straight to Dashboard Peserta CPNS VIP
-    if (activeView === 'onboarding' && isVipMember(user)) {
+    // If user is already VIP and opens / or /lengkapi-profil, send straight to single VIP Command Center (/dashboard)
+    if ((activeView === 'onboarding' || activeView === 'dashboard') && isVipMember(user)) {
       navigateToView('progress', { replace: true });
       return;
     }
@@ -571,39 +571,21 @@ export function App() {
             </div>
           }
         >
-          {activeView === 'dashboard' && (
-            <DashboardView
-              activeTrack={activeTrack}
-              onSelectTrack={setActiveTrack}
+          {activeView === 'dashboard' && !isVipMember(user) && (
+            <GuestLandingView
               questions={questions}
               sessions={sessions}
               activeDraft={activeDraft}
+              user={user}
               onResumeExam={handleResumeExam}
               onDiscardActiveExam={handleDiscardActiveExam}
-              user={user}
-              syncState={syncState}
+              onStartExam={handleStartExam}
               onOpenLogin={() => {
                 setAuthGateContext(null);
                 setAuthModalOpen(true);
               }}
               onGoOnboarding={() => navigateToView('onboarding')}
-              onAccessDenied={handleAccessDenied}
-              onDeleteSession={handleDeleteSession}
-              onStartExam={handleStartExam}
-              onGoImport={() =>
-                handleNavigateTarget({ view: 'import', track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS' })
-              }
-              onGoBank={() =>
-                handleNavigateTarget({ view: 'bank', track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS' })
-              }
               onGoFormations={() => navigateToView('formations')}
-              onGoMaterials={(group) =>
-                handleNavigateTarget({
-                  view: 'materials',
-                  track: group === 'TOEFL' ? 'TOEFL' : activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS',
-                  materialGroup: group ?? (activeTrack === 'TOEFL' ? 'TOEFL' : 'ALL'),
-                })
-              }
               onGoTimeline={() => {
                 setActiveTrack('CPNS');
                 navigateToView('timeline');
@@ -611,18 +593,6 @@ export function App() {
               onGoBlog={() => {
                 navigateToView('blog', { blogSlug: null });
               }}
-              onGoProgress={() =>
-                handleNavigateTarget({
-                  view: 'progress',
-                  track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS',
-                })
-              }
-              onGoMnemonics={() =>
-                handleNavigateTarget({
-                  view: 'mnemonics',
-                  track: activeTrack === 'TOEFL' ? 'TOEFL' : 'CPNS',
-                })
-              }
             />
           )}
 
@@ -647,6 +617,9 @@ export function App() {
               user={user}
               questions={questions}
               sessions={sessions}
+              activeDraft={activeDraft}
+              onResumeExam={handleResumeExam}
+              onDiscardActiveExam={handleDiscardActiveExam}
               onDeleteSession={handleDeleteSession}
               onStartExam={handleStartExam}
               onOpenLogin={() => {
@@ -736,14 +709,16 @@ export function App() {
           {activeView === 'blog' && (
             <BlogView
               initialSlug={initialBlogSlug}
+              isVip={isVipMember(user)}
+              hasUsedFreeTryout={guestUsedFree}
               onActiveSlugChange={handleBlogSlugChange}
               onTriggerCta={(actionType) => {
                 if (actionType === 'skd') {
                   setActiveTrack('CPNS');
-                  navigateToView('dashboard');
+                  navigateToView(isVipMember(user) ? 'progress' : 'dashboard');
                 } else if (actionType === 'toefl') {
                   setActiveTrack('TOEFL');
-                  navigateToView('dashboard');
+                  navigateToView(isVipMember(user) ? 'progress' : 'dashboard');
                 } else if (actionType === 'timeline') {
                   setActiveTrack('CPNS');
                   navigateToView('timeline');

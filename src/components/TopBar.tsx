@@ -49,7 +49,7 @@ export function TopBar({
   onLogout,
   onManualSync,
 }: TopBarProps) {
-  const [openMenu, setOpenMenu] = useState<'MORE' | 'ACCOUNT' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'ADMIN' | 'ACCOUNT' | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const navRef = useRef<HTMLDivElement | null>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -57,6 +57,7 @@ export function TopBar({
   const isSuperadmin = Boolean(user?.isSuperadmin);
   const isVip = isVipMember(user);
   const needsProfile = Boolean(user && !isVip);
+  const homeView: AppView = isVip ? 'progress' : 'dashboard';
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -109,7 +110,7 @@ export function TopBar({
     handleSelect(target);
   };
 
-  const isMoreActive = ['progress', 'materials', 'mnemonics', 'bank', 'import'].includes(activeView);
+  const isAdminActive = activeView === 'bank' || activeView === 'import';
 
   return (
     <>
@@ -117,11 +118,11 @@ export function TopBar({
         <div className="topbar-inner" ref={navRef}>
           {/* Left: Clean Flat App Wordmark */}
           <a
-            href={buildPathForView('dashboard')}
+            href={buildPathForView(homeView)}
             className="brand-wordmark-btn"
             style={{ textDecoration: 'none' }}
-            onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
-            title="Beranda Latihan LokaUji"
+            onClick={(e) => handleLinkClick(e, { view: homeView, track: safeTrack })}
+            title={isVip ? 'Dashboard Peserta CPNS VIP' : 'Beranda LokaUji'}
           >
             <span className="brand-mark-square" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -132,136 +133,154 @@ export function TopBar({
             <span className="brand-title">LokaUji</span>
           </a>
 
-          {/* Center: 4 Primary Public Destinations (Tryout, Formasi, Jadwal, Blog) + VIP Menu */}
+          {/* Center: Adaptive Nav — Zero Locked Dead-Ends for Guest, Direct Access for VIP */}
           <nav className="nav-main-links desktop-nav-only" aria-label="Navigasi utama">
-            <a
-              href={buildPathForView('dashboard')}
-              className={`nav-link-btn ${activeView === 'dashboard' ? 'active' : ''}`}
-              aria-current={activeView === 'dashboard' ? 'page' : undefined}
-              onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
-            >
-              Latihan
-            </a>
+            {isVip ? (
+              <>
+                <a
+                  href={buildPathForView('progress')}
+                  className={`nav-link-btn ${activeView === 'progress' ? 'active' : ''}`}
+                  aria-current={activeView === 'progress' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
+                >
+                  Dashboard VIP
+                </a>
 
-            <a
-              href={buildPathForView('formations')}
-              className={`nav-link-btn ${activeView === 'formations' ? 'active' : ''}`}
-              aria-current={activeView === 'formations' ? 'page' : undefined}
-              onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
-            >
-              Formasi
-            </a>
+                <a
+                  href={buildPathForView('materials')}
+                  className={`nav-link-btn ${activeView === 'materials' ? 'active' : ''}`}
+                  aria-current={activeView === 'materials' ? 'page' : undefined}
+                  onClick={(e) =>
+                    handleLinkClick(e, {
+                      view: 'materials',
+                      track: safeTrack,
+                      materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                    })
+                  }
+                >
+                  Materi
+                </a>
 
-            <a
-              href={buildPathForView('timeline')}
-              className={`nav-link-btn ${activeView === 'timeline' ? 'active' : ''}`}
-              aria-current={activeView === 'timeline' ? 'page' : undefined}
-              onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
-            >
-              Jadwal 2026
-            </a>
+                <a
+                  href={buildPathForView('mnemonics')}
+                  className={`nav-link-btn ${activeView === 'mnemonics' ? 'active' : ''}`}
+                  aria-current={activeView === 'mnemonics' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
+                >
+                  Rumus
+                </a>
 
-            <a
-              href={buildPathForView('blog')}
-              className={`nav-link-btn ${activeView === 'blog' ? 'active' : ''}`}
-              aria-current={activeView === 'blog' ? 'page' : undefined}
-              onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
-            >
-              Blog
-            </a>
+                <a
+                  href={buildPathForView('formations')}
+                  className={`nav-link-btn ${activeView === 'formations' ? 'active' : ''}`}
+                  aria-current={activeView === 'formations' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
+                >
+                  Formasi
+                </a>
 
-            <div className="nav-dropdown">
-              <button
-                type="button"
-                className={`nav-link-btn ${isMoreActive ? 'active' : ''}`}
-                aria-expanded={openMenu === 'MORE'}
-                aria-haspopup="menu"
-                onClick={() => setOpenMenu((cur) => (cur === 'MORE' ? null : 'MORE'))}
-              >
-                <span>{isVip ? 'Menu VIP' : 'Lainnya'}</span>
-                <span className="nav-caret" aria-hidden="true">
-                  {openMenu === 'MORE' ? '▴' : '▾'}
-                </span>
-              </button>
+                <a
+                  href={buildPathForView('timeline')}
+                  className={`nav-link-btn ${activeView === 'timeline' ? 'active' : ''}`}
+                  aria-current={activeView === 'timeline' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+                >
+                  Jadwal
+                </a>
 
-              {openMenu === 'MORE' && (
-                <div className="nav-dropdown-panel" role="menu" aria-label="Fitur Peserta CPNS VIP">
-                  <a
-                    href={buildPathForView('progress')}
-                    role="menuitem"
-                    className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
-                    onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
-                  >
-                    <div className="nav-dropdown-item-top">
-                      <strong>Dashboard Peserta CPNS VIP</strong>
-                      <span className="lock-pill">{isVip ? 'VIP' : 'VIP 🔒'}</span>
-                    </div>
-                    <span>Semua latihan CPNS &amp; TOEFL, target skor &amp; analisis</span>
-                  </a>
+                <a
+                  href={buildPathForView('blog')}
+                  className={`nav-link-btn ${activeView === 'blog' ? 'active' : ''}`}
+                  aria-current={activeView === 'blog' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+                >
+                  Blog
+                </a>
 
-                  <a
-                    href={buildPathForView('materials')}
-                    role="menuitem"
-                    className={`nav-dropdown-item ${activeView === 'materials' ? 'active' : ''}`}
-                    onClick={(e) =>
-                      handleLinkClick(e, {
-                        view: 'materials',
-                        track: safeTrack,
-                        materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
-                      })
-                    }
-                  >
-                    <div className="nav-dropdown-item-top">
-                      <strong>Materi Sering Keluar</strong>
-                      {!isVip && <span className="lock-pill">VIP 🔒</span>}
-                    </div>
-                    <span>36 topik CPNS &amp; 12 topik TOEFL ITP lengkap</span>
-                  </a>
+                {isSuperadmin && (
+                  <div className="nav-dropdown">
+                    <button
+                      type="button"
+                      className={`nav-link-btn ${isAdminActive ? 'active' : ''}`}
+                      aria-expanded={openMenu === 'ADMIN'}
+                      aria-haspopup="menu"
+                      onClick={() => setOpenMenu((cur) => (cur === 'ADMIN' ? null : 'ADMIN'))}
+                    >
+                      <span>Admin</span>
+                      <span className="nav-caret" aria-hidden="true">
+                        {openMenu === 'ADMIN' ? '▴' : '▾'}
+                      </span>
+                    </button>
 
-                  <a
-                    href={buildPathForView('mnemonics')}
-                    role="menuitem"
-                    className={`nav-dropdown-item ${activeView === 'mnemonics' ? 'active' : ''}`}
-                    onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
-                  >
-                    <div className="nav-dropdown-item-top">
-                      <strong>Rumus &amp; Jembatan Keledai</strong>
-                      {!isVip && <span className="lock-pill">VIP 🔒</span>}
-                    </div>
-                    <span>Ringkasan pola cepat soal CPNS dan TOEFL</span>
-                  </a>
+                    {openMenu === 'ADMIN' && (
+                      <div className="nav-dropdown-panel" role="menu" aria-label="Menu Superadmin">
+                        <a
+                          href={buildPathForView('bank')}
+                          role="menuitem"
+                          className={`nav-dropdown-item ${activeView === 'bank' ? 'active' : ''}`}
+                          onClick={(e) => handleLinkClick(e, { view: 'bank', track: safeTrack })}
+                        >
+                          <div className="nav-dropdown-item-top">
+                            <strong>Bank Soal (Admin)</strong>
+                            <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                              {totalQuestions}
+                            </span>
+                          </div>
+                          <span>Cari, edit, atau ekspor {cpnsCount} CPNS dan {toeflCount} TOEFL</span>
+                        </a>
+                        <a
+                          href={buildPathForView('import')}
+                          role="menuitem"
+                          className={`nav-dropdown-item ${activeView === 'import' ? 'active' : ''}`}
+                          onClick={(e) => handleLinkClick(e, { view: 'import', track: safeTrack })}
+                        >
+                          <strong>Import Soal Sendiri (Admin)</strong>
+                          <span>Unggah PDF, Word, Excel, CSV, atau teks</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <a
+                  href={buildPathForView('dashboard')}
+                  className={`nav-link-btn ${activeView === 'dashboard' ? 'active' : ''}`}
+                  aria-current={activeView === 'dashboard' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
+                >
+                  Beranda
+                </a>
 
-                  {isSuperadmin && (
-                    <>
-                      <a
-                        href={buildPathForView('bank')}
-                        role="menuitem"
-                        className={`nav-dropdown-item ${activeView === 'bank' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'bank', track: safeTrack })}
-                      >
-                        <div className="nav-dropdown-item-top">
-                          <strong>Bank Soal (Admin)</strong>
-                          <span className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                            {totalQuestions}
-                          </span>
-                        </div>
-                        <span>Cari, edit, atau ekspor {cpnsCount} CPNS dan {toeflCount} TOEFL</span>
-                      </a>
+                <a
+                  href={buildPathForView('formations')}
+                  className={`nav-link-btn ${activeView === 'formations' ? 'active' : ''}`}
+                  aria-current={activeView === 'formations' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
+                >
+                  Formasi
+                </a>
 
-                      <a
-                        href={buildPathForView('import')}
-                        role="menuitem"
-                        className={`nav-dropdown-item ${activeView === 'import' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'import', track: safeTrack })}
-                      >
-                        <strong>Import Soal Sendiri (Admin)</strong>
-                        <span>Unggah PDF, Word, Excel, CSV, atau teks</span>
-                      </a>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+                <a
+                  href={buildPathForView('timeline')}
+                  className={`nav-link-btn ${activeView === 'timeline' ? 'active' : ''}`}
+                  aria-current={activeView === 'timeline' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+                >
+                  Jadwal 2026
+                </a>
+
+                <a
+                  href={buildPathForView('blog')}
+                  className={`nav-link-btn ${activeView === 'blog' ? 'active' : ''}`}
+                  aria-current={activeView === 'blog' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+                >
+                  Blog
+                </a>
+              </>
+            )}
 
             {hasActiveExam && activeView !== 'exam' && (
               <a
@@ -315,11 +334,9 @@ export function TopBar({
                         className={`tag ${
                           needsProfile
                             ? 'tag-warn'
-                            : isSuperadmin
-                              ? 'tag-lime'
-                              : syncState === 'error'
-                                ? 'tag-err'
-                                : 'tag-lime'
+                            : syncState === 'error'
+                              ? 'tag-err'
+                              : 'tag-lime'
                         }`}
                       >
                         {needsProfile
@@ -335,7 +352,7 @@ export function TopBar({
                       {user.email} · {sessionsCount} riwayat
                     </div>
 
-                    {needsProfile && (
+                    {needsProfile ? (
                       <button
                         type="button"
                         role="menuitem"
@@ -349,17 +366,17 @@ export function TopBar({
                         <strong style={{ color: 'var(--status-flag)' }}>Lengkapi Biodata Sekarang</strong>
                         <span>Isi WA, Domisili &amp; Tgl Lahir → Dashboard CPNS VIP</span>
                       </button>
+                    ) : (
+                      <a
+                        href={buildPathForView('progress')}
+                        role="menuitem"
+                        className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
+                        onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
+                      >
+                        <strong>Dashboard Peserta CPNS VIP</strong>
+                        <span>Pusat latihan lengkap, target skor &amp; analisis</span>
+                      </a>
                     )}
-
-                    <a
-                      href={buildPathForView('progress')}
-                      role="menuitem"
-                      className={`nav-dropdown-item ${activeView === 'progress' ? 'active' : ''}`}
-                      onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
-                    >
-                      <strong>Dashboard Peserta CPNS VIP</strong>
-                      <span>Pusat latihan lengkap, target skor &amp; analisis</span>
-                    </a>
 
                     <a
                       href={buildPathForView('profile')}
@@ -478,7 +495,7 @@ export function TopBar({
               <div>
                 <div style={{ fontWeight: 600, fontSize: '15px' }}>Menu LokaUji</div>
                 <div className="mono" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                  {sessionsCount} riwayat tersimpan
+                  {isVip ? 'Peserta CPNS VIP' : 'Mode Tamu'} · {sessionsCount} riwayat
                 </div>
               </div>
               <button
@@ -539,55 +556,69 @@ export function TopBar({
                     )}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="google-signin-btn"
-                    onClick={() => {
-                      setMobileSheetOpen(false);
-                      onOpenLogin();
-                    }}
-                  >
-                    <GoogleLogoIcon />
-                    <span>Masuk dengan Google</span>
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <button
+                      type="button"
+                      className="google-signin-btn"
+                      onClick={() => {
+                        setMobileSheetOpen(false);
+                        onOpenLogin();
+                      }}
+                    >
+                      <GoogleLogoIcon />
+                      <span>Masuk Google → Akses CPNS VIP</span>
+                    </button>
+                    <p style={{ fontSize: '12.5px', color: 'var(--ink-secondary)', margin: 0 }}>
+                      Login Google + isi biodata membuka semua Tryout Sesi 1–3, TIU 2026, TOEFL ITP,
+                      48 Materi &amp; Rumus Cepat.
+                    </p>
+                  </div>
                 )}
               </div>
 
-              <div className="mobile-sheet-section">
-                <div className="mobile-sheet-label">
-                  <span>Area Peserta CPNS VIP</span>
-                </div>
-                <a
-                  href={buildPathForView('progress')}
-                  className={`mobile-sheet-item ${activeView === 'progress' ? 'active' : ''}`}
-                  onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
-                >
-                  <strong>Dashboard Peserta CPNS VIP {!isVip ? '🔒' : ''}</strong>
-                  <span>Semua latihan CPNS &amp; TOEFL, target skor &amp; analisis</span>
-                </a>
-                <a
-                  href={buildPathForView('materials')}
-                  className={`mobile-sheet-item ${activeView === 'materials' ? 'active' : ''}`}
-                  onClick={(e) =>
-                    handleLinkClick(e, {
-                      view: 'materials',
-                      track: safeTrack,
-                      materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
-                    })
-                  }
-                >
-                  <strong>Materi Sering Keluar {!isVip ? '🔒' : ''}</strong>
-                  <span>36 topik CPNS &amp; 12 topik TOEFL ITP</span>
-                </a>
-                <a
-                  href={buildPathForView('mnemonics')}
-                  className={`mobile-sheet-item ${activeView === 'mnemonics' ? 'active' : ''}`}
-                  onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
-                >
-                  <strong>Rumus &amp; Jembatan Keledai {!isVip ? '🔒' : ''}</strong>
-                  <span>Ringkasan pola soal CPNS dan TOEFL</span>
-                </a>
-                {user && (
+              {isVip && (
+                <div className="mobile-sheet-section">
+                  <div className="mobile-sheet-label">
+                    <span>Menu Peserta CPNS VIP</span>
+                  </div>
+                  <a
+                    href={buildPathForView('progress')}
+                    className={`mobile-sheet-item ${activeView === 'progress' ? 'active' : ''}`}
+                    onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
+                  >
+                    <strong>Dashboard Peserta CPNS VIP</strong>
+                    <span>Pusat semua latihan CPNS &amp; TOEFL, target &amp; analisis</span>
+                  </a>
+                  <a
+                    href={buildPathForView('materials')}
+                    className={`mobile-sheet-item ${activeView === 'materials' ? 'active' : ''}`}
+                    onClick={(e) =>
+                      handleLinkClick(e, {
+                        view: 'materials',
+                        track: safeTrack,
+                        materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                      })
+                    }
+                  >
+                    <strong>Materi Sering Keluar</strong>
+                    <span>36 topik CPNS &amp; 12 topik TOEFL ITP</span>
+                  </a>
+                  <a
+                    href={buildPathForView('mnemonics')}
+                    className={`mobile-sheet-item ${activeView === 'mnemonics' ? 'active' : ''}`}
+                    onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
+                  >
+                    <strong>Rumus &amp; Jembatan Keledai</strong>
+                    <span>Ringkasan pola soal CPNS dan TOEFL</span>
+                  </a>
+                  <a
+                    href={buildPathForView('blog')}
+                    className={`mobile-sheet-item ${activeView === 'blog' ? 'active' : ''}`}
+                    onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+                  >
+                    <strong>Blog &amp; Playbook</strong>
+                    <span>9 panduan strategi lulus CPNS &amp; TOEFL</span>
+                  </a>
                   <a
                     href={buildPathForView('profile')}
                     className={`mobile-sheet-item ${activeView === 'profile' ? 'active' : ''}`}
@@ -596,8 +627,8 @@ export function TopBar({
                     <strong>Profil &amp; Biodata</strong>
                     <span>Nama, WhatsApp, Domisili &amp; Tanggal Lahir</span>
                   </a>
-                )}
-              </div>
+                </div>
+              )}
 
               {isSuperadmin && (
                 <div className="mobile-sheet-section">
@@ -627,62 +658,128 @@ export function TopBar({
         </div>
       )}
 
-      {/* Mobile Bottom Navigation Bar — 4 Primary Free Destinations (Latihan, Formasi, Jadwal, Blog) */}
+      {/* Mobile Bottom Navigation Bar — Adaptive Guest vs VIP */}
       {!hideMobileBottomNav && (
         <nav className="mobile-bottom-nav" aria-label="Navigasi bawah">
-          <a
-            href={buildPathForView('dashboard')}
-            className={`mobile-bottom-item ${activeView === 'dashboard' ? 'active' : ''}`}
-            aria-current={activeView === 'dashboard' ? 'page' : undefined}
-            onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="4" y="3" width="16" height="18" rx="2" />
-              <path d="M8 8h8M8 12h8M8 16h5" />
-            </svg>
-            <span>Latihan</span>
-          </a>
+          {isVip ? (
+            <>
+              <a
+                href={buildPathForView('progress')}
+                className={`mobile-bottom-item ${activeView === 'progress' ? 'active' : ''}`}
+                aria-current={activeView === 'progress' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="9" rx="1" />
+                  <rect x="14" y="3" width="7" height="5" rx="1" />
+                  <rect x="14" y="12" width="7" height="9" rx="1" />
+                  <rect x="3" y="16" width="7" height="5" rx="1" />
+                </svg>
+                <span>Dashboard</span>
+              </a>
 
-          <a
-            href={buildPathForView('formations')}
-            className={`mobile-bottom-item ${activeView === 'formations' ? 'active' : ''}`}
-            aria-current={activeView === 'formations' ? 'page' : undefined}
-            onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="2" y="7" width="20" height="14" rx="2" />
-              <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
-            </svg>
-            <span>Formasi</span>
-          </a>
+              <a
+                href={buildPathForView('materials')}
+                className={`mobile-bottom-item ${activeView === 'materials' ? 'active' : ''}`}
+                aria-current={activeView === 'materials' ? 'page' : undefined}
+                onClick={(e) =>
+                  handleLinkClick(e, {
+                    view: 'materials',
+                    track: safeTrack,
+                    materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                  })
+                }
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                </svg>
+                <span>Materi</span>
+              </a>
 
-          <a
-            href={buildPathForView('timeline')}
-            className={`mobile-bottom-item ${activeView === 'timeline' ? 'active' : ''}`}
-            aria-current={activeView === 'timeline' ? 'page' : undefined}
-            onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" />
-            </svg>
-            <span>Jadwal</span>
-          </a>
+              <a
+                href={buildPathForView('formations')}
+                className={`mobile-bottom-item ${activeView === 'formations' ? 'active' : ''}`}
+                aria-current={activeView === 'formations' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="2" y="7" width="20" height="14" rx="2" />
+                  <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+                </svg>
+                <span>Formasi</span>
+              </a>
 
-          <a
-            href={buildPathForView('blog')}
-            className={`mobile-bottom-item ${activeView === 'blog' ? 'active' : ''}`}
-            aria-current={activeView === 'blog' ? 'page' : undefined}
-            onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-              <path d="M18 14h-8" />
-              <path d="M15 18h-5" />
-              <path d="M10 6h8v4h-8V6z" />
-            </svg>
-            <span>Blog</span>
-          </a>
+              <a
+                href={buildPathForView('timeline')}
+                className={`mobile-bottom-item ${activeView === 'timeline' ? 'active' : ''}`}
+                aria-current={activeView === 'timeline' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+                <span>Jadwal</span>
+              </a>
+            </>
+          ) : (
+            <>
+              <a
+                href={buildPathForView('dashboard')}
+                className={`mobile-bottom-item ${activeView === 'dashboard' ? 'active' : ''}`}
+                aria-current={activeView === 'dashboard' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="4" y="3" width="16" height="18" rx="2" />
+                  <path d="M8 8h8M8 12h8M8 16h5" />
+                </svg>
+                <span>Beranda</span>
+              </a>
+
+              <a
+                href={buildPathForView('formations')}
+                className={`mobile-bottom-item ${activeView === 'formations' ? 'active' : ''}`}
+                aria-current={activeView === 'formations' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="2" y="7" width="20" height="14" rx="2" />
+                  <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+                </svg>
+                <span>Formasi</span>
+              </a>
+
+              <a
+                href={buildPathForView('timeline')}
+                className={`mobile-bottom-item ${activeView === 'timeline' ? 'active' : ''}`}
+                aria-current={activeView === 'timeline' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+                <span>Jadwal</span>
+              </a>
+
+              <a
+                href={buildPathForView('blog')}
+                className={`mobile-bottom-item ${activeView === 'blog' ? 'active' : ''}`}
+                aria-current={activeView === 'blog' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+                  <path d="M18 14h-8" />
+                  <path d="M15 18h-5" />
+                  <path d="M10 6h8v4h-8V6z" />
+                </svg>
+                <span>Blog</span>
+              </a>
+            </>
+          )}
         </nav>
       )}
     </>

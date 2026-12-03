@@ -9,6 +9,7 @@ import type {
   ExamSessionResult,
   UniversalQuestion,
 } from '../types/question';
+import { computeLiveDraftTiming, countDraftAnswered, type ActiveExamDraft } from '../utils/examDraft';
 import {
   analyzeFormationTightness,
   computeParticipantProgress,
@@ -23,6 +24,9 @@ interface ParticipantDashboardViewProps {
   user: CloudUser | null;
   questions: UniversalQuestion[];
   sessions: ExamSessionResult[];
+  activeDraft?: ActiveExamDraft | null;
+  onResumeExam?: () => void;
+  onDiscardActiveExam?: () => void;
   onDeleteSession: (sessionId: string) => void;
   onStartExam: (config: ExamLaunchConfig) => void;
   onStartSubtestPractice: (category: 'TWK' | 'TIU' | 'TKP' | 'SKD' | 'TOEFL') => void;
@@ -38,6 +42,9 @@ export function ParticipantDashboardView({
   user,
   questions,
   sessions,
+  activeDraft = null,
+  onResumeExam,
+  onDiscardActiveExam,
   onDeleteSession,
   onStartExam,
   onStartSubtestPractice,
@@ -48,12 +55,25 @@ export function ParticipantDashboardView({
   onGoBlogPlaybook,
   onOpenLogin,
 }: ParticipantDashboardViewProps) {
+  const [vipTrack, setVipTrack] = useState<'ALL' | 'CPNS' | 'TOEFL'>('ALL');
   const [vipSet, setVipSet] = useState<1 | 2 | 3>(1);
+  const [shuffleOptions, setShuffleOptions] = useState(true);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [profile, setProfile] = useState<ParticipantProfile>(() => loadParticipantProfile());
   const [editingTarget, setEditingTarget] = useState(false);
   const [historyTab, setHistoryTab] = useState<'history' | 'errors'>('history');
   const [historyFilter, setHistoryFilter] = useState<'ALL' | 'CPNS' | 'TOEFL'>('ALL');
   const [targetNotice, setTargetNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeDraft || activeDraft.isPaused) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeDraft]);
+
+  const activeDraftAnswered = countDraftAnswered(activeDraft);
+  const activeDraftTiming = activeDraft ? computeLiveDraftTiming(activeDraft, nowMs) : null;
 
   const userAge = useMemo(
     () => (user?.birthDate ? calculateAgeFromIso(user.birthDate) : null),
@@ -87,6 +107,19 @@ export function ParticipantDashboardView({
     ];
   }, [questions, vipSet]);
 
+  const vipToeflListening = useMemo(
+    () => vipToeflQuestions.filter((q) => q.category === 'TOEFL_LISTENING'),
+    [vipToeflQuestions]
+  );
+  const vipToeflStructure = useMemo(
+    () => vipToeflQuestions.filter((q) => q.category === 'TOEFL_STRUCTURE'),
+    [vipToeflQuestions]
+  );
+  const vipToeflReading = useMemo(
+    () => vipToeflQuestions.filter((q) => q.category === 'TOEFL_READING'),
+    [vipToeflQuestions]
+  );
+
   const vipTiu2026Questions = useMemo(
     () =>
       questions.filter(
@@ -94,6 +127,24 @@ export function ParticipantDashboardView({
       ),
     [questions]
   );
+  const vipTiu2026Verbal = useMemo(
+    () => vipTiu2026Questions.filter((q) => !q.svgFigure),
+    [vipTiu2026Questions]
+  );
+  const vipTiu2026Figural = useMemo(
+    () => vipTiu2026Questions.filter((q) => Boolean(q.svgFigure)),
+    [vipTiu2026Questions]
+  );
+  const vipClozeQuestions = useMemo(
+    () => questions.filter((q) => q.type === 'cloze'),
+    [questions]
+  );
+  const vipCpnsMiniQuiz = useMemo(() => {
+    const twk = vipSkdQuestions.filter((q) => q.category === 'TWK').slice(0, 5);
+    const tiu = vipSkdQuestions.filter((q) => q.category === 'TIU').slice(0, 5);
+    const tkp = vipSkdQuestions.filter((q) => q.category === 'TKP').slice(0, 5);
+    return [...twk, ...tiu, ...tkp].slice(0, 15);
+  }, [vipSkdQuestions]);
 
   useEffect(() => {
     saveParticipantProfile(profile);
@@ -174,8 +225,41 @@ export function ParticipantDashboardView({
 
   const showApplySafeTarget = profile.targetSkdTotal < tightnessReport.recommendedSkdTotal;
 
+  const showCpnsCards = vipTrack === 'ALL' || vipTrack === 'CPNS';
+  const showToeflCards = vipTrack === 'ALL' || vipTrack === 'TOEFL';
+
   return (
     <div className="pd-shell">
+      {/* Resume Exam Banner for VIP */}
+      {activeDraft && activeDraftTiming && onResumeExam && onDiscardActiveExam && (
+        <section className="resume-exam-banner" role="region" aria-label="Lanjutkan sesi ujian aktif">
+          <div className="resume-exam-info">
+            <div className="resume-exam-badges">
+              <span className={`tag ${activeDraft.isPaused ? 'tag-blue' : 'tag-lime'}`}>
+                {activeDraft.isPaused
+                  ? 'Sesi Dijeda'
+                  : activeDraftTiming.secondsLeft === 0
+                    ? 'Waktu Habis'
+                    : 'Timer Berjalan'}
+              </span>
+              <span className="mono resume-exam-meta">
+                Soal {activeDraft.currentIndex + 1}/{activeDraft.config.questionIds.length} ·{' '}
+                {activeDraftAnswered} dijawab · Sisa {formatDuration(activeDraftTiming.secondsLeft)}
+              </span>
+            </div>
+            <div className="resume-exam-title">{activeDraft.config.title}</div>
+          </div>
+          <div className="resume-exam-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={onResumeExam}>
+              {activeDraftTiming.secondsLeft === 0 ? 'Lihat Hasil Ujian' : 'Lanjutkan Ujian'}
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onDiscardActiveExam}>
+              Batalkan Sesi
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Header: Dashboard Peserta CPNS VIP */}
       <header className="pd-header">
         <div className="pd-header-copy">
@@ -194,8 +278,8 @@ export function ParticipantDashboardView({
             Dashboard Peserta CPNS VIP{user ? ` · ${user.name.split(' ')[0]}` : ''}
           </h1>
           <p className="pd-header-sub">
-            Seluruh paket latihan CPNS (SKD, SKB, TIU 2026), TOEFL ITP (Sesi 1–3), Materi Lengkap,
-            Rumus Cepat, serta analisis target &amp; keketatan formasi sudah terbuka penuh untukmu.
+            Pusat latihan tunggal untuk seluruh paket CPNS (SKD, SKB, TIU 2026), TOEFL ITP (Sesi 1–3),
+            Materi Lengkap, Rumus Cepat, serta analisis target &amp; keketatan formasi.
           </p>
         </div>
 
@@ -226,7 +310,7 @@ export function ParticipantDashboardView({
 
       {/* ==================== 0. PUSAT AKSES LATIHAN PESERTA CPNS VIP ==================== */}
       <section className="ledger-panel pd-panel" aria-labelledby="vip-hub-heading">
-        <div className="pd-panel-head">
+        <div className="pd-panel-head" style={{ alignItems: 'flex-end' }}>
           <div>
             <div className="section-kicker">Akses Penuh VIP · Semua Sesi Terbuka</div>
             <h2 id="vip-hub-heading" className="section-title">
@@ -234,157 +318,364 @@ export function ParticipantDashboardView({
             </h2>
           </div>
 
-          <div className="session-selector" role="group" aria-label="Pilih sesi latihan VIP">
-            {([1, 2, 3] as const).map((s) => (
-              <button
-                key={`vip-s-${s}`}
-                type="button"
-                className={`session-selector-btn ${vipSet === s ? 'active' : ''}`}
-                aria-pressed={vipSet === s}
-                onClick={() => setVipSet(s)}
-              >
-                Sesi {s}
-              </button>
-            ))}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="segmented-group" role="tablist" aria-label="Filter jalur latihan">
+              {(
+                [
+                  { id: 'ALL', label: 'Semua' },
+                  { id: 'CPNS', label: 'CPNS 2026' },
+                  { id: 'TOEFL', label: 'TOEFL ITP' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={vipTrack === tab.id}
+                  className={`segmented-btn ${vipTrack === tab.id ? 'active' : ''}`}
+                  onClick={() => setVipTrack(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="session-selector" role="group" aria-label="Pilih sesi latihan VIP">
+              {([1, 2, 3] as const).map((s) => (
+                <button
+                  key={`vip-s-${s}`}
+                  type="button"
+                  className={`session-selector-btn ${vipSet === s ? 'active' : ''}`}
+                  aria-pressed={vipSet === s}
+                  onClick={() => setVipSet(s)}
+                >
+                  Sesi {s}
+                </button>
+              ))}
+            </div>
+
+            <label className="shuffle-toggle" style={{ fontSize: '12.5px' }}>
+              <input
+                type="checkbox"
+                checked={shuffleOptions}
+                onChange={(e) => setShuffleOptions(e.target.checked)}
+              />
+              <span>Acak A–E</span>
+            </label>
           </div>
         </div>
 
-        <div className="vip-practice-grid">
-          <article className="vip-practice-card">
-            <div className="edtech-package-card-head">
-              <span className="tag tag-blue">CAT BKN · Sesi {vipSet}</span>
-              <span className="edtech-card-meta">{vipSkdQuestions.length} soal · 100 mnt</span>
-            </div>
-            <h3 className="edtech-card-title">Tryout Akbar SKD CPNS</h3>
-            <p className="edtech-card-desc">
-              Simulasi penuh TWK (30), TIU (35), TKP (45) sesuai passing grade resmi KemenPAN-RB.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ width: '100%', marginTop: 'auto' }}
-              disabled={vipSkdQuestions.length === 0}
-              onClick={() =>
-                onStartExam({
-                  title: `Tryout Akbar SKD CPNS 2026 Sesi ${vipSet} (${vipSkdQuestions.length} Soal · 100 Menit)`,
-                  mode: 'cat',
-                  officialType: 'skd_real',
-                  examSet: vipSet,
-                  shuffleOptions: true,
-                  durationMin: 100,
-                  questionIds: vipSkdQuestions.map((q) => q.id),
-                })
-              }
-            >
-              Mulai SKD Sesi {vipSet}
-            </button>
-          </article>
+        <div className={`vip-practice-grid ${vipTrack !== 'ALL' ? 'vip-practice-grid-filtered' : ''}`}>
+          {showCpnsCards && (
+            <>
+              <article className="vip-practice-card">
+                <div className="edtech-package-card-head">
+                  <span className="tag tag-blue">CAT BKN · Sesi {vipSet}</span>
+                  <span className="edtech-card-meta">{vipSkdQuestions.length} soal · 100 mnt</span>
+                </div>
+                <h3 className="edtech-card-title">Tryout Akbar SKD CPNS</h3>
+                <p className="edtech-card-desc">
+                  Simulasi penuh TWK (30), TIU (35), TKP (45) sesuai passing grade resmi KemenPAN-RB.
+                </p>
+                <div style={{ display: 'flex', gap: '6px', marginTop: 'auto' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ flex: 1 }}
+                    disabled={vipSkdQuestions.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Tryout Akbar SKD CPNS 2026 Sesi ${vipSet} (${vipSkdQuestions.length} Soal · 100 Menit)`,
+                        mode: 'cat',
+                        officialType: 'skd_real',
+                        examSet: vipSet,
+                        shuffleOptions,
+                        durationMin: 100,
+                        questionIds: vipSkdQuestions.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Mode CAT
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={vipSkdQuestions.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Mode Belajar SKD Sesi ${vipSet} (${vipSkdQuestions.length} Soal)`,
+                        mode: 'active',
+                        officialType: 'skd_real',
+                        examSet: vipSet,
+                        shuffleOptions,
+                        durationMin: 100,
+                        questionIds: vipSkdQuestions.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Belajar
+                  </button>
+                </div>
+              </article>
 
-          <article className="vip-practice-card">
-            <div className="edtech-package-card-head">
-              <span className="tag tag-lime">SKB · Sesi {vipSet}</span>
-              <span className="edtech-card-meta">{vipSkbQuestions.length} soal · 90 mnt</span>
-            </div>
-            <h3 className="edtech-card-title">Simulasi CAT SKB</h3>
-            <p className="edtech-card-desc">
-              Auditor BPKP, Kemenkeu, akuntansi pemerintahan, pengawasan intern &amp; CAATs.
-            </p>
-            <button
-              type="button"
-              className="btn btn-ink btn-sm"
-              style={{ width: '100%', marginTop: 'auto' }}
-              disabled={vipSkbQuestions.length === 0}
-              onClick={() =>
-                onStartExam({
-                  title: `Simulasi SKB Sesi ${vipSet} (${vipSkbQuestions.length} Soal · 90 Menit)`,
-                  mode: 'cat',
-                  officialType: 'skb_real',
-                  examSet: vipSet,
-                  shuffleOptions: true,
-                  durationMin: 90,
-                  questionIds: vipSkbQuestions.map((q) => q.id),
-                })
-              }
-            >
-              Mulai SKB Sesi {vipSet}
-            </button>
-          </article>
+              <article className="vip-practice-card">
+                <div className="edtech-package-card-head">
+                  <span className="tag tag-lime">SKB · Sesi {vipSet}</span>
+                  <span className="edtech-card-meta">{vipSkbQuestions.length} soal · 90 mnt</span>
+                </div>
+                <h3 className="edtech-card-title">Simulasi CAT SKB</h3>
+                <p className="edtech-card-desc">
+                  Auditor BPKP, Kemenkeu, akuntansi pemerintahan, pengawasan intern &amp; CAATs.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-ink btn-sm"
+                  style={{ width: '100%', marginTop: 'auto' }}
+                  disabled={vipSkbQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `Simulasi SKB Sesi ${vipSet} (${vipSkbQuestions.length} Soal · 90 Menit)`,
+                      mode: 'cat',
+                      officialType: 'skb_real',
+                      examSet: vipSet,
+                      shuffleOptions,
+                      durationMin: 90,
+                      questionIds: vipSkbQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  Mulai SKB Sesi {vipSet}
+                </button>
+              </article>
 
-          <article className="vip-practice-card">
-            <div className="edtech-package-card-head">
-              <span className="tag tag-lime">HOTS+ 2026</span>
-              <span className="edtech-card-meta">{vipTiu2026Questions.length} soal · 30 mnt</span>
-            </div>
-            <h3 className="edtech-card-title">Paket Khusus TIU 2026</h3>
-            <p className="edtech-card-desc">
-              Penalaran Induktif, Silogisme Analitis mendalam, Figural Serial &amp; Matriks 3×3.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ width: '100%', marginTop: 'auto' }}
-              disabled={vipTiu2026Questions.length === 0}
-              onClick={() =>
-                onStartExam({
-                  title: `Paket Khusus TIU CPNS 2026 (${vipTiu2026Questions.length} Soal · 30 Menit)`,
-                  mode: 'active',
-                  shuffleOptions: true,
-                  durationMin: 30,
-                  questionIds: vipTiu2026Questions.map((q) => q.id),
-                })
-              }
-            >
-              Mulai TIU 2026
-            </button>
-          </article>
+              <article className="vip-practice-card">
+                <div className="edtech-package-card-head">
+                  <span className="tag tag-lime">HOTS+ 2026</span>
+                  <span className="edtech-card-meta">{vipTiu2026Questions.length} soal · 30 mnt</span>
+                </div>
+                <h3 className="edtech-card-title">Paket Khusus TIU 2026</h3>
+                <p className="edtech-card-desc">
+                  Penalaran Induktif, Silogisme Analitis mendalam, Figural Serial &amp; Matriks 3×3.
+                </p>
+                <div style={{ display: 'flex', gap: '6px', marginTop: 'auto', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ flex: 1 }}
+                    disabled={vipTiu2026Questions.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `Paket Khusus TIU CPNS 2026 (${vipTiu2026Questions.length} Soal · 30 Menit)`,
+                        mode: 'active',
+                        shuffleOptions,
+                        durationMin: 30,
+                        questionIds: vipTiu2026Questions.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Semua ({vipTiu2026Questions.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={vipTiu2026Verbal.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `TIU 2026 Verbal & Induktif (${vipTiu2026Verbal.length} Soal)`,
+                        mode: 'active',
+                        shuffleOptions,
+                        durationMin: 18,
+                        questionIds: vipTiu2026Verbal.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Verbal
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={vipTiu2026Figural.length === 0}
+                    onClick={() =>
+                      onStartExam({
+                        title: `TIU 2026 Figural & Matriks 3x3 (${vipTiu2026Figural.length} Soal)`,
+                        mode: 'active',
+                        shuffleOptions: false,
+                        durationMin: 15,
+                        questionIds: vipTiu2026Figural.map((q) => q.id),
+                      })
+                    }
+                  >
+                    Matriks
+                  </button>
+                </div>
+              </article>
+            </>
+          )}
 
-          <article className="vip-practice-card">
-            <div className="edtech-package-card-head">
-              <span className="tag tag-blue">ETS · Sesi {vipSet}</span>
-              <span className="edtech-card-meta">{vipToeflQuestions.length} soal · 50 mnt</span>
-            </div>
-            <h3 className="edtech-card-title">TOEFL ITP Full Test</h3>
-            <p className="edtech-card-desc">
-              Listening audio 1× putar, Structure &amp; Reading akademik dengan skala skor ETS 310–677.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ width: '100%', marginTop: 'auto' }}
-              disabled={vipToeflQuestions.length === 0}
-              onClick={() =>
-                onStartExam({
-                  title: `TOEFL ITP Prediction Sesi ${vipSet} (${vipToeflQuestions.length} Soal · 50 Menit)`,
-                  mode: 'cat',
-                  officialType: 'toefl_real',
-                  examSet: vipSet,
-                  shuffleOptions: false,
-                  durationMin: 50,
-                  questionIds: vipToeflQuestions.map((q) => q.id),
-                })
-              }
-            >
-              Mulai TOEFL Sesi {vipSet}
-            </button>
-          </article>
+          {showToeflCards && (
+            <article className="vip-practice-card">
+              <div className="edtech-package-card-head">
+                <span className="tag tag-blue">ETS · Sesi {vipSet}</span>
+                <span className="edtech-card-meta">{vipToeflQuestions.length} soal · 50 mnt</span>
+              </div>
+              <h3 className="edtech-card-title">TOEFL ITP Full Test</h3>
+              <p className="edtech-card-desc">
+                Listening audio 1× putar, Structure &amp; Reading akademik dengan skala skor ETS 310–677.
+              </p>
+              <div style={{ display: 'flex', gap: '6px', marginTop: 'auto' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ flex: 1 }}
+                  disabled={vipToeflQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `TOEFL ITP Prediction Sesi ${vipSet} (${vipToeflQuestions.length} Soal · 50 Menit)`,
+                      mode: 'cat',
+                      officialType: 'toefl_real',
+                      examSet: vipSet,
+                      shuffleOptions: false,
+                      durationMin: 50,
+                      questionIds: vipToeflQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  Real ETS
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={vipToeflQuestions.length === 0}
+                  onClick={() =>
+                    onStartExam({
+                      title: `TOEFL ITP Mode Belajar + Transkrip Sesi ${vipSet} (${vipToeflQuestions.length} Soal)`,
+                      mode: 'active',
+                      officialType: 'toefl_real',
+                      examSet: vipSet,
+                      shuffleOptions: false,
+                      durationMin: 50,
+                      questionIds: vipToeflQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  + Transkrip
+                </button>
+              </div>
+            </article>
+          )}
         </div>
 
         <div className="vip-quick-links">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TWK')}>
-            Latih TWK
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TIU')}>
-            Latih TIU
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TKP')}>
-            Latih TKP
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGoMaterials('ALL')}>
-            Materi CPNS (36 Topik)
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGoMaterials('TOEFL')}>
-            Materi TOEFL (12 Topik)
-          </button>
+          {showCpnsCards && (
+            <>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TWK')}>
+                Latih TWK
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TIU')}>
+                Latih TIU
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onStartSubtestPractice('TKP')}>
+                Latih TKP
+              </button>
+              {vipCpnsMiniQuiz.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() =>
+                    onStartExam({
+                      title: `Mini Quiz CPNS Sesi ${vipSet} (${vipCpnsMiniQuiz.length} Soal · 15 Menit)`,
+                      mode: 'active',
+                      examSet: vipSet,
+                      shuffleOptions,
+                      durationMin: 15,
+                      questionIds: vipCpnsMiniQuiz.map((q) => q.id),
+                    })
+                  }
+                >
+                  Mini Quiz CPNS (15)
+                </button>
+              )}
+              {vipClozeQuestions.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() =>
+                    onStartExam({
+                      title: 'Kartu Hafalan Regulasi',
+                      mode: 'active',
+                      durationMin: 10,
+                      questionIds: vipClozeQuestions.map((q) => q.id),
+                    })
+                  }
+                >
+                  Kartu Hafalan ({vipClozeQuestions.length})
+                </button>
+              )}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGoMaterials('SKD')}>
+                Materi CPNS (36 Topik)
+              </button>
+            </>
+          )}
+
+          {showToeflCards && (
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={vipToeflListening.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Latihan TOEFL Listening Sesi ${vipSet} (${vipToeflListening.length} Soal)`,
+                    mode: 'active',
+                    examSet: vipSet,
+                    shuffleOptions: false,
+                    durationMin: 18,
+                    questionIds: vipToeflListening.map((q) => q.id),
+                  })
+                }
+              >
+                Listening ({vipToeflListening.length})
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={vipToeflStructure.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Latihan TOEFL Structure Sesi ${vipSet} (${vipToeflStructure.length} Soal)`,
+                    mode: 'active',
+                    examSet: vipSet,
+                    shuffleOptions: false,
+                    durationMin: 15,
+                    questionIds: vipToeflStructure.map((q) => q.id),
+                  })
+                }
+              >
+                Structure ({vipToeflStructure.length})
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={vipToeflReading.length === 0}
+                onClick={() =>
+                  onStartExam({
+                    title: `Latihan TOEFL Reading Sesi ${vipSet} (${vipToeflReading.length} Soal)`,
+                    mode: 'active',
+                    examSet: vipSet,
+                    shuffleOptions: false,
+                    durationMin: 22,
+                    questionIds: vipToeflReading.map((q) => q.id),
+                  })
+                }
+              >
+                Reading ({vipToeflReading.length})
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGoMaterials('TOEFL')}>
+                Materi TOEFL (12 Topik)
+              </button>
+            </>
+          )}
+
           <button type="button" className="btn btn-ghost btn-sm" onClick={onGoMnemonics}>
             Rumus &amp; Jembatan Keledai
           </button>

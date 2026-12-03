@@ -16,6 +16,8 @@ const CHECKLISTS_KEY = 'lokauji_blog_checklists_v1';
 
 interface BlogViewProps {
   initialSlug?: string | null;
+  isVip?: boolean;
+  hasUsedFreeTryout?: boolean;
   onActiveSlugChange?: (slug: string | null) => void;
   onTriggerCta: (action: BlogCtaAction['type']) => void;
 }
@@ -49,7 +51,27 @@ const ALL_CATEGORIES: ('ALL' | BlogCategory)[] = [
   'KARIER',
 ];
 
-export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta }: BlogViewProps) {
+export function BlogView({
+  initialSlug = null,
+  isVip = false,
+  hasUsedFreeTryout = false,
+  onActiveSlugChange,
+  onTriggerCta,
+}: BlogViewProps) {
+  const formatCtaLabel = (cta: BlogCtaAction) => {
+    if (isVip) return cta.label;
+    if (
+      cta.type === 'materials_cpns' ||
+      cta.type === 'materials_toefl' ||
+      cta.type === 'mnemonics'
+    ) {
+      return `${cta.label} (Login VIP)`;
+    }
+    if ((cta.type === 'skd' || cta.type === 'toefl') && hasUsedFreeTryout) {
+      return `${cta.label} (Login VIP)`;
+    }
+    return cta.label;
+  };
   const [activeSlug, setActiveSlug] = useState<string | null>(() => {
     if (initialSlug && BLOG_ARTICLES.some((a) => a.slug === initialSlug)) {
       return initialSlug;
@@ -653,7 +675,7 @@ export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta 
               className="btn btn-primary"
               onClick={() => onTriggerCta(activeArticle.primaryCta.type)}
             >
-              <span>{activeArticle.primaryCta.label}</span>
+              <span>{formatCtaLabel(activeArticle.primaryCta)}</span>
             </button>
             {activeArticle.secondaryCta && (
               <button
@@ -661,7 +683,7 @@ export function BlogView({ initialSlug = null, onActiveSlugChange, onTriggerCta 
                 className="btn btn-lime"
                 onClick={() => onTriggerCta(activeArticle.secondaryCta!.type)}
               >
-                <span>{activeArticle.secondaryCta.label}</span>
+                <span>{formatCtaLabel(activeArticle.secondaryCta)}</span>
               </button>
             )}
           </div>
