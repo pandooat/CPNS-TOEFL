@@ -4357,13 +4357,28 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background-color: var(--bg-surface);
   color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 120ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.mobile-menu-trigger.active {
+  background-color: var(--brand-blue-soft);
+  border-color: var(--brand-blue-border);
+  color: var(--brand-blue-ink);
+}
+
+.mobile-menu-trigger:active {
+  transform: scale(0.96);
 }
 
 .mobile-live-btn {
@@ -4371,7 +4386,8 @@ p {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--brand-lime-border);
@@ -4380,6 +4396,11 @@ p {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  transition: transform 120ms var(--ease-out);
+}
+
+.mobile-live-btn:active {
+  transform: scale(0.96);
 }
 
 .mobile-sheet-backdrop {
@@ -4438,7 +4459,7 @@ p {
 .mobile-sheet-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .mobile-sheet-label {
@@ -4464,6 +4485,12 @@ p {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transition: background-color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.mobile-sheet-item:active {
+  background-color: var(--bg-subtle);
+  transform: scale(0.99);
 }
 
 .mobile-sheet-item.active {
@@ -4489,11 +4516,14 @@ p {
   right: 0;
   bottom: 0;
   z-index: 50;
-  background-color: var(--bg-surface);
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border-hairline);
-  padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+  padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 /* ======================== Blog & Career Playbook View ======================== */
@@ -5957,12 +5987,19 @@ p {
   justify-content: center;
   gap: 3px;
   min-height: 48px;
+  padding: 4px 6px;
   border: none;
   background: transparent;
   border-radius: var(--radius-control);
   color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: transform 120ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.mobile-bottom-item:active {
+  transform: scale(0.95);
+  background-color: var(--bg-subtle);
 }
 
 .mobile-bottom-item.active {
@@ -6060,7 +6097,7 @@ p {
   }
 
   .main-container {
-    padding: 20px 16px calc(88px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 16px calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .footer-bar {
@@ -6100,7 +6137,7 @@ p {
   }
 
   .exam-strip-controls .btn-sm {
-    min-height: 38px;
+    min-height: 44px;
   }
 
   .exam-clock {
@@ -6640,8 +6677,18 @@ p {
   }
 
   .mobile-live-btn {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .mobile-menu-label {
+    display: none;
+  }
+
+  .mobile-menu-trigger {
+    width: 44px;
+    height: 44px;
     padding: 0;
   }
 }

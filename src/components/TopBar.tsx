@@ -339,7 +339,7 @@ export function TopBar({
             <button
               ref={mobileTriggerRef}
               type="button"
-              className="mobile-menu-trigger"
+              className={`mobile-menu-trigger ${mobileSheetOpen ? 'active' : ''}`}
               aria-expanded={mobileSheetOpen}
               aria-controls="mobile-nav-sheet"
               aria-label={mobileSheetOpen ? 'Tutup menu' : 'Buka menu'}
@@ -357,6 +357,7 @@ export function TopBar({
                   <line x1="4" y1="17" x2="20" y2="17" />
                 </svg>
               )}
+              <span className="mobile-menu-label">{mobileSheetOpen ? 'Tutup' : 'Menu'}</span>
             </button>
           </div>
         </div>
@@ -494,15 +495,16 @@ export function TopBar({
         </div>
       )}
 
-      {/* Mobile Bottom Navigation Bar (hidden during live exam) */}
+      {/* Mobile Bottom Navigation Bar — 4 Primary Destinations (Menu lives in TopBar) */}
       {!hideMobileBottomNav && (
         <nav className="mobile-bottom-nav" aria-label="Navigasi bawah">
           <button
             type="button"
             className={`mobile-bottom-item ${activeView === 'dashboard' ? 'active' : ''}`}
+            aria-current={activeView === 'dashboard' ? 'page' : undefined}
             onClick={() => handleSelect({ view: 'dashboard', track: safeTrack })}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="4" y="3" width="16" height="18" rx="2" />
               <path d="M8 8h8M8 12h8M8 16h5" />
             </svg>
@@ -512,6 +514,7 @@ export function TopBar({
           <button
             type="button"
             className={`mobile-bottom-item ${activeView === 'materials' ? 'active' : ''}`}
+            aria-current={activeView === 'materials' ? 'page' : undefined}
             onClick={() =>
               handleSelect({
                 view: 'materials',
@@ -520,7 +523,7 @@ export function TopBar({
               })
             }
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
               <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
             </svg>
@@ -530,9 +533,10 @@ export function TopBar({
           <button
             type="button"
             className={`mobile-bottom-item ${activeView === 'timeline' ? 'active' : ''}`}
+            aria-current={activeView === 'timeline' ? 'page' : undefined}
             onClick={() => handleSelect({ view: 'timeline', track: 'CPNS' })}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="18" rx="2" />
               <path d="M16 2v4M8 2v4M3 10h18" />
             </svg>
@@ -542,28 +546,16 @@ export function TopBar({
           <button
             type="button"
             className={`mobile-bottom-item ${activeView === 'blog' ? 'active' : ''}`}
+            aria-current={activeView === 'blog' ? 'page' : undefined}
             onClick={() => handleSelect({ view: 'blog', track: safeTrack })}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
               <path d="M18 14h-8" />
               <path d="M15 18h-5" />
               <path d="M10 6h8v4h-8V6z" />
             </svg>
             <span>Blog</span>
-          </button>
-
-          <button
-            type="button"
-            className={`mobile-bottom-item ${mobileSheetOpen ? 'active' : ''}`}
-            onClick={() => setMobileSheetOpen(true)}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="4" y1="7" x2="20" y2="7" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="17" x2="20" y2="17" />
-            </svg>
-            <span>Menu</span>
           </button>
         </nav>
       )}
