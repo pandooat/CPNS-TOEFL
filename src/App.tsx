@@ -26,11 +26,11 @@ import {
 } from './utils/accessControl';
 import {
   buildPathForView,
-  getDocumentTitleForRoute,
   parseAppLocation,
   pushAppRoute,
   replaceAppRoute,
 } from './utils/router';
+import { applyRouteSeoMetadata } from './utils/seoManager';
 
 const BankView = lazy(() => import('./components/BankView').then((m) => ({ default: m.BankView })));
 const ExamView = lazy(() => import('./components/ExamView').then((m) => ({ default: m.ExamView })));
@@ -150,8 +150,8 @@ export function App() {
   }, [sessions]);
 
   useEffect(() => {
-    document.title = getDocumentTitleForRoute(activeView);
-  }, [activeView]);
+    applyRouteSeoMetadata(activeView, activeView === 'blog' ? initialBlogSlug : null);
+  }, [activeView, initialBlogSlug]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -728,6 +728,10 @@ export function App() {
               isVip={isVipMember(user)}
               hasUsedFreeTryout={guestUsedFree}
               onActiveSlugChange={handleBlogSlugChange}
+              onNavigatePath={(targetPath) => {
+                const parsed = parseAppLocation(targetPath);
+                navigateToView(parsed.view, { blogSlug: parsed.blogSlug });
+              }}
               onTriggerCta={(actionType) => {
                 if (actionType === 'skd') {
                   setActiveTrack('CPNS');

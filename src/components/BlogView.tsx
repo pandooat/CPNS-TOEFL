@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   BLOG_ARTICLES,
   BLOG_CATEGORY_META,
@@ -8,6 +8,7 @@ import {
   type BlogCtaAction,
   type SchedulePhaseKey,
 } from '../data/blogArticles';
+import { getAuthorProfile, getBlogAeoEnrichment } from '../data/seoAeoGraph';
 import { getDaysUntil } from '../data/sscasnTimeline';
 import { FormattedFormulaText } from './FormattedFormulaText';
 
@@ -19,6 +20,7 @@ interface BlogViewProps {
   isVip?: boolean;
   hasUsedFreeTryout?: boolean;
   onActiveSlugChange?: (slug: string | null) => void;
+  onNavigatePath?: (path: string) => void;
   onTriggerCta: (action: BlogCtaAction['type']) => void;
 }
 
@@ -56,8 +58,29 @@ export function BlogView({
   isVip = false,
   hasUsedFreeTryout = false,
   onActiveSlugChange,
+  onNavigatePath,
   onTriggerCta,
 }: BlogViewProps) {
+  const handleInternalLinkClick = (e: ReactMouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (path.startsWith('/blog/')) {
+      const targetSlug = decodeURIComponent(path.slice('/blog/'.length)).trim();
+      if (targetSlug) {
+        openArticle(targetSlug);
+        return;
+      }
+    }
+    if (path === '/blog') {
+      closeArticle();
+      return;
+    }
+    if (onNavigatePath) {
+      onNavigatePath(path);
+    } else {
+      window.location.assign(path);
+    }
+  };
   const formatCtaLabel = (cta: BlogCtaAction) => {
     if (isVip) return cta.label;
     if (
@@ -552,12 +575,29 @@ export function BlogView({
   if (activeArticle) {
     const catMeta = BLOG_CATEGORY_META[activeArticle.category];
     const isBookmarked = bookmarkSet.has(activeArticle.slug);
-    const relatedArticles = BLOG_ARTICLES.filter((a) => a.slug !== activeArticle.slug)
-      .sort((a, b) => Number(b.category === activeArticle.category) - Number(a.category === activeArticle.category))
-      .slice(0, 2);
+    const aeo = getBlogAeoEnrichment(activeArticle.slug);
+    const authorProfile = getAuthorProfile(activeArticle.author);
+    const relatedArticles = aeo
+      ? aeo.relatedSlugs
+          .map((slug) => BLOG_ARTICLES.find((a) => a.slug === slug))
+          .filter((a): a is BlogArticle => Boolean(a))
+      : BLOG_ARTICLES.filter((a) => a.slug !== activeArticle.slug).slice(0, 3);
 
     return (
       <div className="blog-reader-shell">
+        {/* Semantic Breadcrumb matching BreadcrumbList JSON-LD */}
+        <nav className="aeo-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" onClick={(e) => handleInternalLinkClick(e, '/')}>
+            Beranda
+          </a>
+          <span aria-hidden="true">/</span>
+          <a href="/blog" onClick={(e) => handleInternalLinkClick(e, '/blog')}>
+            Blog &amp; Panduan
+          </a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{activeArticle.title}</span>
+        </nav>
+
         <div className="blog-reader-topbar">
           <button
             type="button"
@@ -623,8 +663,20 @@ export function BlogView({
             </div>
             <h1 className="blog-article-title">{activeArticle.title}</h1>
             <p className="blog-article-subtitle">{activeArticle.subtitle}</p>
+
+            {/* AEO Direct-Answer TL;DR Blockquote immediately after H1 */}
+            {aeo && (
+              <blockquote className="aeo-tldr-box" aria-label="Ringkasan jawaban langsung">
+                <div className="aeo-tldr-label">Ringkasan Cepat (TL;DR)</div>
+                <p className="aeo-tldr-text">{aeo.tldr}</p>
+                <p className="aeo-definition-text">{aeo.definition}</p>
+              </blockquote>
+            )}
+
             <div className="blog-author-line">
-              <span>Oleh <strong>{activeArticle.author}</strong></span>
+              <span>
+                Oleh <strong>{authorProfile.name}</strong> · {authorProfile.role}
+              </span>
               <div className="blog-tag-row">
                 {activeArticle.tags.map((t) => (
                   <span key={t} className="tag">{t}</span>
@@ -657,6 +709,80 @@ export function BlogView({
                 </div>
               </section>
             ))}
+
+            {/* SEO-AEO Contextual Internal Linking Block (Pillar & Cluster Graph) */}
+            {aeo && aeo.contextualLinks.length > 0 && (
+              <section className="aeo-internal-links" aria-labelledby="aeo-links-heading">
+                <h2 id="aeo-links-heading" className="blog-section-heading">
+                  Panduan &amp; Alat Lanjutan Terkait
+                </h2>
+                <ul className="aeo-link-list">
+                  {aeo.contextualLinks.map((lnk) => (
+                    <li key={`${lnk.targetPath}-${lnk.anchorText}`}>
+                      {lnk.contextBefore}
+                      <a
+                        href={lnk.targetPath}
+                        onClick={(e) => handleInternalLinkClick(e, lnk.targetPath)}
+                      >
+                        {lnk.anchorText}
+                      </a>
+                      {lnk.contextAfter}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* AEO 5-Question FAQ Section (mirrors FAQPage JSON-LD) */}
+            {aeo && aeo.faqs.length > 0 && (
+              <section className="aeo-faq-section" id="sec-faq" aria-labelledby="aeo-faq-heading">
+                <h2 id="aeo-faq-heading" className="blog-section-heading">
+                  Pertanyaan yang Sering Diajukan
+                </h2>
+                <div className="aeo-faq-list">
+                  {aeo.faqs.map((faq, idx) => (
+                    <details key={faq.question} className="aeo-faq-item" open={idx === 0}>
+                      <summary className="aeo-faq-question">{faq.question}</summary>
+                      <p className="aeo-faq-answer">{faq.answer}</p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* E-E-A-T Author Credentials, Editorial Verification & Official Citations */}
+            <aside className="eeat-author-card" aria-label="Profil redaksi dan referensi resmi">
+              <div className="eeat-author-head">
+                <div>
+                  <span className="tag tag-pass">Terverifikasi Redaksi</span>
+                  <h3 className="eeat-author-name">{authorProfile.name}</h3>
+                  <div className="eeat-author-role">{authorProfile.role}</div>
+                </div>
+                {aeo && (
+                  <span className="mono eeat-updated-date">
+                    Diperbarui: {activeArticle.updatedAt}
+                  </span>
+                )}
+              </div>
+              <p className="eeat-author-bio">{authorProfile.credentials}</p>
+              <p className="eeat-review-note">{authorProfile.reviewStandard}</p>
+
+              {aeo && aeo.officialSources.length > 0 && (
+                <div className="eeat-sources">
+                  <div className="eeat-sources-label">Referensi Resmi:</div>
+                  <ul className="eeat-sources-list">
+                    {aeo.officialSources.map((src) => (
+                      <li key={src.url}>
+                        <a href={src.url} target="_blank" rel="noopener noreferrer">
+                          {src.label}
+                        </a>{' '}
+                        <span className="eeat-source-org">({src.authority})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </aside>
           </div>
         </article>
 
@@ -706,13 +832,13 @@ export function BlogView({
                   <h3 className="blog-card-title">{art.title}</h3>
                   <p className="blog-card-excerpt">{art.excerpt}</p>
                   <div className="blog-card-foot">
-                    <button
-                      type="button"
+                    <a
+                      href={`/blog/${art.slug}`}
                       className="btn btn-ghost btn-sm"
-                      onClick={() => openArticle(art.slug)}
+                      onClick={(e) => handleInternalLinkClick(e, `/blog/${art.slug}`)}
                     >
                       Baca Artikel
-                    </button>
+                    </a>
                   </div>
                 </article>
               );
@@ -868,13 +994,13 @@ export function BlogView({
 
                 <div className="blog-card-foot">
                   <span className="mono blog-meta-text">{art.updatedAt}</span>
-                  <button
-                    type="button"
+                  <a
+                    href={`/blog/${art.slug}`}
                     className="btn btn-primary btn-sm"
-                    onClick={() => openArticle(art.slug)}
+                    onClick={(e) => handleInternalLinkClick(e, `/blog/${art.slug}`)}
                   >
-                    Baca
-                  </button>
+                    Baca Panduan
+                  </a>
                 </div>
               </article>
             );

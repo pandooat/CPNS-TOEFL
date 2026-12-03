@@ -1168,10 +1168,12 @@ export function GuestLandingView({
                 </div>
                 <h3 className="home-blog-title">{art.title}</h3>
                 <p className="home-blog-excerpt">{art.excerpt}</p>
-                <button
-                  type="button"
+                <a
+                  href={`/blog/${art.slug}`}
                   className="btn btn-ghost guest-ref-btn"
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
                     if (onOpenBlogArticle) {
                       onOpenBlogArticle(art.slug);
                     } else {
@@ -1180,7 +1182,7 @@ export function GuestLandingView({
                   }}
                 >
                   Baca Panduan
-                </button>
+                </a>
               </article>
             );
           })}

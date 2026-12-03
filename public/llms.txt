@@ -1,15 +1,37 @@
-# LokaUji 2026 (cpnstoefl.pages.dev)
+# LokaUji 2026 (https://cpnstoefl.pages.dev)
 
-> Platform latihan CAT CPNS 2026 (SKD TWK, TIU, TKP & SKB Auditor/Kemenkeu) dan Simulasi TOEFL ITP Prediction (Listening Audio, Structure & Reading skala ETS 310-677).
+> Platform persiapan dan simulasi ujian CAT CPNS 2026 (SKD TWK, TIU, TKP, dan SKB) serta TOEFL ITP Prediction (Listening audio, Structure & Written Expression, Reading berskala ETS 310-677), dilengkapi katalog analisis keketatan 15 formasi instansi dan tracker jadwal resmi 15 tahapan BKN.
 
-## Halaman Publik Gratis (Tanpa Login)
-- Beranda & 1x Tryout Gratis: https://cpnstoefl.pages.dev/
-- Katalog & Analisis Formasi CPNS 2026: https://cpnstoefl.pages.dev/formasi
-- Jadwal Resmi CPNS 2026 (15 Tahap BKN + Checklist SSCASN): https://cpnstoefl.pages.dev/jadwal-cpns
-- Ekspor Kalender .ics CPNS 2026: https://cpnstoefl.pages.dev/api/jadwal/kalender.ics
-- Blog & Playbook 1x Tes Lolos: https://cpnstoefl.pages.dev/blog
-- Kebijakan Privasi: https://cpnstoefl.pages.dev/kebijakan-privasi
-- Syarat & Ketentuan: https://cpnstoefl.pages.dev/syarat-ketentuan
+## Standar Editorial & Verifikasi (E-E-A-T)
+- Seluruh linimasa dan tahapan CPNS 2026 mengacu pada Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 dan portal resmi https://sscasn.bkn.go.id/.
+- Ambang batas SKD mengacu pada ketentuan resmi Kementerian PAN-RB (TWK PG 65, TIU PG 80, TKP PG 166; 110 soal dalam 100 menit; batas lolos SKB maksimal 3x kuota formasi).
+- Format dan konversi skor TOEFL ITP mengacu pada skala resmi ETS (310-677).
+- LokaUji adalah platform latihan mandiri independen dan tidak terafiliasi secara resmi dengan BKN, Kementerian PAN-RB, maupun ETS.
 
-## Akses Peserta CPNS VIP (Login Google + Biodata Profil)
-- Setelah selesai 1x tryout gratis, peserta dapat login via Google dan melengkapi biodata (Nama, WhatsApp, Domisili, Tanggal Lahir) untuk masuk ke Dashboard Peserta CPNS VIP dengan akses penuh ke seluruh latihan CPNS (SKD/SKB Sesi 1-3, TIU 2026), TOEFL ITP (Sesi 1-3), Materi 48 topik, Rumus Cepat, dan Sinkronisasi Cloud.
+## Halaman Utama & Alat Interaktif
+- [Beranda & Simulasi Utama](https://cpnstoefl.pages.dev/): Simulasi CAT SKD CPNS 2026, TOEFL ITP Prediction, pratinjau Analisis Formasi, dan tracker Jadwal + Checklist SSCASN.
+- [Katalog & Analisis Formasi CPNS 2026](https://cpnstoefl.pages.dev/formasi): Perbandingan kuota, rasio keketatan pelamar, batas lolos SKB (3x kuota), syarat skor TOEFL ITP, dan target skor SKD aman untuk 15 formasi prioritas.
+- [Jadwal Resmi CPNS 2026 & Checklist SSCASN](https://cpnstoefl.pages.dev/jadwal-cpns): Tracker interaktif 15 tahapan seleksi (Nov 2026 - Mei 2027), hitung mundur hari, dan checklist 7 langkah pendaftaran.
+- [Kalender .ics CPNS 2026](https://cpnstoefl.pages.dev/api/jadwal/kalender.ics): File kalender siap impor untuk Google Calendar dan Apple Calendar.
+- [Indeks Blog & Panduan Seleksi](https://cpnstoefl.pages.dev/blog): Kumpulan 9 panduan terstruktur CPNS, BUMN, TOEFL, dan IELTS.
+
+## Klaster Panduan Pillar & Artikel AEO (Masing-masing dilengkapi TL;DR & 5 FAQ)
+
+### Klaster CPNS 2026
+- [Playbook Mentor: Strategi Lulus CPNS 2026 dalam 1x Tes (Pillar)](https://cpnstoefl.pages.dev/blog/playbook-lulus-cpns-2026-1x-tes)
+- [Resmi Dibuka: Jadwal Lengkap Seleksi CPNS 2026 & Panduan SSCASN](https://cpnstoefl.pages.dev/blog/resmi-dibuka-jadwal-lengkap-seleksi-cpns-2026)
+- [Checklist Administrasi SSCASN CPNS 2026 Anti-TMS](https://cpnstoefl.pages.dev/blog/checklist-administrasi-sscasn-2026-anti-tms)
+- [Bedah Kisi-Kisi SKD CPNS 2026: Pola HOTS TWK, TIU, dan TKP](https://cpnstoefl.pages.dev/blog/bedah-kisi-kisi-skd-2026-twk-tiu-tkp)
+- [Info Terbaru CPNS 2026: Peta 154.052 Formasi & 15 Tahap Resmi BKN](https://cpnstoefl.pages.dev/blog/info-terbaru-cpns-2026-formasi-jadwal-bkn)
+
+### Klaster TOEFL & Bahasa
+- [Strategi Tembus TOEFL ITP 500+ untuk Syarat CPNS, BUMN & Beasiswa (Pillar)](https://cpnstoefl.pages.dev/blog/strategi-toefl-itp-target-500-cpns-bumn)
+- [IELTS Academic vs General Training: Peta Strategi Menuju Band 6.5-7.5](https://cpnstoefl.pages.dev/blog/panduan-ielts-academic-general-band-7)
+
+### Klaster Karier & BUMN
+- [CPNS 2026 vs RBB BUMN vs Beasiswa LPDP: Strategi Belajar Sekali Jalan (Pillar)](https://cpnstoefl.pages.dev/blog/perbandingan-jalur-cpns-bumn-lpdp-2026)
+- [Panduan Lengkap Rekrutmen Bersama BUMN (RBB): TKD, AKHLAK & Bahasa Inggris](https://cpnstoefl.pages.dev/blog/panduan-rekrutmen-bersama-bumn-rbb)
+
+## Informasi Legal
+- [Kebijakan Privasi](https://cpnstoefl.pages.dev/kebijakan-privasi)
+- [Syarat & Ketentuan](https://cpnstoefl.pages.dev/syarat-ketentuan)
