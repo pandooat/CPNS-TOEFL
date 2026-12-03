@@ -8085,11 +8085,54 @@ p {
   color: var(--status-pass);
 }
 
-/* ==================== Section 7: Compact Blog & Panduan Editorial Strip ==================== */
-.home-blog-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* ==================== Section 7: Horizontal Blog & Panduan Slider (All Articles) ==================== */
+.home-blog-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.home-blog-slider-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-slider-nav-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+.home-blog-slider {
+  display: flex;
+  align-items: stretch;
   gap: 16px;
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(30, 41, 59, 0.22) transparent;
+}
+
+.home-blog-slider::-webkit-scrollbar {
+  height: 6px;
+}
+
+.home-blog-slider::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.home-blog-slider::-webkit-scrollbar-thumb {
+  background-color: rgba(30, 41, 59, 0.18);
+  border-radius: var(--radius-pill);
 }
 
 .home-blog-card {
@@ -8100,13 +8143,20 @@ p {
   border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background-color: var(--bg-surface);
-  box-shadow: var(--shadow-card);
-  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  box-shadow: var(--shadow-desk);
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+.home-blog-slide-card {
+  flex: 0 0 340px;
+  scroll-snap-align: start;
 }
 
 .home-blog-card:hover {
   transform: translateY(-3px);
   border-color: var(--brand-blue-border);
+  box-shadow: var(--shadow-card);
 }
 
 .home-blog-card-top {
@@ -8150,9 +8200,12 @@ p {
   .guest-public-grid,
   .featured-3col-grid,
   .cpns-4col-grid,
-  .toefl-3col-grid,
-  .home-blog-grid {
+  .toefl-3col-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-blog-slide-card {
+    flex: 0 0 310px;
   }
 }
 
@@ -8184,9 +8237,17 @@ p {
   .cpns-4col-grid,
   .toefl-3col-grid,
   .guest-public-grid,
-  .home-blog-grid,
   .home-formasi-metrics {
     grid-template-columns: 1fr;
+  }
+
+  .home-blog-slide-card {
+    flex: 0 0 84%;
+  }
+
+  .home-blog-head-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .home-formasi-panel,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BLOG_ARTICLES, BLOG_CATEGORY_META } from '../data/blogArticles';
 import { CPNS_2026_FORMATIONS } from '../data/cpnsFormations';
 import {
@@ -166,6 +166,38 @@ export function GuestLandingView({
   const [formasiFilter, setFormasiFilter] = useState<'POPULER' | 'PELUANG' | 'TOEFL'>('POPULER');
   const [selectedFormationId, setSelectedFormationId] = useState<string>('kemenkum-paten');
   const [checkedFlowIds, setCheckedFlowIds] = useState<string[]>(() => loadChecklistIds());
+  const blogSliderRef = useRef<HTMLDivElement | null>(null);
+  const [blogScrollState, setBlogScrollState] = useState<{ canPrev: boolean; canNext: boolean }>({
+    canPrev: false,
+    canNext: true,
+  });
+
+  const updateBlogScrollState = useCallback(() => {
+    const el = blogSliderRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    setBlogScrollState({
+      canPrev: el.scrollLeft > 8,
+      canNext: el.scrollLeft < maxScroll - 8,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateBlogScrollState();
+    window.addEventListener('resize', updateBlogScrollState);
+    return () => window.removeEventListener('resize', updateBlogScrollState);
+  }, [updateBlogScrollState]);
+
+  const scrollBlogSlider = (direction: 'prev' | 'next') => {
+    const el = blogSliderRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.78));
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({
+      left: direction === 'next' ? step : -step,
+      behavior: prefersReduced ? 'auto' : 'smooth',
+    });
+  };
 
   useEffect(() => {
     if (!activeDraft || activeDraft.isPaused) return;
@@ -287,7 +319,7 @@ export function GuestLandingView({
     );
   };
 
-  const featuredBlogArticles = useMemo(() => BLOG_ARTICLES.slice(0, 3), []);
+  const allBlogArticles = BLOG_ARTICLES;
 
   const activeDraftAnswered = countDraftAnswered(activeDraft);
   const activeDraftTiming = activeDraft ? computeLiveDraftTiming(activeDraft, nowMs) : null;
@@ -1056,7 +1088,7 @@ export function GuestLandingView({
         </div>
       </section>
 
-      {/* ==================== 7. SECTION MANDIRI: BLOG & PANDUAN SELEKSI ==================== */}
+      {/* ==================== 7. SECTION MANDIRI: BLOG & PANDUAN SELEKSI (Horizontal Slider Semua Artikel) ==================== */}
       <section className="home-section" aria-labelledby="home-blog-heading">
         <div className="guest-section-head">
           <div className="guest-section-head-copy">
@@ -1064,19 +1096,72 @@ export function GuestLandingView({
               Blog &amp; Panduan Seleksi
             </h2>
             <p className="home-section-sub">
-              Bedah kisi-kisi SKD 2026, checklist administrasi anti-TMS, dan strategi skor TOEFL.
+              Geser ke samping untuk melihat seluruh {allBlogArticles.length} panduan kisi-kisi SKD
+              2026, checklist anti-TMS, dan strategi skor TOEFL.
             </p>
           </div>
-          <button type="button" className="btn btn-ghost" onClick={onGoBlog}>
-            Lihat Semua {BLOG_ARTICLES.length} Artikel
-          </button>
+          <div className="home-blog-head-actions">
+            <div className="home-blog-slider-controls" role="group" aria-label="Navigasi slider artikel">
+              <button
+                type="button"
+                className="btn btn-ghost home-slider-nav-btn"
+                aria-label="Geser ke artikel sebelumnya"
+                disabled={!blogScrollState.canPrev}
+                onClick={() => scrollBlogSlider('prev')}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost home-slider-nav-btn"
+                aria-label="Geser ke artikel berikutnya"
+                disabled={!blogScrollState.canNext}
+                onClick={() => scrollBlogSlider('next')}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+            <button type="button" className="btn btn-ghost" onClick={onGoBlog}>
+              Lihat Semua {allBlogArticles.length} Artikel
+            </button>
+          </div>
         </div>
 
-        <div className="home-blog-grid">
-          {featuredBlogArticles.map((art) => {
+        <div
+          ref={blogSliderRef}
+          className="home-blog-slider"
+          role="region"
+          aria-label="Daftar artikel panduan seleksi"
+          onScroll={updateBlogScrollState}
+        >
+          {allBlogArticles.map((art) => {
             const catMeta = BLOG_CATEGORY_META[art.category];
             return (
-              <article key={art.slug} className="home-blog-card">
+              <article key={art.slug} className="home-blog-card home-blog-slide-card">
                 <div className="home-blog-card-top">
                   <span className={`tag ${catMeta.tagClass}`}>{catMeta.label}</span>
                   <span className="mono home-blog-read">{art.readMinutes} mnt baca</span>
