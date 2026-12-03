@@ -1938,6 +1938,224 @@ p {
   display: block;
 }
 
+/* Visual Figural Image Options Grid (CAT BKN Style A-E SVG Cards) */
+.option-list-visual {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.option-btn-visual {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 8px;
+  min-height: 126px;
+  text-align: center;
+}
+
+.option-btn-visual .option-key {
+  align-self: flex-start;
+}
+
+.option-svg-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+
+.option-svg-box svg {
+  width: 82px;
+  height: 82px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.result-svg-box {
+  margin: 10px 0 12px;
+  padding: 12px;
+}
+
+.result-option-svg {
+  margin-top: 8px;
+  display: inline-flex;
+  padding: 6px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+}
+
+.result-option-svg svg {
+  width: 68px;
+  height: 68px;
+  display: block;
+}
+
+/* Well-Formatted Structured Explanation */
+.exp-structured {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-primary);
+}
+
+.exp-paragraph {
+  margin: 0;
+}
+
+.exp-callout-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: rgba(0, 145, 255, 0.06);
+  border-left: 3px solid var(--brand-blue);
+}
+
+.exp-lead-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--brand-blue-ink);
+  flex-shrink: 0;
+}
+
+.exp-lead-body {
+  font-weight: 600;
+  color: var(--ink-primary);
+  flex: 1 1 220px;
+}
+
+.exp-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.exp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.exp-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.exp-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.exp-step-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.exp-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.exp-bullet-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 2px;
+}
+
+.exp-bullet-lead {
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+.exp-bullet-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.exp-weight-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.exp-weight-badge.is-w5 {
+  background-color: var(--status-pass-soft);
+  color: var(--status-pass);
+  border: 1px solid rgba(4, 120, 87, 0.28);
+}
+
+.exp-weight-badge.is-w4 {
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+  border: 1px solid var(--brand-blue-border);
+}
+
+.exp-weight-badge.is-w3 {
+  background-color: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-strong);
+}
+
+.exp-weight-badge.is-w2,
+.exp-weight-badge.is-w1 {
+  background-color: var(--status-err-soft);
+  color: var(--status-err);
+  border: 1px solid rgba(185, 28, 28, 0.22);
+}
+
+@media (max-width: 680px) {
+  .option-list-visual {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .option-btn-visual {
+    min-height: 118px;
+    padding: 10px 8px;
+  }
+}
+
 .bank-inline-svg {
   margin: 10px 0 6px;
   padding: 8px;

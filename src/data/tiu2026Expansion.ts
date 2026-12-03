@@ -1,4 +1,21 @@
 import type { UniversalQuestion } from '../types/question';
+import {
+  optArrowCircleSwap,
+  optArrowDots,
+  optDialNeedle,
+  optDualOrbit,
+  optFrameArrow,
+  optGrid3x3Pair,
+  optLBracketCell,
+  optLatinSquareCell,
+  optMatrix5Quad,
+  optPendulumBar,
+  optPolyCornerDot,
+  optQuadrantPair,
+  optSectorDots,
+  optSplitDiamond,
+  optXorSegments,
+} from './figuralSvgBuilders';
 
 /* ============================================================================
  * INLINE SVG FIGURES — TIU FIGURAL CPNS 2026 (15 SOAL)
@@ -1136,11 +1153,31 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan pasangan analogi gambar di atas. Gambar manakah yang paling tepat menggantikan tanda tanya (?) agar pola transformasinya setara?',
     options: [
-      { label: 'A', text: 'Panah merah besar menghadap kanan yang di dalamnya terdapat lingkaran putih kecil.' },
-      { label: 'B', text: 'Panah merah besar menghadap kiri yang di dalamnya terdapat lingkaran putih kecil.' },
-      { label: 'C', text: 'Lingkaran merah besar yang di dalamnya terdapat panah putih kecil menghadap kanan.' },
-      { label: 'D', text: 'Panah putih besar menghadap kanan yang di dalamnya terdapat lingkaran merah kecil.' },
-      { label: 'E', text: 'Panah merah besar menghadap bawah yang di dalamnya terdapat lingkaran putih kecil.' },
+      {
+        label: 'A',
+        text: 'Panah merah besar menghadap kanan dengan lingkaran putih kecil di dalam.',
+        svgFigure: optArrowCircleSwap({ outer: 'arrow', outerFill: '#A62626', innerFill: '#FFFDF9', arrowAngleDeg: 90, label: 'Opsi A' }),
+      },
+      {
+        label: 'B',
+        text: 'Panah merah besar menghadap kiri dengan lingkaran putih kecil di dalam.',
+        svgFigure: optArrowCircleSwap({ outer: 'arrow', outerFill: '#A62626', innerFill: '#FFFDF9', arrowAngleDeg: 270, label: 'Opsi B' }),
+      },
+      {
+        label: 'C',
+        text: 'Lingkaran merah besar dengan panah putih kecil menghadap kanan di dalam.',
+        svgFigure: optArrowCircleSwap({ outer: 'circle', outerFill: '#A62626', innerFill: '#FFFDF9', arrowAngleDeg: 90, label: 'Opsi C' }),
+      },
+      {
+        label: 'D',
+        text: 'Panah putih besar menghadap kanan dengan lingkaran merah kecil di dalam.',
+        svgFigure: optArrowCircleSwap({ outer: 'arrow', outerFill: '#FFFDF9', innerFill: '#A62626', arrowAngleDeg: 90, label: 'Opsi D' }),
+      },
+      {
+        label: 'E',
+        text: 'Panah merah besar menghadap bawah dengan lingkaran putih kecil di dalam.',
+        svgFigure: optArrowCircleSwap({ outer: 'arrow', outerFill: '#A62626', innerFill: '#FFFDF9', arrowAngleDeg: 180, label: 'Opsi E' }),
+      },
     ],
     correctLabel: 'A',
     fastTrick:
@@ -1164,11 +1201,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Amati hubungan perubahan bentuk dan posisi titik pada gambar analogi di atas. Gambar yang tepat untuk mengisi kotak tanda tanya (?) adalah...',
     options: [
-      { label: 'A', text: 'Segienam kosong dengan titik biru di sudut kanan bawah.' },
-      { label: 'B', text: 'Segiempat kosong dengan titik biru di sudut kiri bawah.' },
-      { label: 'C', text: 'Segienam kosong dengan titik biru di sudut kiri atas.' },
-      { label: 'D', text: 'Segitujuh kosong dengan titik biru di sudut kiri bawah.' },
-      { label: 'E', text: 'Segienam kosong dengan titik biru di sudut kiri bawah.' },
+      { label: 'A', text: 'Segienam kosong dengan titik biru di sudut kanan bawah.', svgFigure: optPolyCornerDot(6, 'BR', '#0074D9', 'Opsi A') },
+      { label: 'B', text: 'Segiempat kosong dengan titik biru di sudut kiri bawah.', svgFigure: optPolyCornerDot(4, 'BL', '#0074D9', 'Opsi B') },
+      { label: 'C', text: 'Segienam kosong dengan titik biru di sudut kiri atas.', svgFigure: optPolyCornerDot(6, 'TL', '#0074D9', 'Opsi C') },
+      { label: 'D', text: 'Segitujuh kosong dengan titik biru di sudut kiri bawah.', svgFigure: optPolyCornerDot(7, 'BL', '#0074D9', 'Opsi D') },
+      { label: 'E', text: 'Segienam kosong dengan titik biru di sudut kiri bawah.', svgFigure: optPolyCornerDot(6, 'BL', '#0074D9', 'Opsi E') },
     ],
     correctLabel: 'E',
     fastTrick:
@@ -1192,11 +1229,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Cermati proses pembelahan bangun dua warna pada pasangan analogi pertama di atas. Hasil analogi yang tepat untuk belah ketupat merah-putih pada kotak tanda tanya (?) adalah...',
     options: [
-      { label: 'A', text: 'Dua segitiga terpisah saling berhadapan ujung lancip di tepi luar, merah di kanan dan putih di kiri.' },
-      { label: 'B', text: 'Dua segitiga sama kaki terpisah dengan alas tegak menempel di tepi kiri-kanan dan puncak lancip saling berhadapan ke tengah, sisi kiri merah dan sisi kanan putih.' },
-      { label: 'C', text: 'Dua segitiga terpisah dengan sisi miring tetap menghadap keluar seperti belah ketupat dibelah tanpa dibalik.' },
-      { label: 'D', text: 'Dua segitiga menumpuk di tengah dengan puncak lancip mengarah ke atas dan bawah.' },
-      { label: 'E', text: 'Dua segitiga sama kaki terpisah dengan alas tegak di tepi luar dan puncak saling berhadapan ke tengah, sisi kiri putih dan sisi kanan merah.' },
+      { label: 'A', text: 'Dua segitiga terpisah ujung lancip keluar, merah di kanan.', svgFigure: optSplitDiamond('outward_red_left', 'Opsi A') },
+      { label: 'B', text: 'Dua segitiga sama kaki alas di tepi luar puncak ke tengah, kiri merah kanan putih.', svgFigure: optSplitDiamond('inward_red_left', 'Opsi B') },
+      { label: 'C', text: 'Dua segitiga terpisah dibelah tanpa dibalik.', svgFigure: optSplitDiamond('as_is', 'Opsi C') },
+      { label: 'D', text: 'Dua segitiga menghadap atas dan bawah.', svgFigure: optSplitDiamond('vertical_stack', 'Opsi D') },
+      { label: 'E', text: 'Dua segitiga puncak ke tengah, kiri putih kanan merah.', svgFigure: optSplitDiamond('inward_red_right', 'Opsi E') },
     ],
     correctLabel: 'B',
     fastTrick:
@@ -1220,11 +1257,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan perubahan gaya garis bingkai dan sudut putar panah pada gambar di atas. Gambar yang paling sesuai menggantikan tanda tanya (?) adalah...',
     options: [
-      { label: 'A', text: 'Lingkaran bergaris penuh dengan panah merah menghadap kiri atas (315°).' },
-      { label: 'B', text: 'Lingkaran bergaris putus-putus dengan panah merah menghadap kiri bawah (225°).' },
-      { label: 'C', text: 'Lingkaran bergaris penuh dengan panah merah menghadap kanan bawah (135°).' },
-      { label: 'D', text: 'Lingkaran bergaris penuh dengan panah merah menghadap kiri bawah (225°).' },
-      { label: 'E', text: 'Persegi bergaris penuh dengan panah merah menghadap kiri bawah (225°).' },
+      { label: 'A', text: 'Lingkaran bergaris penuh dengan panah merah menghadap kiri atas (315°).', svgFigure: optFrameArrow('circle', false, 315, 'Opsi A') },
+      { label: 'B', text: 'Lingkaran bergaris putus-putus dengan panah merah menghadap kiri bawah (225°).', svgFigure: optFrameArrow('circle', true, 225, 'Opsi B') },
+      { label: 'C', text: 'Lingkaran bergaris penuh dengan panah merah menghadap kanan bawah (135°).', svgFigure: optFrameArrow('circle', false, 135, 'Opsi C') },
+      { label: 'D', text: 'Lingkaran bergaris penuh dengan panah merah menghadap kiri bawah (225°).', svgFigure: optFrameArrow('circle', false, 225, 'Opsi D') },
+      { label: 'E', text: 'Persegi bergaris penuh dengan panah merah menghadap kiri bawah (225°).', svgFigure: optFrameArrow('square', false, 225, 'Opsi E') },
     ],
     correctLabel: 'D',
     fastTrick:
@@ -1248,11 +1285,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Amati perpindahan posisi kuadran dan perubahan simbol pada pasangan analogi kuadran 2x2 di atas. Susunan kuadran yang tepat untuk mengisi tanda tanya (?) adalah...',
     options: [
-      { label: 'A', text: 'Lingkaran merah di kuadran kiri bawah dan persegi hitam di kuadran kanan atas.' },
-      { label: 'B', text: 'Belah ketupat merah di kuadran kanan atas dan persegi hitam di kuadran kiri bawah.' },
-      { label: 'C', text: 'Lingkaran merah di kuadran kanan atas dan persegi hitam di kuadran kiri bawah.' },
-      { label: 'D', text: 'Lingkaran merah di kuadran kanan bawah dan persegi hitam di kuadran kiri atas.' },
-      { label: 'E', text: 'Persegi merah di kuadran kanan atas dan lingkaran hitam di kuadran kiri bawah.' },
+      { label: 'A', text: 'Lingkaran merah di kiri bawah dan persegi hitam di kanan atas.', svgFigure: optQuadrantPair({ shape: 'circle', pos: 'BL', fill: '#A62626' }, { shape: 'square', pos: 'TR', fill: '#171A1F' }, 'Opsi A') },
+      { label: 'B', text: 'Belah ketupat merah di kanan atas dan persegi hitam di kiri bawah.', svgFigure: optQuadrantPair({ shape: 'diamond', pos: 'TR', fill: '#A62626' }, { shape: 'square', pos: 'BL', fill: '#171A1F' }, 'Opsi B') },
+      { label: 'C', text: 'Lingkaran merah di kanan atas dan persegi hitam di kiri bawah.', svgFigure: optQuadrantPair({ shape: 'circle', pos: 'TR', fill: '#A62626' }, { shape: 'square', pos: 'BL', fill: '#171A1F' }, 'Opsi C') },
+      { label: 'D', text: 'Lingkaran merah di kanan bawah dan persegi hitam di kiri atas.', svgFigure: optQuadrantPair({ shape: 'circle', pos: 'BR', fill: '#A62626' }, { shape: 'square', pos: 'TL', fill: '#171A1F' }, 'Opsi D') },
+      { label: 'E', text: 'Persegi merah di kanan atas dan lingkaran hitam di kiri bawah.', svgFigure: optQuadrantPair({ shape: 'square', pos: 'TR', fill: '#A62626' }, { shape: 'circle', pos: 'BL', fill: '#171A1F' }, 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick:
@@ -1280,11 +1317,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan deret empat gambar di atas yang bergerak dengan pola konsisten. Gambar kelima yang tepat menggantikan tanda tanya (?) adalah...',
     options: [
-      { label: 'A', text: 'Panah merah menghadap bawah (180°) dan titik biru di sudut kiri atas.' },
-      { label: 'B', text: 'Panah merah menghadap kiri bawah (225°) dan titik biru di sudut kanan atas.' },
-      { label: 'C', text: 'Panah merah menghadap bawah (180°) dan titik biru di sudut kanan bawah.' },
-      { label: 'D', text: 'Panah merah menghadap kiri (270°) dan titik biru di sudut kanan atas.' },
-      { label: 'E', text: 'Panah merah menghadap bawah (180°) dan titik biru di sudut kanan atas.' },
+      { label: 'A', text: 'Panah merah menghadap bawah (180°) dan titik biru di sudut kiri atas.', svgFigure: optDualOrbit(180, 'TL', 'Opsi A') },
+      { label: 'B', text: 'Panah merah menghadap kiri bawah (225°) dan titik biru di sudut kanan atas.', svgFigure: optDualOrbit(225, 'TR', 'Opsi B') },
+      { label: 'C', text: 'Panah merah menghadap bawah (180°) dan titik biru di sudut kanan bawah.', svgFigure: optDualOrbit(180, 'BR', 'Opsi C') },
+      { label: 'D', text: 'Panah merah menghadap kiri (270°) dan titik biru di sudut kanan atas.', svgFigure: optDualOrbit(270, 'TR', 'Opsi D') },
+      { label: 'E', text: 'Panah merah menghadap bawah (180°) dan titik biru di sudut kanan atas.', svgFigure: optDualOrbit(180, 'TR', 'Opsi E') },
     ],
     correctLabel: 'E',
     fastTrick:
@@ -1308,11 +1345,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Amati pergerakan lingkaran biru dan persegi hitam sepanjang tepi grid 3x3 pada deret empat kotak di atas. Kondisi grid pada kotak kelima (?) adalah...',
     options: [
-      { label: 'A', text: 'Lingkaran biru di petak kanan bawah dan persegi hitam kosong di petak tengah bawah.' },
-      { label: 'B', text: 'Lingkaran biru di petak tengah bawah dan persegi hitam penuh di petak kanan bawah.' },
-      { label: 'C', text: 'Lingkaran biru dan persegi hitam penuh bertemu pada petak yang sama di sudut kanan bawah.' },
-      { label: 'D', text: 'Lingkaran biru di petak kanan bawah dan persegi hitam kosong juga di sudut kanan bawah.' },
-      { label: 'E', text: 'Lingkaran biru di petak tengah kanan dan persegi hitam penuh di sudut kiri bawah.' },
+      { label: 'A', text: 'Lingkaran biru di kanan bawah dan persegi hitam kosong di tengah bawah.', svgFigure: optGrid3x3Pair([2, 2], [1, 2], false, 'Opsi A') },
+      { label: 'B', text: 'Lingkaran biru di tengah bawah dan persegi hitam penuh di kanan bawah.', svgFigure: optGrid3x3Pair([1, 2], [2, 2], true, 'Opsi B') },
+      { label: 'C', text: 'Lingkaran biru dan persegi hitam penuh bertemu di kanan bawah.', svgFigure: optGrid3x3Pair([2, 2], [2, 2], true, 'Opsi C') },
+      { label: 'D', text: 'Lingkaran biru dan persegi hitam kosong bertemu di kanan bawah.', svgFigure: optGrid3x3Pair([2, 2], [2, 2], false, 'Opsi D') },
+      { label: 'E', text: 'Lingkaran biru di tengah kanan dan persegi hitam penuh di kiri bawah.', svgFigure: optGrid3x3Pair([2, 1], [0, 2], true, 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick:
@@ -1336,11 +1373,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan posisi jarum bertitik merah pada keempat lingkaran di atas. Jika pola pertambahan sudut rotasinya berlanjut secara teratur, ke arah manakah jarum menunjuk pada gambar kelima (?)?',
     options: [
-      { label: 'A', text: 'Menunjuk ke arah atas (pukul 12.00).' },
-      { label: 'B', text: 'Menunjuk ke arah kanan atas (pukul 01.30).' },
-      { label: 'C', text: 'Menunjuk ke arah bawah (pukul 06.00).' },
-      { label: 'D', text: 'Menunjuk ke arah kanan (pukul 03.00).' },
-      { label: 'E', text: 'Menunjuk ke arah kiri atas (pukul 10.30).' },
+      { label: 'A', text: 'Menunjuk ke arah atas (pukul 12.00).', svgFigure: optDialNeedle(0, 'Opsi A') },
+      { label: 'B', text: 'Menunjuk ke arah kanan atas (pukul 01.30).', svgFigure: optDialNeedle(45, 'Opsi B') },
+      { label: 'C', text: 'Menunjuk ke arah bawah (pukul 06.00).', svgFigure: optDialNeedle(180, 'Opsi C') },
+      { label: 'D', text: 'Menunjuk ke arah kanan (pukul 03.00).', svgFigure: optDialNeedle(90, 'Opsi D') },
+      { label: 'E', text: 'Menunjuk ke arah kiri atas (pukul 10.30).', svgFigure: optDialNeedle(315, 'Opsi E') },
     ],
     correctLabel: 'D',
     fastTrick:
@@ -1364,11 +1401,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Cermati rotasi sektor biru di dalam lingkaran dan pertambahan titik hitam pada baris bawah di empat gambar di atas. Gambar kelima (?) yang paling tepat adalah...',
     options: [
-      { label: 'A', text: 'Sektor biru kembali di kuadran kiri atas dengan 5 titik hitam di bawah lingkaran.' },
-      { label: 'B', text: 'Sektor biru di kuadran kanan atas dengan 5 titik hitam di bawah lingkaran.' },
-      { label: 'C', text: 'Sektor biru di kuadran kiri atas dengan 4 titik hitam di bawah lingkaran.' },
-      { label: 'D', text: 'Sektor biru di kuadran kanan bawah dengan 5 titik hitam di bawah lingkaran.' },
-      { label: 'E', text: 'Sektor biru di kuadran kiri bawah dengan 6 titik hitam di bawah lingkaran.' },
+      { label: 'A', text: 'Sektor biru di kiri atas dengan 5 titik hitam.', svgFigure: optSectorDots('TL', 5, 'Opsi A') },
+      { label: 'B', text: 'Sektor biru di kanan atas dengan 5 titik hitam.', svgFigure: optSectorDots('TR', 5, 'Opsi B') },
+      { label: 'C', text: 'Sektor biru di kiri atas dengan 4 titik hitam.', svgFigure: optSectorDots('TL', 4, 'Opsi C') },
+      { label: 'D', text: 'Sektor biru di kanan bawah dengan 5 titik hitam.', svgFigure: optSectorDots('BR', 5, 'Opsi D') },
+      { label: 'E', text: 'Sektor biru di kiri bawah dengan 6 titik hitam.', svgFigure: optSectorDots('BL', 6, 'Opsi E') },
     ],
     correctLabel: 'A',
     fastTrick:
@@ -1392,11 +1429,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan pergerakan batang vertikal biru dan perubahan segitiga pada keempat kotak di atas. Pola yang tepat untuk mengisi kotak kelima (?) adalah...',
     options: [
-      { label: 'A', text: 'Batang biru di sisi kanan dengan segitiga merah solid menghadap atas di sisi kiri.' },
-      { label: 'B', text: 'Batang biru kembali di sisi kiri dengan segitiga merah solid menghadap atas di sisi kanan.' },
-      { label: 'C', text: 'Batang biru di sisi kiri dengan segitiga putih bergaris merah menghadap bawah di sisi kanan.' },
-      { label: 'D', text: 'Batang biru di posisi tengah dengan segitiga merah solid menghadap atas di sisi kanan.' },
-      { label: 'E', text: 'Batang biru di sisi kiri dengan segitiga merah solid menghadap bawah di sisi kanan.' },
+      { label: 'A', text: 'Batang biru di kanan dengan segitiga merah solid hadap atas di kiri.', svgFigure: optPendulumBar('R', 'L', true, true, 'Opsi A') },
+      { label: 'B', text: 'Batang biru di kiri dengan segitiga merah solid hadap atas di kanan.', svgFigure: optPendulumBar('L', 'R', true, true, 'Opsi B') },
+      { label: 'C', text: 'Batang biru di kiri dengan segitiga putih bergaris merah hadap bawah di kanan.', svgFigure: optPendulumBar('L', 'R', false, false, 'Opsi C') },
+      { label: 'D', text: 'Batang biru di tengah dengan segitiga merah solid hadap atas di kanan.', svgFigure: optPendulumBar('C', 'R', true, true, 'Opsi D') },
+      { label: 'E', text: 'Batang biru di kiri dengan segitiga merah solid hadap bawah di kanan.', svgFigure: optPendulumBar('L', 'R', false, true, 'Opsi E') },
     ],
     correctLabel: 'B',
     fastTrick:
@@ -1424,11 +1461,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan matriks figural 3x3 di atas dari perspektif baris, kolom, dan diagonal utama. Bangun manakah yang paling tepat mengisi sel kanan bawah (?)?',
     options: [
-      { label: 'A', text: 'Lingkaran berarsir garis biru dengan titik merah di atas.' },
-      { label: 'B', text: 'Lingkaran putih kosong dengan titik merah di bagian atas.' },
-      { label: 'C', text: 'Lingkaran putih kosong dengan titik merah di tengah.' },
-      { label: 'D', text: 'Segitiga putih kosong dengan titik merah di bagian atas.' },
-      { label: 'E', text: 'Persegi putih kosong dengan titik merah di bagian bawah.' },
+      { label: 'A', text: 'Lingkaran berarsir garis biru dengan titik merah di atas.', svgFigure: optLatinSquareCell('circle', 'hatch', 'top', 'm26-oa', 'Opsi A') },
+      { label: 'B', text: 'Lingkaran putih kosong dengan titik merah di bagian atas.', svgFigure: optLatinSquareCell('circle', 'empty', 'top', 'm26-ob', 'Opsi B') },
+      { label: 'C', text: 'Lingkaran putih kosong dengan titik merah di tengah.', svgFigure: optLatinSquareCell('circle', 'empty', 'center', 'm26-oc', 'Opsi C') },
+      { label: 'D', text: 'Segitiga putih kosong dengan titik merah di bagian atas.', svgFigure: optLatinSquareCell('triangle', 'empty', 'top', 'm26-od', 'Opsi D') },
+      { label: 'E', text: 'Persegi putih kosong dengan titik merah di bagian bawah.', svgFigure: optLatinSquareCell('square', 'empty', 'bottom', 'm26-oe', 'Opsi E') },
     ],
     correctLabel: 'B',
     fastTrick:
@@ -1452,11 +1489,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Amati pola penggabungan segmen garis hitam (sisi bingkai) dan diagonal biru pada matriks 3x3 di atas dari arah baris maupun kolom. Gambar yang tepat untuk sel kanan bawah (?) adalah...',
     options: [
-      { label: 'A', text: 'Garis sisi atas dan sisi kanan disertai kedua garis diagonal biru.' },
-      { label: 'B', text: 'Garis sisi kiri dan sisi bawah tanpa garis diagonal biru.' },
-      { label: 'C', text: 'Garis sisi atas, bawah, dan kanan dengan satu diagonal biru.' },
-      { label: 'D', text: 'Garis sisi atas dan sisi kanan saja (membentuk sudut siku kanan atas) tanpa garis diagonal biru.' },
-      { label: 'E', text: 'Hanya dua garis diagonal biru saling silang tanpa garis sisi luar.' },
+      { label: 'A', text: 'Garis sisi atas dan kanan disertai dua diagonal biru.', svgFigure: optXorSegments(['T', 'R', 'D1', 'D2'], 'Opsi A') },
+      { label: 'B', text: 'Garis sisi kiri dan bawah tanpa diagonal.', svgFigure: optXorSegments(['L', 'B'], 'Opsi B') },
+      { label: 'C', text: 'Garis atas, bawah, dan kanan dengan satu diagonal biru.', svgFigure: optXorSegments(['T', 'B', 'R', 'D1'], 'Opsi C') },
+      { label: 'D', text: 'Garis sisi atas dan kanan saja tanpa diagonal biru.', svgFigure: optXorSegments(['T', 'R'], 'Opsi D') },
+      { label: 'E', text: 'Hanya dua garis diagonal biru saling silang.', svgFigure: optXorSegments(['D1', 'D2'], 'Opsi E') },
     ],
     correctLabel: 'D',
     fastTrick:
@@ -1480,11 +1517,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Cermati dua pola yang bekerja bersamaan (arah panah merah dan jumlah titik biru) pada matriks 3x3 di atas. Sel kanan bawah (?) seharusnya berisi...',
     options: [
-      { label: 'A', text: 'Panah merah menghadap atas dengan 6 titik biru.' },
-      { label: 'B', text: 'Panah merah menghadap kanan dengan 6 titik biru.' },
-      { label: 'C', text: 'Panah merah menghadap atas dengan 5 titik biru.' },
-      { label: 'D', text: 'Panah merah menghadap bawah dengan 6 titik biru.' },
-      { label: 'E', text: 'Panah merah menghadap atas dengan 3 titik biru.' },
+      { label: 'A', text: 'Panah merah menghadap atas dengan 6 titik biru.', svgFigure: optArrowDots(0, 6, 'Opsi A') },
+      { label: 'B', text: 'Panah merah menghadap kanan dengan 6 titik biru.', svgFigure: optArrowDots(90, 6, 'Opsi B') },
+      { label: 'C', text: 'Panah merah menghadap atas dengan 5 titik biru.', svgFigure: optArrowDots(0, 5, 'Opsi C') },
+      { label: 'D', text: 'Panah merah menghadap bawah dengan 6 titik biru.', svgFigure: optArrowDots(180, 6, 'Opsi D') },
+      { label: 'E', text: 'Panah merah menghadap atas dengan 3 titik biru.', svgFigure: optArrowDots(0, 3, 'Opsi E') },
     ],
     correctLabel: 'A',
     fastTrick:
@@ -1508,11 +1545,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Amati perubahan arah siku huruf L, warna/bingkai setiap baris, serta warna titik jangkar pada matriks 3x3 di atas. Gambar yang tepat melengkapi sel kanan bawah (?) adalah...',
     options: [
-      { label: 'A', text: 'Siku L merah menghadap sudut kiri atas dengan titik jangkar hitam penuh dalam bingkai ganda.' },
-      { label: 'B', text: 'Siku L merah menghadap sudut kanan atas dengan titik jangkar putih kosong dalam bingkai ganda.' },
-      { label: 'C', text: 'Siku L merah menghadap sudut kanan atas dengan titik jangkar hitam penuh dalam bingkai ganda.' },
-      { label: 'D', text: 'Siku L biru menghadap sudut kanan atas dengan titik jangkar hitam penuh dalam bingkai tunggal.' },
-      { label: 'E', text: 'Siku L merah menghadap sudut kanan bawah dengan titik jangkar hitam penuh dalam bingkai ganda.' },
+      { label: 'A', text: 'Siku L merah sudut kiri atas, titik hitam penuh, bingkai ganda.', svgFigure: optLBracketCell(-90, '#A62626', 'double', true, 'Opsi A') },
+      { label: 'B', text: 'Siku L merah sudut kanan atas, titik putih kosong, bingkai ganda.', svgFigure: optLBracketCell(0, '#A62626', 'double', false, 'Opsi B') },
+      { label: 'C', text: 'Siku L merah sudut kanan atas, titik hitam penuh, bingkai ganda.', svgFigure: optLBracketCell(0, '#A62626', 'double', true, 'Opsi C') },
+      { label: 'D', text: 'Siku L biru sudut kanan atas, titik hitam penuh, bingkai tunggal.', svgFigure: optLBracketCell(0, '#0074D9', 'single', true, 'Opsi D') },
+      { label: 'E', text: 'Siku L merah sudut kanan bawah, titik hitam penuh, bingkai ganda.', svgFigure: optLBracketCell(90, '#A62626', 'double', true, 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick:
@@ -1536,11 +1573,11 @@ export const TIU_2026_EXPANSION_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan pergerakan lingkaran biru dan segitiga merah pada kuadran 2x2 di setiap sel matriks 3x3 di atas, baik dari arah baris maupun kolom. Posisi kedua elemen pada sel kanan bawah (?) adalah...',
     options: [
-      { label: 'A', text: 'Lingkaran biru di kiri atas dan segitiga merah di kanan atas.' },
-      { label: 'B', text: 'Lingkaran biru di kanan atas dan segitiga merah di kiri bawah.' },
-      { label: 'C', text: 'Lingkaran biru di kanan bawah dan segitiga merah di kiri bawah.' },
-      { label: 'D', text: 'Lingkaran biru di kiri atas dan segitiga merah di kanan bawah.' },
-      { label: 'E', text: 'Lingkaran biru di kiri atas dan segitiga merah di kiri bawah.' },
+      { label: 'A', text: 'Lingkaran biru di kiri atas dan segitiga merah di kanan atas.', svgFigure: optMatrix5Quad('TL', 'TR', 'Opsi A') },
+      { label: 'B', text: 'Lingkaran biru di kanan atas dan segitiga merah di kiri bawah.', svgFigure: optMatrix5Quad('TR', 'BL', 'Opsi B') },
+      { label: 'C', text: 'Lingkaran biru di kanan bawah dan segitiga merah di kiri bawah.', svgFigure: optMatrix5Quad('BR', 'BL', 'Opsi C') },
+      { label: 'D', text: 'Lingkaran biru di kiri atas dan segitiga merah di kanan bawah.', svgFigure: optMatrix5Quad('TL', 'BR', 'Opsi D') },
+      { label: 'E', text: 'Lingkaran biru di kiri atas dan segitiga merah di kiri bawah.', svgFigure: optMatrix5Quad('TL', 'BL', 'Opsi E') },
     ],
     correctLabel: 'E',
     fastTrick:

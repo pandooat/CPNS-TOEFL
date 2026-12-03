@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchCloudLeaderboard, type CloudUser } from '../services/cloudAuth';
-import type { ExamSessionResult, LeaderboardResponse } from '../types/question';
+import type { ExamSessionResult, ExamSetNumber, LeaderboardResponse } from '../types/question';
 import { buildLocalLeaderboardFallback } from '../utils/analyticsEngine';
 import { formatDuration } from '../utils/scoring';
 
 interface LeaderboardViewProps {
   initialOfficialType?: 'skd_real' | 'skb_real' | 'toefl_real';
-  initialExamSet?: 1 | 2 | 3;
+  initialExamSet?: ExamSetNumber;
   user: CloudUser | null;
   sessions: ExamSessionResult[];
-  onStartTryoutPackage: (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: 1 | 2 | 3) => void;
+  onStartTryoutPackage: (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: ExamSetNumber) => void;
 }
 
 const DURATION_FILTERS_BY_TYPE: Record<
@@ -47,7 +47,9 @@ export function LeaderboardView({
   const [officialType, setOfficialType] = useState<'skd_real' | 'skb_real' | 'toefl_real'>(
     initialOfficialType
   );
-  const [examSet, setExamSet] = useState<1 | 2 | 3>(initialExamSet);
+  const [examSet, setExamSet] = useState<ExamSetNumber>(
+    initialOfficialType !== 'skd_real' && initialExamSet === 4 ? 1 : initialExamSet
+  );
   const [minDurationSec, setMinDurationSec] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
@@ -140,6 +142,9 @@ export function LeaderboardView({
                 className={`segmented-btn ${officialType === t.id ? 'active' : ''}`}
                 onClick={() => {
                   setOfficialType(t.id);
+                  if (t.id !== 'skd_real' && examSet === 4) {
+                    setExamSet(1);
+                  }
                   setMinDurationSec(0);
                 }}
               >
@@ -150,16 +155,18 @@ export function LeaderboardView({
 
           {scope === 'package' && (
             <div className="session-selector" role="group" aria-label="Pilih Sesi Tryout Akbar">
-              {([1, 2, 3] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`session-selector-btn ${examSet === s ? 'active' : ''}`}
-                  onClick={() => setExamSet(s)}
-                >
-                  Sesi {s}
-                </button>
-              ))}
+              {(officialType === 'skd_real' ? ([1, 2, 3, 4] as const) : ([1, 2, 3] as const)).map(
+                (s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`session-selector-btn ${examSet === s ? 'active' : ''}`}
+                    onClick={() => setExamSet(s)}
+                  >
+                    Sesi {s}
+                  </button>
+                )
+              )}
             </div>
           )}
 

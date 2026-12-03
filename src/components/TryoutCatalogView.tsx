@@ -9,6 +9,7 @@ import {
 import type {
   ExamLaunchConfig,
   ExamSessionResult,
+  ExamSetNumber,
   UniversalQuestion,
 } from '../types/question';
 import { summarizePackageAttempts } from '../utils/analyticsEngine';
@@ -37,7 +38,7 @@ interface TryoutCatalogViewProps {
   onResumeExam: () => void;
   onDiscardActiveExam: () => void;
   onStartExam: (config: ExamLaunchConfig) => void;
-  onOpenLeaderboard: (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: 1 | 2 | 3) => void;
+  onOpenLeaderboard: (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: ExamSetNumber) => void;
   onGoPractice: () => void;
 }
 
@@ -98,8 +99,8 @@ export function TryoutCatalogView({
   const trackMeta = TRACK_META[tab];
 
   const buildQuestionsForSet = useMemo(() => {
-    return (type: TryoutTabType, setNum: 1 | 2 | 3): UniversalQuestion[] => {
-      const inSet = questions.filter((q) => (q.examSet ?? 1) === setNum);
+    return (type: TryoutTabType, setNum: ExamSetNumber): UniversalQuestion[] => {
+      const inSet = questions.filter((q) => q.examSet === setNum);
       if (type === 'SKD') {
         return [
           ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
@@ -266,7 +267,7 @@ export function TryoutCatalogView({
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const launchWeeklyTryout = (setNum: 1 | 2 | 3, mode: 'cat' | 'active') => {
+  const launchWeeklyTryout = (setNum: ExamSetNumber, mode: 'cat' | 'active') => {
     const qs = buildQuestionsForSet(tab, setNum);
     if (qs.length === 0) return;
 
@@ -305,8 +306,9 @@ export function TryoutCatalogView({
     setRemindedIds((prev) => toggleTryoutReminder(prev, tryoutId));
   };
 
-  // Newest first (Sesi 3 -> Sesi 2 -> Sesi 1) matching CPNSLab Part 5 -> Part 1
-  const weeklySets = [3, 2, 1] as const;
+  // Newest first (SKD: Sesi 4 -> 1; SKB/TOEFL: Sesi 3 -> 1)
+  const weeklySets: ExamSetNumber[] = tab === 'SKD' ? [4, 3, 2, 1] : [3, 2, 1];
+  const latestSet: ExamSetNumber = tab === 'SKD' ? 4 : 3;
 
   return (
     <div className="pd-shell lu-to-shell">
@@ -410,7 +412,10 @@ export function TryoutCatalogView({
 
                       <div className="lu-to-card-body">
                         <div className="lu-to-tag-row">
-                          {setNum === 3 && <span className="tag tag-lime">Terbaru</span>}
+                          {setNum === latestSet && <span className="tag tag-lime">Terbaru</span>}
+                          {tab === 'SKD' && setNum === 4 && (
+                            <span className="tag tag-blue">FR 2024 + 2026</span>
+                          )}
                           {tab === 'SKD' && <span className="tag">KepmenPANRB 2026</span>}
                           {stats && (
                             <span className={`tag ${stats.firstPassed ? 'tag-pass' : 'tag-warn'}`}>

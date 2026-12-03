@@ -14,6 +14,7 @@ describe('tryoutSchedule', () => {
     const toefl = getUpcomingTryouts('TOEFL', fixedNow);
 
     expect(skd).toHaveLength(3);
+    expect(skd.map((item) => item.sessionNumber)).toEqual([5, 6, 7]);
     expect(skb).toHaveLength(2);
     expect(toefl).toHaveLength(2);
 

@@ -19,6 +19,13 @@ export default defineConfig({
           ],
           'bank-session-2': ['./src/data/skdSession2.ts', './src/data/skbSession2.ts'],
           'bank-session-3': ['./src/data/skdSession3.ts', './src/data/skbSession3.ts'],
+          'bank-session-4': [
+            './src/data/skdSession4.ts',
+            './src/data/skdSession4Twk.ts',
+            './src/data/skdSession4Tiu.ts',
+            './src/data/skdSession4Tkp.ts',
+            './src/data/figuralSvgBuilders.ts',
+          ],
           'bank-toefl': [
             './src/data/toeflQuestions.ts',
             './src/data/toeflSession2.ts',

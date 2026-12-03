@@ -89,6 +89,7 @@ import type {
   AppView,
   ExamLaunchConfig,
   ExamSessionResult,
+  ExamSetNumber,
   ExamTrack,
   PracticeCategoryFilter,
   UniversalQuestion,
@@ -167,13 +168,20 @@ export function App() {
   );
   const [leaderboardPreset, setLeaderboardPreset] = useState<{
     officialType: 'skd_real' | 'skb_real' | 'toefl_real';
-    examSet: 1 | 2 | 3;
+    examSet: ExamSetNumber;
   }>({
     officialType:
       initialQuery.type === 'skb_real' || initialQuery.type === 'toefl_real'
         ? initialQuery.type
         : 'skd_real',
-    examSet: initialQuery.set === '2' ? 2 : initialQuery.set === '3' ? 3 : 1,
+    examSet:
+      initialQuery.set === '4'
+        ? 4
+        : initialQuery.set === '3'
+          ? 3
+          : initialQuery.set === '2'
+            ? 2
+            : 1,
   });
   const [formasiPreset, setFormasiPreset] = useState<{
     query: string;
@@ -551,8 +559,8 @@ export function App() {
   );
 
   const launchOfficialTryoutPackage = useCallback(
-    (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: 1 | 2 | 3) => {
-      const inSet = questions.filter((q) => (q.examSet ?? 1) === examSet);
+    (officialType: 'skd_real' | 'skb_real' | 'toefl_real', examSet: ExamSetNumber) => {
+      const inSet = questions.filter((q) => q.examSet === examSet);
       if (officialType === 'skd_real') {
         const qs = [
           ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),

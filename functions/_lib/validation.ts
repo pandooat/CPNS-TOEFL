@@ -3,7 +3,7 @@ export interface ValidatedSessionRecord {
   title: string;
   mode: 'cat' | 'active';
   officialType: 'skd_real' | 'skb_real' | 'toefl_real' | null;
-  examSet: 1 | 2 | 3 | null;
+  examSet: 1 | 2 | 3 | 4 | null;
   completedAt: string;
   durationSec: number;
   totalScore: number;
@@ -14,7 +14,7 @@ export interface ValidatedSessionRecord {
 
 const VALID_MODES = new Set(['cat', 'active']);
 const VALID_OFFICIAL_TYPES = new Set(['skd_real', 'skb_real', 'toefl_real']);
-const VALID_EXAM_SETS = new Set([1, 2, 3]);
+const VALID_EXAM_SETS = new Set([1, 2, 3, 4]);
 const MAX_SESSION_JSON_BYTES = 200_000;
 const MAX_BATCH_SESSIONS = 30;
 const MAX_PROGRESS_IDS = 200;
@@ -56,12 +56,12 @@ export function validateExamSessionPayload(input: unknown): ValidatedSessionReco
     officialType = raw.officialType as 'skd_real' | 'skb_real' | 'toefl_real';
   }
 
-  let examSet: 1 | 2 | 3 | null = null;
+  let examSet: 1 | 2 | 3 | 4 | null = null;
   if (raw.examSet !== undefined && raw.examSet !== null) {
     if (typeof raw.examSet !== 'number' || !VALID_EXAM_SETS.has(raw.examSet)) {
       return null;
     }
-    examSet = raw.examSet as 1 | 2 | 3;
+    examSet = raw.examSet as 1 | 2 | 3 | 4;
   }
 
   let toeflScaled: number | null = null;

@@ -1,4 +1,4 @@
-import type { ExamSessionResult, LeaderboardResponse } from '../types/question';
+import type { ExamSessionResult, ExamSetNumber, LeaderboardResponse } from '../types/question';
 
 export type UserTier = 'member' | 'pro';
 
@@ -196,7 +196,7 @@ export async function deleteCloudSession(sessionId: string): Promise<boolean> {
 export async function fetchCloudLeaderboard(params: {
   scope: 'package' | 'overall';
   officialType: 'skd_real' | 'skb_real' | 'toefl_real';
-  examSet: 1 | 2 | 3;
+  examSet: ExamSetNumber;
   minDurationSec: number;
 }): Promise<LeaderboardResponse | null> {
   try {

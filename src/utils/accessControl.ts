@@ -19,6 +19,7 @@ export type AccessDecision =
 export type GatedFeatureKey =
   | 'session_2'
   | 'session_3'
+  | 'session_4'
   | 'skb_pack'
   | 'tiu_2026_pack'
   | 'subtest_practice'
@@ -110,8 +111,13 @@ export function evaluateFeatureAccess(
     },
     session_3: {
       title: 'Masuk untuk mengerjakan Sesi 3',
-      desc: 'Masuk dengan akun Google untuk membuka Tryout Sesi 2, Sesi 3, latihan per subtes, materi, dan riwayat skor.',
+      desc: 'Masuk dengan akun Google untuk membuka Tryout Sesi 2, Sesi 3, Sesi 4, latihan per subtes, materi, dan riwayat skor.',
       returnTo: '/dashboard',
+    },
+    session_4: {
+      title: 'Masuk untuk mengerjakan Sesi 4 (FR 2024 + 2026)',
+      desc: 'Masuk dengan akun Google untuk membuka Tryout Akbar SKD Sesi 4 HOTS (FR 2024 & Kisi-Kisi 2026) lengkap dengan pembahasan terstruktur.',
+      returnTo: '/tryout',
     },
     skb_pack: {
       title: 'Masuk untuk membuka Simulasi CAT SKB',
@@ -206,12 +212,15 @@ export function evaluateExamLaunchAccess(
     return { allowed: true };
   }
 
-  // Sesi 2, Sesi 3, and TIU 2026 always require VIP account (Login Google + Biodata)
+  // Sesi 2, Sesi 3, Sesi 4, and TIU 2026 always require VIP account (Login Google + Biodata)
   if (config.examSet === 2) {
     return evaluateFeatureAccess('session_2', user);
   }
   if (config.examSet === 3) {
     return evaluateFeatureAccess('session_3', user);
+  }
+  if (config.examSet === 4) {
+    return evaluateFeatureAccess('session_4', user);
   }
   if (isTiu2026Config(config)) {
     return evaluateFeatureAccess('tiu_2026_pack', user);

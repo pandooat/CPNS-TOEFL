@@ -3,6 +3,7 @@ import { SKD_EXPANSION_QUESTIONS } from './skdExpansion';
 import { SKB_EXPANSION_QUESTIONS } from './skbExpansion';
 import { SKD_SESSION_2_QUESTIONS } from './skdSession2';
 import { SKD_SESSION_3_QUESTIONS } from './skdSession3';
+import { SKD_SESSION_4_QUESTIONS } from './skdSession4';
 import { SKB_SESSION_2_QUESTIONS } from './skbSession2';
 import { SKB_SESSION_3_QUESTIONS } from './skbSession3';
 import { TIU_2026_EXPANSION_QUESTIONS } from './tiu2026Expansion';
@@ -2213,6 +2214,7 @@ export const STARTER_QUESTIONS: UniversalQuestion[] = [
   ...SKB_SESSION_2_QUESTIONS,
   ...SKD_SESSION_3_QUESTIONS,
   ...SKB_SESSION_3_QUESTIONS,
+  ...SKD_SESSION_4_QUESTIONS,
   ...TIU_2026_EXPANSION_QUESTIONS,
   ...CLOZE_STARTER_QUESTIONS,
 ]

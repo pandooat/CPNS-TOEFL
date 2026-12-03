@@ -63,7 +63,13 @@ export function getSubtestBucketById(id: string): SubtestBucketDef | undefined {
 export function classifyQuestionSubtest(q: UniversalQuestion): SubtestBucketDef {
   const s = `${q.subtopic ?? ''} ${q.patternName ?? ''}`.toLowerCase();
 
+  const subOnly = (q.subtopic ?? '').toLowerCase().trim();
+
   if (q.category === 'TWK') {
+    if (subOnly.startsWith('nasionalisme')) return BUCKET_MAP.get('twk_nasionalisme')!;
+    if (subOnly.startsWith('integritas')) return BUCKET_MAP.get('twk_integritas')!;
+    if (subOnly.startsWith('bela negara')) return BUCKET_MAP.get('twk_bela_negara')!;
+    if (subOnly.startsWith('bahasa indonesia')) return BUCKET_MAP.get('twk_bahasa')!;
     if (/bahasa|ejaan|kalimat|paragraf|eyd|puebi|diksi|ide pokok|simpulan bacaan/.test(s)) {
       return BUCKET_MAP.get('twk_bahasa')!;
     }
@@ -91,6 +97,7 @@ export function classifyQuestionSubtest(q: UniversalQuestion): SubtestBucketDef 
     }
     if (/analitis|urutan|posisi|meja|jadwal|kombinasi/.test(s)) return BUCKET_MAP.get('tiu_analitis')!;
     if (/deret|barisan|pola angka|pola bilangan/.test(s)) return BUCKET_MAP.get('tiu_deret')!;
+    if (/soal cerita/.test(subOnly)) return BUCKET_MAP.get('tiu_cerita')!;
     if (/perbandingan|rasio|senilai|berbalik nilai|x dan y|kuantitatif/.test(s)) {
       return BUCKET_MAP.get('tiu_perbandingan')!;
     }
@@ -101,11 +108,19 @@ export function classifyQuestionSubtest(q: UniversalQuestion): SubtestBucketDef 
   }
 
   if (q.category === 'TKP') {
+    if (subOnly.startsWith('pelayanan publik')) return BUCKET_MAP.get('tkp_pelayanan')!;
+    if (subOnly.startsWith('jejaring kerja')) return BUCKET_MAP.get('tkp_jejaring')!;
+    if (subOnly.startsWith('sosial budaya')) return BUCKET_MAP.get('tkp_sosbud')!;
+    if (subOnly.startsWith('tik') || subOnly.startsWith('teknologi informasi')) return BUCKET_MAP.get('tkp_tik')!;
+    if (subOnly.startsWith('anti-radikalisme') || subOnly.startsWith('anti radikalisme')) {
+      return BUCKET_MAP.get('tkp_radikalisme')!;
+    }
+    if (subOnly.startsWith('profesionalisme')) return BUCKET_MAP.get('tkp_profesional')!;
     if (/pelayanan publik|loket|warga|masyarakat|keluhan/.test(s)) return BUCKET_MAP.get('tkp_pelayanan')!;
-    if (/jejaring|kerja sama|kolaborasi|tim|rekan|koordinasi|sinergi/.test(s)) {
+    if (/jejaring|kerja sama|kolaborasi|\btim\b|rekan|koordinasi|sinergi/.test(s)) {
       return BUCKET_MAP.get('tkp_jejaring')!;
     }
-    if (/sosial budaya|adat|keberagaman|toleransi|budaya|tradisi/.test(s)) {
+    if (/sosial budaya|adat|keberagaman|\btoleransi\b|budaya|tradisi/.test(s)) {
       return BUCKET_MAP.get('tkp_sosbud')!;
     }
     if (/\btik\b|teknologi|digital|aplikasi|sistem informasi|siber|daring/.test(s)) {

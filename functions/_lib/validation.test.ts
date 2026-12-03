@@ -3,6 +3,7 @@ import {
   isValidBirthDate,
   normalizeIndonesianWhatsApp,
   sanitizeReturnTo,
+  validateExamSessionPayload,
   validateUserProfilePayload,
 } from './validation';
 
@@ -54,5 +55,31 @@ describe('functions/_lib/validation profile & redirect helpers', () => {
     expect(sanitizeReturnTo('https://evil.com')).toBe('/');
     expect(sanitizeReturnTo('//evil.com/phish')).toBe('/');
     expect(sanitizeReturnTo('/\\evil.com')).toBe('/');
+  });
+
+  it('accepts examSet 1-4 for official SKD sessions and rejects out-of-range examSet', () => {
+    const basePayload = {
+      id: 'sess_s4_test_01',
+      title: 'Tryout Akbar SKD CPNS 2026 Sesi 4',
+      mode: 'cat',
+      officialType: 'skd_real',
+      examSet: 4,
+      completedAt: '2026-12-04T05:00:00.000Z',
+      durationSec: 4200,
+      totalScore: 435,
+      maxScore: 550,
+      breakdown: [],
+      errorCounts: {
+        'Lupa Regulasi': 0,
+        'Jebakan Soal': 0,
+        'Logika Audit/Hitungan': 0,
+        'Kurang Teliti': 0,
+      },
+    };
+    const valid = validateExamSessionPayload(basePayload);
+    expect(valid?.examSet).toBe(4);
+
+    const invalid = validateExamSessionPayload({ ...basePayload, examSet: 5 });
+    expect(invalid).toBeNull();
   });
 });

@@ -33,15 +33,18 @@ export type ErrorTag =
   | 'Logika Audit/Hitungan'
   | 'Kurang Teliti';
 
+export type ExamSetNumber = 1 | 2 | 3 | 4;
+
 export interface QuestionOption {
   label: string; // 'A' | 'B' | 'C' | 'D' | 'E'
   text: string;
+  svgFigure?: string; // Optional inline SVG picture option for TIU Figural (replaces text description visually)
   weight?: number; // 1-5 for TKP weighted questions
 }
 
 export interface UniversalQuestion {
   id: string;
-  examSet?: 1 | 2 | 3; // Official simulation session (Sesi 1, Sesi 2, Sesi 3)
+  examSet?: ExamSetNumber; // Official simulation session (Sesi 1, Sesi 2, Sesi 3, Sesi 4)
   difficultyLevel?: CognitiveLevel; // LOTS (C1-C2), MOTS (C3), HOTS (C4), HOTS_PLUS (C5-C6)
   bloomCode?: BloomLevel; // Anderson & Krathwohl revised Bloom taxonomy code
   category: ExamCategory;
@@ -109,7 +112,7 @@ export interface ExamSessionResult {
   title: string;
   mode: 'cat' | 'active';
   officialType?: 'skd_real' | 'skb_real' | 'toefl_real';
-  examSet?: 1 | 2 | 3;
+  examSet?: ExamSetNumber;
   completedAt: string;
   durationSec: number;
   totalScore: number;
@@ -182,7 +185,7 @@ export interface LeaderboardResponse {
   configured: boolean;
   scope: 'package' | 'overall';
   officialType: 'skd_real' | 'skb_real' | 'toefl_real';
-  examSet: 1 | 2 | 3;
+  examSet: ExamSetNumber;
   minDurationSec: number;
   totalParticipants: number;
   myRank: number | null;
@@ -216,7 +219,7 @@ export interface ExamLaunchConfig {
   title: string;
   mode: 'cat' | 'active';
   officialType?: 'skd_real' | 'skb_real' | 'toefl_real';
-  examSet?: 1 | 2 | 3;
+  examSet?: ExamSetNumber;
   shuffleOptions?: boolean;
   durationMin: number;
   questionIds: string[];

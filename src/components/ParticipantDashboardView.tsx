@@ -6,6 +6,7 @@ import type { CloudUser } from '../services/cloudAuth';
 import type {
   ExamLaunchConfig,
   ExamSessionResult,
+  ExamSetNumber,
   PracticeCategoryFilter,
   UniversalQuestion,
 } from '../types/question';
@@ -37,7 +38,7 @@ interface ParticipantDashboardViewProps {
   onGoTryout: (tab?: 'SKD' | 'SKB' | 'TOEFL') => void;
   onGoPractice: (category?: PracticeCategoryFilter, count?: number) => void;
   onGoAnalytics: (tab?: 'ringkasan' | 'materi' | 'latihan') => void;
-  onGoLeaderboard: (officialType?: 'skd_real' | 'skb_real' | 'toefl_real', examSet?: 1 | 2 | 3) => void;
+  onGoLeaderboard: (officialType?: 'skd_real' | 'skb_real' | 'toefl_real', examSet?: ExamSetNumber) => void;
   onGoFormations: (preset?: { query?: string; educationLevel?: string }) => void;
   onGoMaterials: (group?: 'ALL' | 'SKD' | 'SKB' | 'TOEFL') => void;
   onGoMnemonics: () => void;

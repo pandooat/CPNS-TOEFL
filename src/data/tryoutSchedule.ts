@@ -29,17 +29,8 @@ interface UpcomingTemplate {
 const UPCOMING_TEMPLATES: Record<TryoutTrackKey, UpcomingTemplate[]> = {
   SKD: [
     {
-      sessionNumber: 4,
-      daysOffset: 4,
-      title: 'Tryout Akbar SKD CPNS 2026 · Sesi 4',
-      subtitle: 'TWK 30 · TIU 35 · TKP 45 · Komposisi terbaru HOTS+ & penalaran analitis',
-      questionCount: 110,
-      durationMin: 100,
-      badgeText: 'KepmenPANRB 2026',
-    },
-    {
       sessionNumber: 5,
-      daysOffset: 11,
+      daysOffset: 4,
       title: 'Tryout Akbar SKD CPNS 2026 · Sesi 5',
       subtitle: 'TWK 30 · TIU 35 · TKP 45 · Simulasi CAT BKN penuh + peringkat nasional',
       questionCount: 110,
@@ -48,8 +39,17 @@ const UPCOMING_TEMPLATES: Record<TryoutTrackKey, UpcomingTemplate[]> = {
     },
     {
       sessionNumber: 6,
-      daysOffset: 18,
+      daysOffset: 11,
       title: 'Tryout Akbar SKD CPNS 2026 · Sesi 6',
+      subtitle: 'TWK 30 · TIU 35 · TKP 45 · Komposisi terbaru HOTS+ & penalaran analitis',
+      questionCount: 110,
+      durationMin: 100,
+      badgeText: 'KepmenPANRB 2026',
+    },
+    {
+      sessionNumber: 7,
+      daysOffset: 18,
+      title: 'Tryout Akbar SKD CPNS 2026 · Sesi 7',
       subtitle: 'TWK 30 · TIU 35 · TKP 45 · Prediksi final ambang batas 2026',
       questionCount: 110,
       durationMin: 100,

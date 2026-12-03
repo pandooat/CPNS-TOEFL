@@ -1,6 +1,7 @@
 import type {
   ExamCategory,
   ExamSessionResult,
+  ExamSetNumber,
   LeaderboardEntry,
   LeaderboardResponse,
   UniversalQuestion,
@@ -436,7 +437,7 @@ export function buildLocalLeaderboardFallback(
   params: {
     scope: 'package' | 'overall';
     officialType: 'skd_real' | 'skb_real' | 'toefl_real';
-    examSet: 1 | 2 | 3;
+    examSet: ExamSetNumber;
     minDurationSec: number;
   }
 ): LeaderboardResponse {
@@ -544,7 +545,7 @@ export interface PackageAttemptStats {
 export function summarizePackageAttempts(
   sessions: ExamSessionResult[],
   officialType: 'skd_real' | 'skb_real' | 'toefl_real',
-  examSet: 1 | 2 | 3
+  examSet: ExamSetNumber
 ): PackageAttemptStats | null {
   const list = sessions
     .filter((s) => s.mode === 'cat' && s.officialType === officialType && (s.examSet ?? 1) === examSet)

@@ -5,6 +5,7 @@ import type {
   ErrorTag,
   ExamCategory,
   ExamSessionResult,
+  ExamSetNumber,
   ToeflScoreSummary,
   UniversalQuestion,
   UserAnswerRecord,
@@ -291,7 +292,7 @@ export function evaluateExamSession(
   questions: UniversalQuestion[],
   answers: Record<string, UserAnswerRecord>,
   officialType?: 'skd_real' | 'skb_real' | 'toefl_real',
-  examSet?: 1 | 2 | 3
+  examSet?: ExamSetNumber
 ): ExamSessionResult {
   const byCategory = new Map<ExamCategory, CategoryScoreBreakdown>();
   const errorCounts: Record<ErrorTag, number> = {
@@ -372,6 +373,25 @@ export function evaluateExamSession(
 
 const LABELS = ['A', 'B', 'C', 'D', 'E'] as const;
 
+function remapOptionLabelsInText(
+  text: string | undefined,
+  labelMap: Map<string, string>
+): string | undefined {
+  if (!text) return text;
+  // Single-pass remap prevents double-remapping of "(Opsi X)"
+  return text.replace(
+    /\b(Pilihan|Opsi)\s+([A-E])(?:\s*(dan|&|,|\/)\s*([A-E]))?\b/gi,
+    (_match, kw: string, l1: string, sep?: string, l2?: string) => {
+      const m1 = labelMap.get(l1.toUpperCase()) ?? l1;
+      if (sep && l2) {
+        const m2 = labelMap.get(l2.toUpperCase()) ?? l2;
+        return `${kw} ${m1}${sep === ',' ? ', ' : ` ${sep} `}${m2}`;
+      }
+      return `${kw} ${m1}`;
+    }
+  );
+}
+
 export function shuffleQuestionOptions(q: UniversalQuestion): UniversalQuestion {
   // Never shuffle cloze cards, SVG figural questions, or locked-order Written Expression items
   if (q.type === 'cloze' || q.svgFigure || q.lockOptionOrder || q.options.length < 2) {
@@ -383,8 +403,10 @@ export function shuffleQuestionOptions(q: UniversalQuestion): UniversalQuestion 
     [cloned[i], cloned[j]] = [cloned[j], cloned[i]];
   }
   let newCorrectLabel = q.correctLabel;
+  const labelMap = new Map<string, string>();
   const relabeled = cloned.map((opt, idx) => {
     const nextLabel = LABELS[idx] ?? String.fromCharCode(65 + idx);
+    labelMap.set(opt.label.toUpperCase(), nextLabel);
     if (q.correctLabel && opt.label.toUpperCase() === q.correctLabel.toUpperCase()) {
       newCorrectLabel = nextLabel;
     }
@@ -394,6 +416,8 @@ export function shuffleQuestionOptions(q: UniversalQuestion): UniversalQuestion 
     ...q,
     options: relabeled,
     correctLabel: newCorrectLabel,
+    fastTrick: remapOptionLabelsInText(q.fastTrick, labelMap),
+    explanation: remapOptionLabelsInText(q.explanation, labelMap) ?? q.explanation,
   };
 }
 
@@ -406,8 +430,9 @@ export function formatDuration(seconds: number): string {
   return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }
 
-const STORAGE_BANK_KEY = 'lokauji_cpns2026_bank_v8';
+const STORAGE_BANK_KEY = 'lokauji_cpns2026_bank_v9';
 const LEGACY_BANK_KEYS = [
+  'lokauji_cpns2026_bank_v8',
   'lokauji_cpns2026_bank_v7',
   'lokauji_cpns2026_bank_v6',
   'lokauji_cpns2026_bank_v5',

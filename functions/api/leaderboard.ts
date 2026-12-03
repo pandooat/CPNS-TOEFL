@@ -96,7 +96,8 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
   const officialType: OfficialType = VALID_OFFICIAL_TYPES.has(rawType) ? rawType : 'skd_real';
 
   const parsedSet = Number(url.searchParams.get('examSet') ?? '1');
-  const examSet: 1 | 2 | 3 = parsedSet === 2 || parsedSet === 3 ? parsedSet : 1;
+  const examSet: 1 | 2 | 3 | 4 =
+    parsedSet === 2 || parsedSet === 3 || parsedSet === 4 ? parsedSet : 1;
 
   const rawMinDur = Number(url.searchParams.get('minDurationSec') ?? '0');
   const minDurationSec =

@@ -5,6 +5,7 @@ import type {
   ExamCategory,
   ExamLaunchConfig,
   ExamSessionResult,
+  ExamSetNumber,
   ExamTrack,
   UniversalQuestion,
   UserAnswerRecord,
@@ -38,6 +39,7 @@ import {
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
 import { FormattedFormulaText } from './FormattedFormulaText';
+import { FormattedExplanation } from './FormattedExplanation';
 import { GoogleLogoIcon } from './AuthModal';
 
 interface ExamViewProps {
@@ -641,8 +643,8 @@ export function ExamView({
 
   // Empty state if user navigates to Exam tab directly without picking a preset
   if (!activeConfig || questions.length === 0) {
-    const getSkdSetIds = (setNum: 1 | 2 | 3) => {
-      const inSet = allQuestions.filter((q) => (q.examSet ?? 1) === setNum);
+    const getSkdSetIds = (setNum: ExamSetNumber) => {
+      const inSet = allQuestions.filter((q) => q.examSet === setNum);
       return [
         ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
         ...inSet.filter((q) => q.category === 'TIU').slice(0, 35),
@@ -651,7 +653,7 @@ export function ExamView({
     };
 
     const getSkbSetIds = (setNum: 1 | 2 | 3) => {
-      const inSet = allQuestions.filter((q) => (q.examSet ?? 1) === setNum);
+      const inSet = allQuestions.filter((q) => q.examSet === setNum);
       return [
         ...inSet.filter((q) => q.category === 'SKB_BPKP').slice(0, 45),
         ...inSet.filter((q) => q.category === 'SKB_KEMENKEU').slice(0, 40),
@@ -660,7 +662,7 @@ export function ExamView({
     };
 
     const getToeflSetIds = (setNum: 1 | 2 | 3) => {
-      const inSet = allQuestions.filter((q) => (q.examSet ?? 1) === setNum);
+      const inSet = allQuestions.filter((q) => q.examSet === setNum);
       return [
         ...inSet.filter((q) => q.category === 'TOEFL_LISTENING'),
         ...inSet.filter((q) => q.category === 'TOEFL_STRUCTURE'),
@@ -694,16 +696,16 @@ export function ExamView({
             <>
               <div>
                 <div className="section-kicker" style={{ marginBottom: '0.45rem' }}>
-                  Simulasi Real SKD CPNS 2026 (110 Soal · 100 Menit · 3 Sesi)
+                  Simulasi Real SKD CPNS 2026 (110 Soal · 100 Menit · 4 Sesi)
                 </div>
                 <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
-                  {([1, 2, 3] as const).map((setNum) => {
+                  {([1, 2, 3, 4] as const).map((setNum) => {
                     const ids = getSkdSetIds(setNum);
                     return (
                       <button
                         key={`skd-${setNum}`}
                         type="button"
-                        className={setNum === 1 ? 'btn btn-primary' : 'btn btn-ghost'}
+                        className={setNum === 4 ? 'btn btn-primary' : 'btn btn-ghost'}
                         disabled={ids.length === 0}
                         onClick={() =>
                           onStartExam({
@@ -1279,22 +1281,47 @@ export function ExamView({
                       </div>
                     )}
 
+                    {q.svgFigure && (
+                      <div
+                        className="svg-figure-box result-svg-box"
+                        dangerouslySetInnerHTML={{ __html: q.svgFigure }}
+                      />
+                    )}
+
                     <p className="result-q-prompt">
                       {q.type === 'cloze' ? renderClozePrompt(q.prompt, true) : q.prompt}
                     </p>
 
-                    <div className="result-answer-strip">
-                      <div className="result-answer-col">
-                        <span className="result-answer-label">Jawabanmu</span>
-                        <strong className={`result-answer-val ${sc.isCorrect ? 'is-pass' : 'is-err'}`}>
-                          {userAnswerText}
-                        </strong>
-                      </div>
-                      <div className="result-answer-col">
-                        <span className="result-answer-label">Kunci Jawaban</span>
-                        <strong className="result-answer-val is-pass">{keyAnswerText}</strong>
-                      </div>
-                    </div>
+                    {(() => {
+                      const userOpt = q.options.find((o) => o.label === rec?.selectedLabel);
+                      const keyOpt = q.options.find((o) => o.label === q.correctLabel);
+                      return (
+                        <div className="result-answer-strip">
+                          <div className="result-answer-col">
+                            <span className="result-answer-label">Jawabanmu</span>
+                            <strong className={`result-answer-val ${sc.isCorrect ? 'is-pass' : 'is-err'}`}>
+                              {userAnswerText}
+                            </strong>
+                            {userOpt?.svgFigure && (
+                              <div
+                                className="result-option-svg"
+                                dangerouslySetInnerHTML={{ __html: userOpt.svgFigure }}
+                              />
+                            )}
+                          </div>
+                          <div className="result-answer-col">
+                            <span className="result-answer-label">Kunci Jawaban</span>
+                            <strong className="result-answer-val is-pass">{keyAnswerText}</strong>
+                            {keyOpt?.svgFigure && (
+                              <div
+                                className="result-option-svg"
+                                dangerouslySetInnerHTML={{ __html: keyOpt.svgFigure }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {rec?.rationale && (
                       <div className="result-rationale-note">
@@ -1328,7 +1355,10 @@ export function ExamView({
                     )}
                     {q.explanation && (
                       <div className="explanation-callout">
-                        <strong>Pembahasan:</strong> {q.explanation}
+                        <div className="callout-head" style={{ marginBottom: '6px' }}>
+                          <strong>Pembahasan</strong>
+                        </div>
+                        <FormattedExplanation text={q.explanation} />
                       </div>
                     )}
                   </article>
@@ -1958,42 +1988,64 @@ export function ExamView({
                 onChange={(e) => updateAnswer({ clozeInput: e.target.value })}
               />
             </div>
-          ) : (
-            <div className="option-list" role="radiogroup" aria-label="Pilihan jawaban">
-              {currentQuestion.options.map((opt) => {
-                const isSelected = currentRecord.selectedLabel === opt.label;
-                const isCorrectOpt =
-                  isRevealed &&
-                  (currentQuestion.type === 'tkp_weighted'
-                    ? opt.weight === 5
-                    : opt.label === currentQuestion.correctLabel);
-                const isWrongSelected = isRevealed && isSelected && !isCorrectOpt;
+          ) : (() => {
+            const hasVisualOptions = currentQuestion.options.some((o) => Boolean(o.svgFigure));
+            return (
+              <div
+                className={`option-list ${hasVisualOptions ? 'option-list-visual' : ''}`}
+                role="radiogroup"
+                aria-label="Pilihan jawaban"
+              >
+                {currentQuestion.options.map((opt) => {
+                  const isSelected = currentRecord.selectedLabel === opt.label;
+                  const isCorrectOpt =
+                    isRevealed &&
+                    (currentQuestion.type === 'tkp_weighted'
+                      ? opt.weight === 5
+                      : opt.label === currentQuestion.correctLabel);
+                  const isWrongSelected = isRevealed && isSelected && !isCorrectOpt;
 
-                return (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={`option-btn ${isSelected ? 'selected' : ''} ${
-                      isCorrectOpt ? 'correct-reveal' : ''
-                    } ${isWrongSelected ? 'wrong-reveal' : ''}`}
-                    onClick={() => updateAnswer({ selectedLabel: opt.label })}
-                  >
-                    <span className="option-key">{opt.label}</span>
-                    <span style={{ flex: 1 }}>
-                      {opt.text}
-                      {isRevealed && currentQuestion.type === 'tkp_weighted' && opt.weight !== undefined && (
-                        <strong className="mono" style={{ marginLeft: '0.5rem', color: 'var(--accent-seal)' }}>
-                          [Skor {opt.weight}]
-                        </strong>
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={opt.svgFigure ? `Opsi ${opt.label}: ${opt.text}` : undefined}
+                      className={`option-btn ${hasVisualOptions ? 'option-btn-visual' : ''} ${
+                        isSelected ? 'selected' : ''
+                      } ${isCorrectOpt ? 'correct-reveal' : ''} ${
+                        isWrongSelected ? 'wrong-reveal' : ''
+                      }`}
+                      onClick={() => updateAnswer({ selectedLabel: opt.label })}
+                    >
+                      <span className="option-key">{opt.label}</span>
+                      {opt.svgFigure ? (
+                        <span
+                          className="option-svg-box"
+                          dangerouslySetInnerHTML={{ __html: opt.svgFigure }}
+                        />
+                      ) : (
+                        <span style={{ flex: 1 }}>
+                          {opt.text}
+                          {isRevealed &&
+                            currentQuestion.type === 'tkp_weighted' &&
+                            opt.weight !== undefined && (
+                              <strong
+                                className="mono"
+                                style={{ marginLeft: '0.5rem', color: 'var(--accent-seal)' }}
+                              >
+                                [Skor {opt.weight}]
+                              </strong>
+                            )}
+                        </span>
                       )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           {/* Active Learning Controls (Progressive Disclosure) */}
           {activeConfig.mode === 'active' && (
@@ -2085,7 +2137,9 @@ export function ExamView({
                     </strong>
                     {currentQuestion.frYear && <span className="tag">{currentQuestion.frYear}</span>}
                   </div>
-                  {currentQuestion.explanation && <p>{currentQuestion.explanation}</p>}
+                  {currentQuestion.explanation && (
+                    <FormattedExplanation text={currentQuestion.explanation} />
+                  )}
 
                   {!liveScore.isCorrect && (
                     <div style={{ marginTop: '12px' }}>
