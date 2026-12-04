@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAgencyExtraRequirements,
+  buildAgencyMatrix,
   buildMajorVariantIndex,
+  buildProvinceSeatStats,
   computeDaysUntilCutoff,
   computePersonalMajorReport,
   findMatchingMajorVariants,
@@ -184,6 +187,72 @@ describe('formasiInsightsEngine', () => {
     });
     expect(age38?.matchedFormations).toBe(1);
     expect(age38?.topRecommendations[0].id).toBe('m3');
+  });
+
+  it('builds agency matrix, province seat distribution, and agency extra requirements ordered cleanly', () => {
+    const p3Bundle = parseSscasnDatasetPayload({
+      items: [
+        {
+          id: 'p1',
+          jabatan: 'Analis',
+          instansi: 'Kementerian Hukum',
+          unitKerja: 'Kanwil Jawa Tengah',
+          jenjang: 'D-IV / S-1',
+          jenisFormasi: 'UMUM',
+          pendidikan: 'S-1 HUKUM',
+          alokasi: 20,
+          butuhStr: false,
+          syarat: ['[Wajib] KTP'],
+        },
+        {
+          id: 'p2',
+          jabatan: 'Diplomat',
+          instansi: 'Kementerian Luar Negeri',
+          unitKerja: 'Sekretariat Jenderal | Jakarta Pusat',
+          jenjang: 'D-IV / S-1',
+          jenisFormasi: 'LULUSAN TERBAIK',
+          pendidikan: 'S-1 HUBUNGAN INTERNASIONAL',
+          alokasi: 10,
+          butuhStr: false,
+          syarat: [
+            '[Wajib] Sertifikat TOEFL ITP dengan skor minimal 550',
+            '[Wajib] Daftar Riwayat Hidup e-CASN Kementerian Luar Negeri',
+          ],
+        },
+        {
+          id: 'p3',
+          jabatan: 'Perawat',
+          instansi: 'Kementerian Hukum',
+          unitKerja: 'Lapas Maluku Utara',
+          jenjang: 'D-III',
+          jenisFormasi: 'PENYANDANG DISABILITAS',
+          pendidikan: 'D-III KEPERAWATAN',
+          alokasi: 5,
+          butuhStr: false,
+          syarat: ['[Wajib] KTP'],
+        },
+      ],
+    });
+
+    const matrix = buildAgencyMatrix(p3Bundle.items);
+    expect(matrix[0].instansi).toBe('Kementerian Hukum');
+    expect(matrix[0].totalQuota).toBe(25);
+    expect(matrix[0].pathways.umum).toBe(20);
+    expect(matrix[0].pathways.disabilitas).toBe(5);
+    expect(matrix[0].levels.s1).toBe(20);
+    expect(matrix[0].levels.d3).toBe(5);
+
+    const provs = buildProvinceSeatStats(p3Bundle.items);
+    expect(provs.map((p) => p.province)).toEqual(['Jawa Tengah', 'DKI Jakarta', 'Maluku Utara']);
+    expect(provs[0].quota).toBe(20);
+
+    const extras = buildAgencyExtraRequirements(p3Bundle.items);
+    // Kementerian Hukum has 0 mandatory extra reqs -> comes before Kemenlu (2)
+    expect(extras[0].instansi).toBe('Kementerian Hukum');
+    expect(extras[0].mandatoryTypeCount).toBe(0);
+    expect(extras[1].instansi).toBe('Kementerian Luar Negeri');
+    expect(extras[1].mandatoryTypeCount).toBe(2);
+    expect(extras[1].extraItems.map((x) => x.key)).toEqual(['toefl', 'drh_kemlu']);
   });
 
   it('formats millions Rupiah, Indonesian decimals, dates, short event labels, and cutoff accurately', () => {

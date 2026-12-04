@@ -19,6 +19,7 @@ import {
   type OpportunityTier,
   type SscasnFormationRecord,
 } from '../utils/sscasnFormationLoader';
+import { KursiProvinsiPanel, RekapInstansiPanel, SyaratEkstraPanel } from './FormasiDeepViews';
 
 export interface InsightDrillDownParams {
   query?: string;
@@ -28,8 +29,10 @@ export interface InsightDrillDownParams {
   formationType?: string;
   opportunityTier?: '' | OpportunityTier;
   applicantAge?: number | null;
+  province?: string;
   butuhStrOnly?: boolean;
   noStrOnly?: boolean;
+  noToeflOnly?: boolean;
   disabilityOnly?: boolean;
   sortBy?:
     | 'relevant'
@@ -60,6 +63,7 @@ export function FormasiInsightsPanel({
   onInspectFormationById,
   onDrillDown,
 }: FormasiInsightsPanelProps) {
+  const [subView, setSubView] = useState<'overview' | 'rekap' | 'provinsi' | 'syarat'>('overview');
   const [majorMetric, setMajorMetric] = useState<'formasi' | 'kebutuhan'>('formasi');
   const [agencyMetric, setAgencyMetric] = useState<'quota' | 'salary'>('quota');
   const [radarTab, setRadarTab] = useState<'gems' | 'traps'>('gems');
@@ -213,7 +217,56 @@ export function FormasiInsightsPanel({
 
   return (
     <div className="fi-stack">
-      {/* 1. Cek jatah kursi jurusanmu (Profile-first + Anti-TMS) */}
+      {/* Sub-Navigasi Peta Formasi: Ringkasan | Rekap Instansi | Per Provinsi | Syarat Ekstra */}
+      <div className="fi-subnav-bar" role="tablist" aria-label="Tampilan peta formasi">
+        {(
+          [
+            { id: 'overview', label: 'Ringkasan' },
+            { id: 'rekap', label: 'Rekap instansi' },
+            { id: 'provinsi', label: 'Per provinsi' },
+            { id: 'syarat', label: 'Syarat ekstra' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={subView === tab.id}
+            className={`fi-subnav-tab ${subView === tab.id ? 'active' : ''}`}
+            onClick={() => setSubView(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {subView === 'rekap' && (
+        <RekapInstansiPanel
+          catalogItems={catalogItems}
+          catalogLoading={catalogLoading}
+          onDrillDown={onDrillDown}
+        />
+      )}
+
+      {subView === 'provinsi' && (
+        <KursiProvinsiPanel
+          catalogItems={catalogItems}
+          catalogLoading={catalogLoading}
+          onDrillDown={onDrillDown}
+        />
+      )}
+
+      {subView === 'syarat' && (
+        <SyaratEkstraPanel
+          catalogItems={catalogItems}
+          catalogLoading={catalogLoading}
+          onDrillDown={onDrillDown}
+        />
+      )}
+
+      {subView === 'overview' && (
+        <>
+          {/* 1. Cek jatah kursi jurusanmu (Profile-first + Anti-TMS) */}
       <section className="ledger-panel fi-personal-panel" aria-labelledby="fi-major-heading">
         <div className="fi-section-head">
           <div>
@@ -1390,6 +1443,8 @@ export function FormasiInsightsPanel({
           </button>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

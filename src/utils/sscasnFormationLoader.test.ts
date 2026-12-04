@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detectProvinceBucket,
+  extractExtraRequirements,
   filterAndSortSscasnFormations,
+  formationRequiresToefl,
   parseSscasnDatasetPayload,
 } from './sscasnFormationLoader';
 
@@ -211,5 +214,26 @@ describe('sscasnFormationLoader', () => {
       bookmarkedIds: new Set(),
     });
     expect(outOfAge).toEqual([]);
+  });
+
+  it('detects Indonesian provinces and extracts real BKN extra requirements accurately', () => {
+    expect(detectProvinceBucket('BALAI BESAR PENERAPAN MODERNISASI PERTANIAN MALUKU UTARA')).toBe('Maluku Utara');
+    expect(detectProvinceBucket('Kantor Wilayah Kepulauan Riau')).toBe('Kepulauan Riau');
+    expect(detectProvinceBucket('Perwakilan BPKP Provinsi Jawa Tengah')).toBe('Jawa Tengah');
+    expect(detectProvinceBucket('Sekretariat Jenderal | Biro SDM')).toBe('Unit Pusat / Nasional');
+
+    const reqs = extractExtraRequirements({
+      butuhStr: true,
+      syarat: [
+        '[Wajib] Kartu Tanda Penduduk (KTP)',
+        '[Wajib] Sertifikat TOEFL (ITP atau prediction) paling rendah 450 atau skor IELTS paling rendah 5.0',
+        '[Wajib] Surat Keterangan Dokter yang memuat hasil pengukuran tinggi badan, berat badan, dan perhitungan Body Mass Index (BMI)',
+        '[Wajib] SURAT KETERANGAN CATATAN KEPOLISIAN (SKCK)',
+      ],
+    });
+    expect(reqs.map((r) => r.key)).toEqual(['str', 'toefl', 'bmi_height', 'skck']);
+    expect(reqs.find((r) => r.key === 'toefl')?.label).toBe('TOEFL ≥450');
+    expect(formationRequiresToefl({ butuhStr: false, syarat: ['[Wajib] Sertifikat TOEFL ITP minimal 500'] })).toBe(true);
+    expect(formationRequiresToefl({ butuhStr: false, syarat: ['[Wajib] KTP'] })).toBe(false);
   });
 });

@@ -1,4 +1,6 @@
 import {
+  detectProvinceBucket,
+  extractExtraRequirements,
   getFormationSeatRatio,
   splitUniqueMajors,
   type OpportunityTier,
@@ -679,6 +681,210 @@ export function computePersonalMajorReport(
     tierCounts,
     topRecommendations,
   };
+}
+
+export interface AgencyMatrixRow {
+  instansi: string;
+  formations: number;
+  totalQuota: number;
+  pathways: {
+    umum: number;
+    cumlaude: number;
+    disabilitas: number;
+    papua: number;
+    lainnya: number;
+  };
+  levels: {
+    slta: number;
+    d3: number;
+    s1: number;
+    profesi: number;
+    s2: number;
+    s3: number;
+  };
+}
+
+export interface ProvinceSeatRow {
+  province: string;
+  quota: number;
+  formations: number;
+  agencyCount: number;
+  topAgency: string;
+  sharePct: number;
+}
+
+export interface AgencyExtraReqItem {
+  key: string;
+  label: string;
+  count: number;
+  pct: number;
+  optional: boolean;
+}
+
+export interface AgencyExtraReqRow {
+  instansi: string;
+  formations: number;
+  quota: number;
+  mandatoryTypeCount: number;
+  extraItems: AgencyExtraReqItem[];
+}
+
+export function buildAgencyMatrix(items: SscasnFormationRecord[]): AgencyMatrixRow[] {
+  const map = new Map<string, AgencyMatrixRow>();
+  for (const item of items) {
+    let row = map.get(item.instansi);
+    if (!row) {
+      row = {
+        instansi: item.instansi,
+        formations: 0,
+        totalQuota: 0,
+        pathways: { umum: 0, cumlaude: 0, disabilitas: 0, papua: 0, lainnya: 0 },
+        levels: { slta: 0, d3: 0, s1: 0, profesi: 0, s2: 0, s3: 0 },
+      };
+      map.set(item.instansi, row);
+    }
+    row.formations += 1;
+    row.totalQuota += item.alokasi;
+
+    const jf = (item.jenisFormasi || '').toUpperCase();
+    if (jf === 'UMUM') row.pathways.umum += item.alokasi;
+    else if (jf.includes('TERBAIK') || jf.includes('CUMLAUDE')) row.pathways.cumlaude += item.alokasi;
+    else if (jf.includes('DISABILITAS')) row.pathways.disabilitas += item.alokasi;
+    else if (jf.includes('PAPUA')) row.pathways.papua += item.alokasi;
+    else row.pathways.lainnya += item.alokasi;
+
+    if (item.jenjang === 'SLTA') row.levels.slta += item.alokasi;
+    else if (item.jenjang === 'D-III') row.levels.d3 += item.alokasi;
+    else if (item.jenjang === 'Profesi') row.levels.profesi += item.alokasi;
+    else if (item.jenjang === 'S-2') row.levels.s2 += item.alokasi;
+    else if (item.jenjang === 'S-3') row.levels.s3 += item.alokasi;
+    else row.levels.s1 += item.alokasi;
+  }
+
+  return Array.from(map.values()).sort(
+    (a, b) => b.totalQuota - a.totalQuota || b.formations - a.formations
+  );
+}
+
+export function buildProvinceSeatStats(
+  items: SscasnFormationRecord[],
+  filter?: { query?: string; agency?: string }
+): ProvinceSeatRow[] {
+  const q = (filter?.query || '').trim().toLowerCase();
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const agency = (filter?.agency || '').trim();
+
+  type Acc = {
+    province: string;
+    quota: number;
+    formations: number;
+    agencies: Map<string, number>;
+  };
+  const map = new Map<string, Acc>();
+  let totalQuota = 0;
+
+  for (const item of items) {
+    if (agency && item.instansi !== agency) continue;
+    if (tokens.length > 0) {
+      const hay = `${item.pendidikan} ${item.jabatan} ${item.jenjang}`.toLowerCase();
+      if (!tokens.every((t) => hay.includes(t))) continue;
+    }
+    const prov = detectProvinceBucket(item.unitKerja);
+    let acc = map.get(prov);
+    if (!acc) {
+      acc = { province: prov, quota: 0, formations: 0, agencies: new Map() };
+      map.set(prov, acc);
+    }
+    acc.quota += item.alokasi;
+    acc.formations += 1;
+    acc.agencies.set(item.instansi, (acc.agencies.get(item.instansi) ?? 0) + item.alokasi);
+    totalQuota += item.alokasi;
+  }
+
+  return Array.from(map.values())
+    .map((acc) => {
+      let topAgency = '';
+      let best = -1;
+      for (const [ag, qVal] of acc.agencies.entries()) {
+        if (qVal > best) {
+          best = qVal;
+          topAgency = ag;
+        }
+      }
+      return {
+        province: acc.province,
+        quota: acc.quota,
+        formations: acc.formations,
+        agencyCount: acc.agencies.size,
+        topAgency,
+        sharePct: totalQuota > 0 ? Math.round((acc.quota / totalQuota) * 1000) / 10 : 0,
+      };
+    })
+    .sort((a, b) => b.quota - a.quota || b.formations - a.formations);
+}
+
+export function buildAgencyExtraRequirements(items: SscasnFormationRecord[]): AgencyExtraReqRow[] {
+  type Acc = {
+    instansi: string;
+    formations: number;
+    quota: number;
+    reqs: Map<string, { key: string; label: string; count: number; optional: boolean }>;
+  };
+  const map = new Map<string, Acc>();
+
+  for (const item of items) {
+    let acc = map.get(item.instansi);
+    if (!acc) {
+      acc = { instansi: item.instansi, formations: 0, quota: 0, reqs: new Map() };
+      map.set(item.instansi, acc);
+    }
+    acc.formations += 1;
+    acc.quota += item.alokasi;
+
+    const badges = extractExtraRequirements(item);
+    for (const b of badges) {
+      const existing = acc.reqs.get(b.key);
+      if (existing) {
+        existing.count += 1;
+        if (!b.optional) existing.optional = false;
+        // Prefer specific TOEFL threshold label when seen
+        if (b.key === 'toefl' && b.label.includes('≥') && !existing.label.includes('≥')) {
+          existing.label = b.label;
+        }
+      } else {
+        acc.reqs.set(b.key, {
+          key: b.key,
+          label: b.label,
+          count: 1,
+          optional: Boolean(b.optional),
+        });
+      }
+    }
+  }
+
+  return Array.from(map.values())
+    .map((acc) => {
+      const extraItems = Array.from(acc.reqs.values())
+        .map((r) => ({
+          ...r,
+          pct: Math.round((r.count / Math.max(1, acc.formations)) * 100),
+        }))
+        .sort((a, b) => Number(a.optional) - Number(b.optional) || b.count - a.count);
+      const mandatoryTypeCount = extraItems.filter((x) => !x.optional).length;
+      return {
+        instansi: acc.instansi,
+        formations: acc.formations,
+        quota: acc.quota,
+        mandatoryTypeCount,
+        extraItems,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.mandatoryTypeCount - b.mandatoryTypeCount ||
+        a.extraItems.length - b.extraItems.length ||
+        b.quota - a.quota
+    );
 }
 
 let cachedInsights: SscasnInsightsBundle | null = null;

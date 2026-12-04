@@ -82,6 +82,7 @@ export function FormasiView({
   const [formationTypeFilter, setFormationTypeFilter] = useState<string>('');
   const [tierFilter, setTierFilter] = useState<'' | OpportunityTier>('');
   const [applicantAgeFilter, setApplicantAgeFilter] = useState<number | null>(null);
+  const [provinceFilter, setProvinceFilter] = useState<string>('');
   const [sortBy, setSortBy] = useState<
     'relevant' | 'ratio_desc' | 'opportunity_desc' | 'majors_asc' | 'salary_desc' | 'quota_desc' | 'age_desc'
   >('relevant');
@@ -89,6 +90,7 @@ export function FormasiView({
   const [disabilityOnly, setDisabilityOnly] = useState(false);
   const [butuhStrOnly, setButuhStrOnly] = useState(false);
   const [noStrOnly, setNoStrOnly] = useState(false);
+  const [noToeflOnly, setNoToeflOnly] = useState(false);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -180,11 +182,13 @@ export function FormasiView({
     formationTypeFilter,
     tierFilter,
     applicantAgeFilter,
+    provinceFilter,
     sortBy,
     onlySalary,
     disabilityOnly,
     butuhStrOnly,
     noStrOnly,
+    noToeflOnly,
     bookmarkedOnly,
   ]);
 
@@ -198,11 +202,13 @@ export function FormasiView({
       formationType: formationTypeFilter,
       opportunityTier: tierFilter,
       applicantAge: applicantAgeFilter,
+      province: provinceFilter,
       sortBy,
       onlyWithSalary: onlySalary,
       disabilityOnly,
       butuhStrOnly,
       noStrOnly,
+      noToeflOnly,
       bookmarkedOnly,
       bookmarkedIds: bookmarkSet,
     });
@@ -215,11 +221,13 @@ export function FormasiView({
     formationTypeFilter,
     tierFilter,
     applicantAgeFilter,
+    provinceFilter,
     sortBy,
     onlySalary,
     disabilityOnly,
     butuhStrOnly,
     noStrOnly,
+    noToeflOnly,
     bookmarkedOnly,
     bookmarkSet,
   ]);
@@ -248,6 +256,13 @@ export function FormasiView({
         onClear: () => setApplicantAgeFilter(null),
       });
     }
+    if (provinceFilter) {
+      chips.push({
+        key: 'prov',
+        label: `Wilayah: ${provinceFilter}`,
+        onClear: () => setProvinceFilter(''),
+      });
+    }
     if (agencyFilter) chips.push({ key: 'agency', label: agencyFilter, onClear: () => setAgencyFilter('') });
     if (tierFilter) {
       chips.push({
@@ -262,6 +277,7 @@ export function FormasiView({
     if (onlySalary) chips.push({ key: 'sal', label: 'Ada kisaran gaji', onClear: () => setOnlySalary(false) });
     if (butuhStrOnly) chips.push({ key: 'str', label: 'Wajib STR', onClear: () => setButuhStrOnly(false) });
     if (noStrOnly) chips.push({ key: 'nostr', label: 'Tanpa STR', onClear: () => setNoStrOnly(false) });
+    if (noToeflOnly) chips.push({ key: 'notoefl', label: 'Tanpa TOEFL', onClear: () => setNoToeflOnly(false) });
     if (disabilityOnly) {
       chips.push({ key: 'dis', label: 'Ramah disabilitas', onClear: () => setDisabilityOnly(false) });
     }
@@ -271,12 +287,14 @@ export function FormasiView({
     exactMajorFilter,
     eduFilter,
     applicantAgeFilter,
+    provinceFilter,
     agencyFilter,
     tierFilter,
     formationTypeFilter,
     onlySalary,
     butuhStrOnly,
     noStrOnly,
+    noToeflOnly,
     disabilityOnly,
     bookmarkedOnly,
   ]);
@@ -291,11 +309,13 @@ export function FormasiView({
     setFormationTypeFilter('');
     setTierFilter('');
     setApplicantAgeFilter(null);
+    setProvinceFilter('');
     setSortBy('relevant');
     setOnlySalary(false);
     setDisabilityOnly(false);
     setButuhStrOnly(false);
     setNoStrOnly(false);
+    setNoToeflOnly(false);
     setBookmarkedOnly(false);
   };
 
@@ -307,8 +327,10 @@ export function FormasiView({
     setFormationTypeFilter(params.formationType ?? '');
     setTierFilter(params.opportunityTier ?? '');
     setApplicantAgeFilter(params.applicantAge ?? null);
+    setProvinceFilter(params.province ?? '');
     setButuhStrOnly(Boolean(params.butuhStrOnly));
     setNoStrOnly(Boolean(params.noStrOnly));
+    setNoToeflOnly(Boolean(params.noToeflOnly));
     setDisabilityOnly(Boolean(params.disabilityOnly));
     setOnlySalary(false);
     setBookmarkedOnly(false);
@@ -671,6 +693,14 @@ export function FormasiView({
                   }}
                 >
                   Tanpa STR
+                </button>
+                <button
+                  type="button"
+                  className={`fi-toggle-chip ${noToeflOnly ? 'active' : ''}`}
+                  aria-pressed={noToeflOnly}
+                  onClick={() => setNoToeflOnly((v) => !v)}
+                >
+                  Tanpa TOEFL
                 </button>
                 <button
                   type="button"

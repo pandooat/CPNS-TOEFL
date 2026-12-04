@@ -45,6 +45,7 @@ export interface SscasnFilterParams {
   formationType: string;
   opportunityTier?: '' | OpportunityTier;
   applicantAge?: number | null;
+  province?: string;
   sortBy:
     | 'relevant'
     | 'ratio_desc'
@@ -57,6 +58,7 @@ export interface SscasnFilterParams {
   disabilityOnly: boolean;
   butuhStrOnly?: boolean;
   noStrOnly?: boolean;
+  noToeflOnly?: boolean;
   bookmarkedOnly: boolean;
   bookmarkedIds: ReadonlySet<string>;
 }
@@ -115,6 +117,125 @@ export function getFormationSeatRatio(
   item: Pick<SscasnFormationRecord, 'alokasi' | 'competingMajorsCount'>
 ): number {
   return item.alokasi / Math.max(1, item.competingMajorsCount);
+}
+
+export interface ExtraRequirementBadge {
+  key: string;
+  label: string;
+  optional?: boolean;
+}
+
+const PROVINCE_PATTERNS: [string, RegExp][] = [
+  ['Papua Barat Daya', /\b(papua barat daya|sorong|raja ampat|teminabuan|maybrat|tambrauw)\b/i],
+  ['Papua Pegunungan', /\b(papua pegunungan|wamena|jayawijaya|yahukimo|tolikara|lanny jaya|nduga|yalimo|pegunungan bintang)\b/i],
+  ['Papua Selatan', /\b(papua selatan|merauke|boven digoel|mappi|asmat)\b/i],
+  ['Papua Tengah', /\b(papua tengah|nabire|timika|mimika|paniai|intan jaya|dogiyai|deiyai|puncak)\b/i],
+  ['Papua Barat', /\b(papua barat(?! daya)|manokwari|fakfak|kaimana|bintuni|wondama)\b/i],
+  ['Papua', /\b(papua(?! barat| selatan| tengah| pegunungan)|jayapura|biak|yapen|sarmi|keerom|waropen|supiori|mamberamo)\b/i],
+  ['Kepulauan Riau', /\b(kepulauan riau|kepri|batam|tanjungpinang|tanjung pinang|bintan|karimun|natuna)\b/i],
+  ['Bangka Belitung', /\b(bangka belitung|babel|pangkalpinang|pangkal pinang|belitung)\b/i],
+  ['Maluku Utara', /\b(maluku utara|malut|ternate|tidore|sofifi|halmahera|morotai|bacan|sula)\b/i],
+  ['Maluku', /\b(maluku(?! utara)|ambon|tual|masohi|seram|buru|tanimbar|kei)\b/i],
+  ['Nusa Tenggara Barat', /\b(nusa tenggara barat|ntb|mataram|lombok|sumbawa|bima|dompu)\b/i],
+  ['Nusa Tenggara Timur', /\b(nusa tenggara timur|ntt|kupang|flores|ende|maumere|sikka|labuan bajo|manggarai|sumba|alor|timor|atambua|belu|rote|sabu|lembata)\b/i],
+  ['Sumatera Utara', /\b(sumatera utara|sumut|medan|deli serdang|pematangsiantar|binjai|sibolga|padangsidimpuan|nias)\b/i],
+  ['Sumatera Barat', /\b(sumatera barat|sumbar|padang|bukittinggi|payakumbuh|solok)\b/i],
+  ['Sumatera Selatan', /\b(sumatera selatan|sumsel|palembang|lubuklinggau|prabumulih|pagar alam)\b/i],
+  ['Kalimantan Barat', /\b(kalimantan barat|kalbar|pontianak|singkawang|ketapang|sintang|sambas|sanggau|kapuas hulu)\b/i],
+  ['Kalimantan Tengah', /\b(kalimantan tengah|kalteng|palangka raya|palangkaraya|sampit|kotawaringin|pangkalan bun|kapuas|barito)\b/i],
+  ['Kalimantan Selatan', /\b(kalimantan selatan|kalsel|banjarmasin|banjarbaru|martapura|kotabaru|tanah bumbu|tabalong|hulu sungai)\b/i],
+  ['Kalimantan Timur', /\b(kalimantan timur|kaltim|samarinda|balikpapan|bontang|kutai|berau|paser|penajam|nusantara|ikn)\b/i],
+  ['Kalimantan Utara', /\b(kalimantan utara|kaltara|tarakan|tanjung selor|bulungan|nunukan|malinau|tana tidung)\b/i],
+  ['Sulawesi Utara', /\b(sulawesi utara|sulut|manado|bitung|tomohon|kotamobagu|minahasa|sangihe|talaud|bolaang)\b/i],
+  ['Sulawesi Tengah', /\b(sulawesi tengah|sulteng|palu|poso|luwuk|banggai|tolitoli|buol|donggala|morowali|parigi)\b/i],
+  ['Sulawesi Barat', /\b(sulawesi barat|sulbar|mamuju|majene|polewali|mamasa)\b/i],
+  ['Sulawesi Selatan', /\b(sulawesi selatan|sulsel|makassar|parepare|palopo|gowa|maros|bone|bulukumba|toraja|luwu|pinrang|wajo|sidrap|sinjai|bantaeng|jeneponto|takalar|barru|pangkep|soppeng|selayar)\b/i],
+  ['Sulawesi Tenggara', /\b(sulawesi tenggara|sultra|kendari|baubau|bau-bau|kolaka|konawe|muna|buton|wakatobi|bombana)\b/i],
+  ['DI Yogyakarta', /\b(yogyakarta|jogja|sleman|bantul|kulon progo|gunungkidul|gunung kidul)\b/i],
+  ['DKI Jakarta', /\b(dki jakarta|jakarta pusat|jakarta selatan|jakarta barat|jakarta timur|jakarta utara|jakarta)\b/i],
+  ['Jawa Barat', /\b(jawa barat|jabar|bandung|bogor|bekasi|depok|cirebon|sukabumi|tasikmalaya|garut|karawang|purwakarta|subang|sumedang|indramayu|majalengka|kuningan|ciamis|cianjur|banjar)\b/i],
+  ['Jawa Tengah', /\b(jawa tengah|jateng|semarang|surakarta|solo|magelang|pekalongan|tegal|salatiga|purwokerto|banyumas|cilacap|kebumen|klaten|kudus|pati|pemalang|brebes|boyolali|sragen|wonogiri|jepara|rembang|blora|purworejo|temanggung|wonosobo|kendal|demak)\b/i],
+  ['Jawa Timur', /\b(jawa timur|jatim|surabaya|malang|sidoarjo|kediri|madiun|jember|banyuwangi|mojokerto|pasuruan|probolinggo|blitar|tulungagung|lamongan|gresik|tuban|bojonegoro|nganjuk|jombang|ponorogo|lumajang|bondowoso|situbondo|madura|pamekasan|sumenep|bangkalan|sampang|pacitan|trenggalek|ngawi|magetan|batu)\b/i],
+  ['Aceh', /\b(aceh|banda aceh|lhokseumawe|sabang)\b/i],
+  ['Riau', /\b(riau|pekanbaru|dumai|bengkalis|siak)\b/i],
+  ['Jambi', /\b(jambi|sungai penuh)\b/i],
+  ['Bengkulu', /\b(bengkulu)\b/i],
+  ['Lampung', /\b(lampung|bandar lampung|metro)\b/i],
+  ['Banten', /\b(banten|serang|tangerang|cilegon|lebak|pandeglang)\b/i],
+  ['Bali', /\b(bali|denpasar|badung|gianyar|singaraja|buleleng|tabanan|klungkung|karangasem|jembrana)\b/i],
+  ['Gorontalo', /\b(gorontalo)\b/i],
+];
+
+export function detectProvinceBucket(unitKerja: string): string {
+  const raw = (unitKerja || '').trim();
+  if (!raw) return 'Unit Pusat / Nasional';
+  for (const [name, re] of PROVINCE_PATTERNS) {
+    if (re.test(raw)) return name;
+  }
+  if (/\b(pusat|sekretariat jenderal|direktorat jenderal|inspektorat jenderal|biro |deputi |unit utama|kantor pusat|badan pengawasan|kementerian hak asasi)\b/i.test(raw)) {
+    return 'Unit Pusat / Nasional';
+  }
+  if (/\b(upt |wilayah|regional|balai besar|kantor wilayah|kanwil|mahkamah agung|peradilan)\b/i.test(raw)) {
+    return 'Unit Wilayah / Seluruh Indonesia';
+  }
+  return 'Unit Pusat / Nasional';
+}
+
+export function extractExtraRequirements(
+  item: Pick<SscasnFormationRecord, 'butuhStr' | 'syarat'>
+): ExtraRequirementBadge[] {
+  const out: ExtraRequirementBadge[] = [];
+  const seen = new Set<string>();
+  const add = (key: string, label: string, optional = false) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ key, label, optional });
+  };
+
+  if (item.butuhStr) {
+    add('str', 'Wajib STR');
+  }
+
+  for (const raw of item.syarat ?? []) {
+    const s = raw.trim();
+    if (!s) continue;
+    const isOpt = /^\[Opsional\]/i.test(s);
+    const low = s.toLowerCase();
+
+    if (/\b(toefl|ielts|toeic|ept|bahasa asing|pte academic)\b/.test(low)) {
+      const itp = s.match(/TOEFL\s*(?:ITP|PBT|\(ITP[^)]*\))?[^0-9]{0,20}(450|500|550|600)/i);
+      const label = itp ? `TOEFL ≥${itp[1]}` : 'Sertifikat TOEFL/IELTS';
+      add('toefl', label, isOpt);
+    } else if (/bahasa\s+(spanyol|prancis|arab|mandarin|jepang)/i.test(low)) {
+      add('foreign_lang', 'Sertifikat bahasa asing', isOpt);
+    } else if (/(tinggi badan|berat badan|body mass index|indeks massa tubuh|\bbmi\b)/i.test(low)) {
+      add('bmi_height', 'Surat dokter tinggi & BMI', isOpt);
+    } else if (/tidak buta warna/i.test(low)) {
+      add('color_blind', 'Bebas buta warna', isOpt);
+    } else if (/belum.*menikah|tidak pernah menikah/i.test(low)) {
+      add('unmarried', 'Belum menikah', isOpt);
+    } else if (/skck|catatan kepolisian/i.test(low)) {
+      add('skck', 'SKCK', isOpt);
+    } else if (/(basic safety training|\bbst\b|\bankapin\b|\batkapin\b|rating dek)/i.test(low)) {
+      add('maritime_cert', 'Sertifikat kelautan (BST/ANKAPIN)', isOpt);
+    } else if (/scan rapor asli/i.test(low)) {
+      add('rapor', 'Scan rapor asli', isOpt);
+    } else if (/daftar riwayat hidup.*kementerian luar negeri/i.test(low)) {
+      add('drh_kemlu', 'DRH khusus e-CASN', isOpt);
+    } else if (/pengendalian kebakaran hutan/i.test(low)) {
+      add('forestry_cert', 'Sertifikat kehutanan (opsional)', true);
+    } else if (/bela diri/i.test(low)) {
+      add('martial_arts', 'Sertifikat bela diri (opsional)', true);
+    }
+  }
+
+  return out;
+}
+
+export function formationRequiresToefl(
+  item: Pick<SscasnFormationRecord, 'butuhStr' | 'syarat'>
+): boolean {
+  return extractExtraRequirements(item).some((r) => r.key === 'toefl' && !r.optional);
 }
 
 export function computeFallbackOpportunity(params: {
@@ -405,6 +526,8 @@ export function filterAndSortSscasnFormations(
     if (params.disabilityOnly && !item.disabilitas) return false;
     if (params.butuhStrOnly && !item.butuhStr) return false;
     if (params.noStrOnly && item.butuhStr) return false;
+    if (params.noToeflOnly && formationRequiresToefl(item)) return false;
+    if (params.province && detectProvinceBucket(item.unitKerja) !== params.province) return false;
     if (params.bookmarkedOnly && !params.bookmarkedIds.has(item.id)) return false;
 
     if (exactMajorKey) {
