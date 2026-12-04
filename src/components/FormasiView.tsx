@@ -22,6 +22,7 @@ import {
 import {
   filterAndSortSscasnFormations,
   formatRupiahShort,
+  getFormationSeatRatio,
   loadSscasnStaticDataset,
   type OpportunityTier,
   type SscasnDatasetBundle,
@@ -75,16 +76,19 @@ export function FormasiView({
 
   // Catalog Filters
   const [query, setQuery] = useState(initialQuery);
+  const [exactMajorFilter, setExactMajorFilter] = useState<string>('');
   const [eduFilter, setEduFilter] = useState<string>(initialEducationLevel);
   const [agencyFilter, setAgencyFilter] = useState<string>('');
   const [formationTypeFilter, setFormationTypeFilter] = useState<string>('');
   const [tierFilter, setTierFilter] = useState<'' | OpportunityTier>('');
+  const [applicantAgeFilter, setApplicantAgeFilter] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<
-    'relevant' | 'opportunity_desc' | 'majors_asc' | 'salary_desc' | 'quota_desc' | 'age_desc'
+    'relevant' | 'ratio_desc' | 'opportunity_desc' | 'majors_asc' | 'salary_desc' | 'quota_desc' | 'age_desc'
   >('relevant');
   const [onlySalary, setOnlySalary] = useState(false);
   const [disabilityOnly, setDisabilityOnly] = useState(false);
   const [butuhStrOnly, setButuhStrOnly] = useState(false);
+  const [noStrOnly, setNoStrOnly] = useState(false);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -170,14 +174,17 @@ export function FormasiView({
   }, [
     selectedEventId,
     query,
+    exactMajorFilter,
     eduFilter,
     agencyFilter,
     formationTypeFilter,
     tierFilter,
+    applicantAgeFilter,
     sortBy,
     onlySalary,
     disabilityOnly,
     butuhStrOnly,
+    noStrOnly,
     bookmarkedOnly,
   ]);
 
@@ -185,28 +192,34 @@ export function FormasiView({
     if (!datasetBundle) return [];
     return filterAndSortSscasnFormations(datasetBundle.items, {
       query,
+      exactMajor: exactMajorFilter,
       educationLevel: eduFilter,
       agency: agencyFilter,
       formationType: formationTypeFilter,
       opportunityTier: tierFilter,
+      applicantAge: applicantAgeFilter,
       sortBy,
       onlyWithSalary: onlySalary,
       disabilityOnly,
       butuhStrOnly,
+      noStrOnly,
       bookmarkedOnly,
       bookmarkedIds: bookmarkSet,
     });
   }, [
     datasetBundle,
     query,
+    exactMajorFilter,
     eduFilter,
     agencyFilter,
     formationTypeFilter,
     tierFilter,
+    applicantAgeFilter,
     sortBy,
     onlySalary,
     disabilityOnly,
     butuhStrOnly,
+    noStrOnly,
     bookmarkedOnly,
     bookmarkSet,
   ]);
@@ -220,7 +233,21 @@ export function FormasiView({
   // Active filters list for clear badge count and quick removal chips
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; onClear: () => void }[] = [];
+    if (exactMajorFilter) {
+      chips.push({
+        key: 'exactMajor',
+        label: `Prodi: ${exactMajorFilter}`,
+        onClear: () => setExactMajorFilter(''),
+      });
+    }
     if (eduFilter) chips.push({ key: 'edu', label: `Jenjang: ${eduFilter}`, onClear: () => setEduFilter('') });
+    if (applicantAgeFilter !== null) {
+      chips.push({
+        key: 'age',
+        label: `Usia: ${applicantAgeFilter} th`,
+        onClear: () => setApplicantAgeFilter(null),
+      });
+    }
     if (agencyFilter) chips.push({ key: 'agency', label: agencyFilter, onClear: () => setAgencyFilter('') });
     if (tierFilter) {
       chips.push({
@@ -234,35 +261,54 @@ export function FormasiView({
     }
     if (onlySalary) chips.push({ key: 'sal', label: 'Ada kisaran gaji', onClear: () => setOnlySalary(false) });
     if (butuhStrOnly) chips.push({ key: 'str', label: 'Wajib STR', onClear: () => setButuhStrOnly(false) });
+    if (noStrOnly) chips.push({ key: 'nostr', label: 'Tanpa STR', onClear: () => setNoStrOnly(false) });
     if (disabilityOnly) {
       chips.push({ key: 'dis', label: 'Ramah disabilitas', onClear: () => setDisabilityOnly(false) });
     }
     if (bookmarkedOnly) chips.push({ key: 'bm', label: 'Disimpan', onClear: () => setBookmarkedOnly(false) });
     return chips;
-  }, [eduFilter, agencyFilter, tierFilter, formationTypeFilter, onlySalary, butuhStrOnly, disabilityOnly, bookmarkedOnly]);
+  }, [
+    exactMajorFilter,
+    eduFilter,
+    applicantAgeFilter,
+    agencyFilter,
+    tierFilter,
+    formationTypeFilter,
+    onlySalary,
+    butuhStrOnly,
+    noStrOnly,
+    disabilityOnly,
+    bookmarkedOnly,
+  ]);
 
   const hasAnyFilter = Boolean(query.trim() || activeFilterChips.length > 0 || sortBy !== 'relevant');
 
   const resetFilters = () => {
     setQuery('');
+    setExactMajorFilter('');
     setEduFilter('');
     setAgencyFilter('');
     setFormationTypeFilter('');
     setTierFilter('');
+    setApplicantAgeFilter(null);
     setSortBy('relevant');
     setOnlySalary(false);
     setDisabilityOnly(false);
     setButuhStrOnly(false);
+    setNoStrOnly(false);
     setBookmarkedOnly(false);
   };
 
   const handleDrillDown = (params: InsightDrillDownParams) => {
     setQuery(params.query ?? '');
+    setExactMajorFilter(params.exactMajor ?? '');
     setAgencyFilter(params.agency ?? '');
     setEduFilter(params.educationLevel ?? '');
     setFormationTypeFilter(params.formationType ?? '');
     setTierFilter(params.opportunityTier ?? '');
+    setApplicantAgeFilter(params.applicantAge ?? null);
     setButuhStrOnly(Boolean(params.butuhStrOnly));
+    setNoStrOnly(Boolean(params.noStrOnly));
     setDisabilityOnly(Boolean(params.disabilityOnly));
     setOnlySalary(false);
     setBookmarkedOnly(false);
@@ -585,6 +631,7 @@ export function FormasiView({
                     onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                   >
                     <option value="relevant">Bawaan</option>
+                    <option value="ratio_desc">Rasio kursi/prodi terbesar</option>
                     <option value="opportunity_desc">Skor peluang tertinggi</option>
                     <option value="majors_asc">Pesaing jurusan tersedikit</option>
                     <option value="salary_desc">Gaji tertinggi</option>
@@ -607,9 +654,23 @@ export function FormasiView({
                   type="button"
                   className={`fi-toggle-chip ${butuhStrOnly ? 'active' : ''}`}
                   aria-pressed={butuhStrOnly}
-                  onClick={() => setButuhStrOnly((v) => !v)}
+                  onClick={() => {
+                    setButuhStrOnly((v) => !v);
+                    if (!butuhStrOnly) setNoStrOnly(false);
+                  }}
                 >
                   Wajib STR
+                </button>
+                <button
+                  type="button"
+                  className={`fi-toggle-chip ${noStrOnly ? 'active' : ''}`}
+                  aria-pressed={noStrOnly}
+                  onClick={() => {
+                    setNoStrOnly((v) => !v);
+                    if (!noStrOnly) setButuhStrOnly(false);
+                  }}
+                >
+                  Tanpa STR
                 </button>
                 <button
                   type="button"
@@ -764,14 +825,17 @@ export function FormasiView({
               {pageItems.map((item) => {
                 const tMeta = OPPORTUNITY_TIER_META[item.opportunityTier];
                 const isSaved = bookmarkSet.has(item.id);
+                const seatRatio = getFormationSeatRatio(item);
+                const isExclusive = item.competingMajorsCount <= 3;
                 return (
                   <article key={item.id} className="ledger-panel fi-card">
                     <div className="fi-card-badges">
                       <span className="tag tag-blue">{item.pengadaan}</span>
                       <span className="tag">{item.jenisFormasi}</span>
                       <span className={`tag ${tMeta.tagClass}`}>
-                        {tMeta.label}, skor {item.opportunityScore}
+                        {tMeta.label} · {item.opportunityScore}
                       </span>
+                      {isExclusive && <span className="tag tag-pass">Eksklusif</span>}
                       {item.butuhStr && <span className="tag">Wajib STR</span>}
                     </div>
 
@@ -787,8 +851,10 @@ export function FormasiView({
                         </strong>
                       </div>
                       <div>
-                        <span>Pesaing jurusan</span>
-                        <strong>{item.competingMajorsCount} jurusan</strong>
+                        <span>Rasio / pesaing</span>
+                        <strong>
+                          {formatDecimalId(seatRatio, 1)}/prodi · {item.competingMajorsCount} prodi
+                        </strong>
                       </div>
                       <div>
                         <span>Kisaran gaji</span>
@@ -877,14 +943,14 @@ export function FormasiView({
           }}
         >
           <div className="lu-modal-card" role="dialog" aria-modal="true" aria-labelledby="fi-modal-title">
-            <div className="lu-modal-head">
-              <div>
+            <div className="lu-modal-head fi-modal-head">
+              <div className="fi-modal-head-copy">
                 <div className="fi-card-badges" style={{ marginBottom: '8px' }}>
                   <span className="tag tag-blue">{detailRecord.pengadaan}</span>
                   <span className="tag">{detailRecord.jenisFormasi}</span>
                   <span className="tag">{detailRecord.jenjang}</span>
                   <span className={`tag ${OPPORTUNITY_TIER_META[detailRecord.opportunityTier].tagClass}`}>
-                    {OPPORTUNITY_TIER_META[detailRecord.opportunityTier].label}, skor {detailRecord.opportunityScore}
+                    {OPPORTUNITY_TIER_META[detailRecord.opportunityTier].label} · {detailRecord.opportunityScore}
                   </span>
                 </div>
                 <h2 id="fi-modal-title" style={{ fontSize: '20px', fontWeight: 600, margin: 0 }}>
@@ -896,10 +962,25 @@ export function FormasiView({
               </div>
               <button
                 type="button"
-                className="btn btn-ghost btn-sm fi-touch-btn"
+                className="btn btn-ghost fi-modal-close-btn"
+                aria-label="Tutup rincian formasi"
+                title="Tutup"
                 onClick={() => setDetailRecord(null)}
               >
-                Tutup
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
 

@@ -167,5 +167,49 @@ describe('sscasnFormationLoader', () => {
       bookmarkedIds: new Set(['a']),
     });
     expect(onlyBookmarked.map((x) => x.id)).toEqual(['a']);
+
+    const noStrRatio = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      sortBy: 'ratio_desc',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      noStrOnly: true,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    // b requires STR (excluded); a has ratio 25/3=8.33 > c ratio 1/4=0.25
+    expect(noStrRatio.map((x) => x.id)).toEqual(['a', 'c']);
+
+    const exactHukum = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      exactMajor: 'S-1 Manajemen',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      applicantAge: 30,
+      sortBy: 'ratio_desc',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(exactHukum.map((x) => x.id)).toEqual(['a']);
+
+    const outOfAge = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      applicantAge: 42,
+      sortBy: 'relevant',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(outOfAge).toEqual([]);
   });
 });

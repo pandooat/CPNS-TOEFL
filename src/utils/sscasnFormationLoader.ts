@@ -39,14 +39,24 @@ export interface SscasnDatasetBundle {
 
 export interface SscasnFilterParams {
   query: string;
+  exactMajor?: string;
   educationLevel: string;
   agency: string;
   formationType: string;
   opportunityTier?: '' | OpportunityTier;
-  sortBy: 'relevant' | 'salary_desc' | 'quota_desc' | 'age_desc' | 'opportunity_desc' | 'majors_asc';
+  applicantAge?: number | null;
+  sortBy:
+    | 'relevant'
+    | 'ratio_desc'
+    | 'salary_desc'
+    | 'quota_desc'
+    | 'age_desc'
+    | 'opportunity_desc'
+    | 'majors_asc';
   onlyWithSalary: boolean;
   disabilityOnly: boolean;
   butuhStrOnly?: boolean;
+  noStrOnly?: boolean;
   bookmarkedOnly: boolean;
   bookmarkedIds: ReadonlySet<string>;
 }
@@ -82,14 +92,29 @@ function toNonNegIntOrNull(v: unknown): number | null {
   return null;
 }
 
-export function countUniqueMajors(pendidikan: string): number {
-  if (!pendidikan) return 1;
-  const set = new Set<string>();
+export function splitUniqueMajors(pendidikan: string): string[] {
+  if (!pendidikan) return [];
+  const seen = new Set<string>();
+  const list: string[] = [];
   for (const part of pendidikan.split('|')) {
-    const cleaned = part.trim().toUpperCase();
-    if (cleaned) set.add(cleaned);
+    const trimmed = part.trim();
+    const key = trimmed.toUpperCase();
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      list.push(trimmed);
+    }
   }
-  return Math.max(1, set.size);
+  return list;
+}
+
+export function countUniqueMajors(pendidikan: string): number {
+  return Math.max(1, splitUniqueMajors(pendidikan).length);
+}
+
+export function getFormationSeatRatio(
+  item: Pick<SscasnFormationRecord, 'alokasi' | 'competingMajorsCount'>
+): number {
+  return item.alokasi / Math.max(1, item.competingMajorsCount);
 }
 
 export function computeFallbackOpportunity(params: {
@@ -364,16 +389,28 @@ export function filterAndSortSscasnFormations(
 ): SscasnFormationRecord[] {
   const q = params.query.trim().toLowerCase();
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const exactMajorKey = params.exactMajor ? params.exactMajor.trim().toUpperCase() : '';
+  const age =
+    typeof params.applicantAge === 'number' && Number.isFinite(params.applicantAge) && params.applicantAge > 0
+      ? params.applicantAge
+      : null;
 
   const filtered = items.filter((item) => {
     if (params.educationLevel && item.jenjang !== params.educationLevel) return false;
     if (params.agency && item.instansi !== params.agency) return false;
     if (params.formationType && item.jenisFormasi !== params.formationType) return false;
     if (params.opportunityTier && item.opportunityTier !== params.opportunityTier) return false;
+    if (age !== null && (age < item.usiaMin || age > item.usiaMax)) return false;
     if (params.onlyWithSalary && !item.gajiMin && !item.gajiMax) return false;
     if (params.disabilityOnly && !item.disabilitas) return false;
     if (params.butuhStrOnly && !item.butuhStr) return false;
+    if (params.noStrOnly && item.butuhStr) return false;
     if (params.bookmarkedOnly && !params.bookmarkedIds.has(item.id)) return false;
+
+    if (exactMajorKey) {
+      const majorsUpper = splitUniqueMajors(item.pendidikan).map((m) => m.toUpperCase());
+      if (!majorsUpper.includes(exactMajorKey)) return false;
+    }
 
     if (tokens.length > 0) {
       const hay = `${item.jabatan} ${item.instansi} ${item.unitKerja} ${item.pendidikan} ${item.jenjang}`.toLowerCase();
@@ -384,6 +421,14 @@ export function filterAndSortSscasnFormations(
     return true;
   });
 
+  if (params.sortBy === 'ratio_desc') {
+    return [...filtered].sort(
+      (a, b) =>
+        getFormationSeatRatio(b) - getFormationSeatRatio(a) ||
+        b.alokasi - a.alokasi ||
+        b.opportunityScore - a.opportunityScore
+    );
+  }
   if (params.sortBy === 'opportunity_desc') {
     return [...filtered].sort(
       (a, b) => b.opportunityScore - a.opportunityScore || b.alokasi - a.alokasi

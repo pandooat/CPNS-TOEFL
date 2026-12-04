@@ -12887,6 +12887,351 @@ p {
 }
 
 /* ==========================================================================
+   Upgrade Cek Jurusan (Profile-First, Anti-TMS Variant Picker, 6-KPI Strip)
+   ========================================================================== */
+
+.fi-major-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.fi-major-guide {
+  margin-bottom: 12px;
+}
+
+.fi-profile-mobile-toggle {
+  display: none;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.fi-profile-bar {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fi-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.fi-profile-toggle-field {
+  align-items: stretch;
+}
+
+.fi-field-label-spacer {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.fi-profile-str-chip {
+  min-height: 40px;
+  white-space: nowrap;
+  justify-content: center;
+}
+
+.fi-profile-note {
+  font-size: 12px;
+  color: var(--brand-blue-ink);
+}
+
+/* Anti-TMS Variant Selector */
+.fi-variant-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(15, 23, 42, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fi-variant-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fi-variant-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.fi-variant-hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.fi-variant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fi-variant-row {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: var(--bg-paper);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fi-variant-row:hover {
+  border-color: var(--brand-blue-btn);
+  background: #ffffff;
+}
+
+.fi-variant-row.active {
+  background: #eef6ff;
+  border-color: var(--brand-blue-btn);
+}
+
+.fi-variant-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fi-variant-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.3;
+}
+
+.fi-variant-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.fi-variant-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.fi-variant-stats strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-blue-ink);
+}
+
+.fi-variant-stats span {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.fi-variant-more-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 9px;
+}
+
+/* Scorecard Summary Bar + Compact 6-KPI Strip */
+.fi-personal-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fi-personal-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fi-personal-summary-title strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.fi-major-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fi-major-kpi-cell {
+  background: var(--bg-paper);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fi-major-kpi-cell span {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.fi-major-kpi-cell strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.fi-major-kpi-cell small {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+}
+
+.fi-rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+/* Formation Detail Modal Close Icon Button */
+.fi-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fi-modal-head-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.fi-modal-close-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 1079px) {
+  .fi-major-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fi-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .fi-profile-mobile-toggle {
+    display: inline-flex;
+  }
+
+  .fi-profile-bar {
+    display: none;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--bg-paper);
+    border: 1px solid rgba(15, 23, 42, 0.09);
+  }
+
+  .fi-profile-bar.open {
+    display: flex;
+  }
+
+  .fi-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .fi-profile-str-chip {
+    min-height: 44px;
+    width: 100%;
+  }
+
+  .fi-variant-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 11px;
+  }
+
+  .fi-variant-stats {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    text-align: left;
+    padding-top: 5px;
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
+  }
+
+  .fi-major-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .fi-major-kpi-cell {
+    padding: 9px 10px;
+  }
+
+  .fi-major-kpi-cell strong {
+    font-size: 14px;
+  }
+
+  .fi-rec-head .fi-seg-compact {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .fi-rec-head .fi-seg-compact .segmented-btn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 4px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ==========================================================================
    Clean Analytics View (.an-*) — Simple, Scannable, Mobile-First
    ========================================================================== */
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildMajorVariantIndex,
   computeDaysUntilCutoff,
   computePersonalMajorReport,
+  findMatchingMajorVariants,
   formatDecimalId,
   formatMillionsRupiah,
   formatUpdatedDateId,
@@ -85,6 +87,103 @@ describe('formasiInsightsEngine', () => {
     const empty = computePersonalMajorReport(sampleBundle.items, 'S-1 Astrofisika Kuantum');
     expect(empty?.matchedFormations).toBe(0);
     expect(empty?.totalQuota).toBe(0);
+  });
+
+  it('builds anti-TMS major variant rankings, jatah kursi, exclusive counts, and profile filtering', () => {
+    const variantBundle = parseSscasnDatasetPayload({
+      items: [
+        {
+          id: 'm1',
+          jabatan: 'Analis HAM',
+          instansi: 'KemenHAM',
+          unitKerja: 'Pusat',
+          jenjang: 'D-IV / S-1',
+          jenisFormasi: 'UMUM',
+          pendidikan: 'S-1 MANAJEMEN | S-1 HUKUM',
+          alokasi: 100,
+          usiaMin: 18,
+          usiaMax: 35,
+          gajiMin: 7000000,
+          gajiMax: 10000000,
+          butuhStr: false,
+          opportunityScore: 86,
+          opportunityTier: 'PELUANG_TINGGI',
+        },
+        {
+          id: 'm2',
+          jabatan: 'Polisi Kehutanan',
+          instansi: 'Kemenhut',
+          unitKerja: 'Balai',
+          jenjang: 'D-IV / S-1',
+          jenisFormasi: 'UMUM',
+          pendidikan: 'S-1 MANAJEMEN HUTAN',
+          alokasi: 200,
+          usiaMin: 18,
+          usiaMax: 35,
+          gajiMin: 6000000,
+          gajiMax: 8500000,
+          butuhStr: false,
+          opportunityScore: 92,
+          opportunityTier: 'PELUANG_TINGGI',
+        },
+        {
+          id: 'm3',
+          jabatan: 'Auditor Senior',
+          instansi: 'BPK',
+          unitKerja: 'Pusat',
+          jenjang: 'D-IV / S-1',
+          jenisFormasi: 'LULUSAN TERBAIK',
+          pendidikan: 'S-1 MANAJEMEN',
+          alokasi: 20,
+          usiaMin: 18,
+          usiaMax: 40,
+          gajiMin: 12000000,
+          gajiMax: 18000000,
+          butuhStr: true,
+          opportunityScore: 80,
+          opportunityTier: 'PELUANG_TINGGI',
+        },
+      ],
+    });
+
+    const idx = buildMajorVariantIndex(variantBundle.items);
+    const variants = findMatchingMajorVariants(idx, 'manajemen');
+    expect(variants.map((v) => v.major)).toEqual(['S-1 MANAJEMEN HUTAN', 'S-1 MANAJEMEN']);
+    // S-1 MANAJEMEN HUTAN: 200/1 = 200 (rank #1 in D-IV / S-1)
+    expect(variants[0].totalJatahKursi).toBe(200);
+    expect(variants[0].rankInLevel).toBe(1);
+    expect(variants[0].exclusiveCount).toBe(1);
+    // S-1 MANAJEMEN: 100/2 + 20/1 = 70 (rank #2 in D-IV / S-1)
+    expect(variants[1].totalJatahKursi).toBe(70);
+    expect(variants[1].rankInLevel).toBe(2);
+    expect(variants[1].specialQuotas.cumlaude).toBe(20);
+
+    // Exact major match excludes S-1 MANAJEMEN HUTAN (Anti-TMS!)
+    const exactRep = computePersonalMajorReport(variantBundle.items, 'manajemen', {
+      exactMajor: 'S-1 MANAJEMEN',
+      variantIndex: idx,
+      sortMode: 'ratio',
+    });
+    expect(exactRep?.matchedFormations).toBe(2);
+    expect(exactRep?.totalJatahKursi).toBe(70);
+    expect(exactRep?.bestRatio).toBe(50);
+    expect(exactRep?.rankInLevel).toBe(2);
+    expect(exactRep?.topRecommendations.map((r) => r.id)).toEqual(['m1', 'm3']);
+
+    // Profile filter: age 38 + noStrOnly -> excludes m1/m2 (usiaMax 35) and m3 (butuhStr true)
+    const filteredEmpty = computePersonalMajorReport(variantBundle.items, 'manajemen', {
+      exactMajor: 'S-1 MANAJEMEN',
+      profile: { applicantAge: 38, noStrOnly: true },
+    });
+    expect(filteredEmpty?.matchedFormations).toBe(0);
+
+    // Profile filter: age 38 (STR allowed) -> only m3 matches
+    const age38 = computePersonalMajorReport(variantBundle.items, 'manajemen', {
+      exactMajor: 'S-1 MANAJEMEN',
+      profile: { applicantAge: 38, noStrOnly: false },
+    });
+    expect(age38?.matchedFormations).toBe(1);
+    expect(age38?.topRecommendations[0].id).toBe('m3');
   });
 
   it('formats millions Rupiah, Indonesian decimals, dates, short event labels, and cutoff accurately', () => {

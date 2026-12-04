@@ -1,28 +1,44 @@
 import { useMemo, useState } from 'react';
 import {
   OPPORTUNITY_TIER_META,
+  buildMajorVariantIndex,
   computePersonalMajorReport,
+  findMatchingMajorVariants,
   formatCompactId,
   formatDecimalId,
   formatMillionsRupiah,
   type EventInsightsData,
+  type MajorPathwayFilter,
+  type MajorProfileFilter,
+  type MajorRecommendSort,
   type SpotlightFormationRow,
 } from '../utils/formasiInsightsEngine';
 import {
   formatRupiahShort,
+  getFormationSeatRatio,
   type OpportunityTier,
   type SscasnFormationRecord,
 } from '../utils/sscasnFormationLoader';
 
 export interface InsightDrillDownParams {
   query?: string;
+  exactMajor?: string;
   agency?: string;
   educationLevel?: string;
   formationType?: string;
   opportunityTier?: '' | OpportunityTier;
+  applicantAge?: number | null;
   butuhStrOnly?: boolean;
+  noStrOnly?: boolean;
   disabilityOnly?: boolean;
-  sortBy?: 'relevant' | 'salary_desc' | 'quota_desc' | 'age_desc' | 'opportunity_desc' | 'majors_asc';
+  sortBy?:
+    | 'relevant'
+    | 'ratio_desc'
+    | 'salary_desc'
+    | 'quota_desc'
+    | 'age_desc'
+    | 'opportunity_desc'
+    | 'majors_asc';
 }
 
 interface FormasiInsightsPanelProps {
@@ -54,11 +70,98 @@ export function FormasiInsightsPanel({
   const [showAllRadarMobile, setShowAllRadarMobile] = useState(false);
   const [showTop50Jobs, setShowTop50Jobs] = useState(false);
   const [personalMajorInput, setPersonalMajorInput] = useState('');
+  const [selectedExactMajor, setSelectedExactMajor] = useState<string | null>(null);
+  const [profileEdu, setProfileEdu] = useState('');
+  const [profileAgeInput, setProfileAgeInput] = useState('');
+  const [profilePathway, setProfilePathway] = useState<MajorPathwayFilter>('');
+  const [profileNoStr, setProfileNoStr] = useState(false);
+  const [profileOpenMobile, setProfileOpenMobile] = useState(false);
+  const [showAllVariants, setShowAllVariants] = useState(false);
+  const [showMajorGuide, setShowMajorGuide] = useState(false);
+  const [recSortMode, setRecSortMode] = useState<MajorRecommendSort>('ratio');
+  const [showAllRecsMobile, setShowAllRecsMobile] = useState(false);
+
+  const parsedApplicantAge = useMemo(() => {
+    const n = Number(profileAgeInput);
+    return Number.isFinite(n) && n >= 16 && n <= 65 ? Math.round(n) : null;
+  }, [profileAgeInput]);
+
+  const majorProfile = useMemo<MajorProfileFilter>(
+    () => ({
+      educationLevel: profileEdu,
+      applicantAge: parsedApplicantAge,
+      pathway: profilePathway,
+      noStrOnly: profileNoStr,
+    }),
+    [profileEdu, parsedApplicantAge, profilePathway, profileNoStr]
+  );
+
+  const activeProfileCount =
+    (profileEdu ? 1 : 0) +
+    (parsedApplicantAge !== null ? 1 : 0) +
+    (profilePathway ? 1 : 0) +
+    (profileNoStr ? 1 : 0);
+
+  const majorVariantIndex = useMemo(() => {
+    if (catalogItems.length === 0) return [];
+    return buildMajorVariantIndex(catalogItems, majorProfile);
+  }, [catalogItems, majorProfile]);
+
+  const matchingVariants = useMemo(() => {
+    if (!personalMajorInput.trim()) return [];
+    return findMatchingMajorVariants(majorVariantIndex, personalMajorInput);
+  }, [majorVariantIndex, personalMajorInput]);
+
+  const effectiveExactMajor = useMemo(() => {
+    if (selectedExactMajor) return selectedExactMajor;
+    const qLower = personalMajorInput.trim().toLowerCase();
+    if (!qLower) return null;
+    const exactMatch = matchingVariants.find((v) => v.major.toLowerCase() === qLower);
+    if (exactMatch) return exactMatch.major;
+    if (matchingVariants.length === 1) return matchingVariants[0].major;
+    return null;
+  }, [selectedExactMajor, personalMajorInput, matchingVariants]);
 
   const personalReport = useMemo(() => {
-    if (!personalMajorInput.trim() || catalogItems.length === 0) return null;
-    return computePersonalMajorReport(catalogItems, personalMajorInput);
-  }, [catalogItems, personalMajorInput]);
+    if ((!personalMajorInput.trim() && !effectiveExactMajor) || catalogItems.length === 0) return null;
+    return computePersonalMajorReport(catalogItems, personalMajorInput, {
+      profile: majorProfile,
+      exactMajor: effectiveExactMajor,
+      sortMode: recSortMode,
+      variantIndex: majorVariantIndex,
+      maxRecommendations: 6,
+    });
+  }, [catalogItems, personalMajorInput, majorProfile, effectiveExactMajor, recSortMode, majorVariantIndex]);
+
+  const resetMajorProfile = () => {
+    setProfileEdu('');
+    setProfileAgeInput('');
+    setProfilePathway('');
+    setProfileNoStr(false);
+  };
+
+  const buildMajorDrillDown = (extra?: Partial<InsightDrillDownParams>): InsightDrillDownParams => {
+    const pathwayFormationType =
+      profilePathway === 'UMUM'
+        ? 'UMUM'
+        : profilePathway === 'CUMLAUDE'
+          ? 'LULUSAN TERBAIK'
+          : profilePathway === 'PAPUA'
+            ? insights.formationTypes.find((ft) => ft.name.toUpperCase().includes('PAPUA'))?.name ?? ''
+            : '';
+
+    return {
+      query: effectiveExactMajor ? '' : personalMajorInput.trim(),
+      exactMajor: effectiveExactMajor ?? '',
+      educationLevel: profileEdu,
+      applicantAge: parsedApplicantAge,
+      formationType: pathwayFormationType,
+      disabilityOnly: profilePathway === 'DISABILITAS',
+      noStrOnly: profileNoStr,
+      sortBy: recSortMode === 'salary' ? 'salary_desc' : recSortMode === 'opportunity' ? 'opportunity_desc' : 'ratio_desc',
+      ...extra,
+    };
+  };
 
   // SVG Donut geometry for Sebaran Skor Peluang Nasional
   const donutSegments = useMemo(() => {
@@ -110,28 +213,66 @@ export function FormasiInsightsPanel({
 
   return (
     <div className="fi-stack">
-      {/* 1. Cek peluang untuk jurusanmu (tanpa chip Pilih cepat) */}
+      {/* 1. Cek jatah kursi jurusanmu (Profile-first + Anti-TMS) */}
       <section className="ledger-panel fi-personal-panel" aria-labelledby="fi-major-heading">
         <div className="fi-section-head">
           <div>
             <h2 id="fi-major-heading" className="fi-h2">
-              Lihat peluang untuk jurusanmu
+              Cek jatah kursi jurusanmu
             </h2>
             <p className="fi-subtitle">
-              Ketik nama jurusan pendidikanmu untuk melihat total kursi, tingkat persaingan, dan tiga rekomendasi
-              teratas.
+              Ketik nama jurusan sesuai ijazah dan lengkapi profil singkat untuk menyaring formasi yang cocok.
             </p>
           </div>
-          {personalMajorInput && (
+          <div className="fi-major-head-actions">
             <button
               type="button"
               className="btn btn-ghost btn-sm fi-touch-btn"
-              onClick={() => setPersonalMajorInput('')}
+              aria-expanded={showMajorGuide}
+              onClick={() => setShowMajorGuide((v) => !v)}
             >
-              Hapus
+              {showMajorGuide ? 'Tutup panduan' : 'Cara baca'}
             </button>
-          )}
+            {(personalMajorInput || selectedExactMajor || activeProfileCount > 0) && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm fi-touch-btn"
+                onClick={() => {
+                  setPersonalMajorInput('');
+                  setSelectedExactMajor(null);
+                  setShowAllVariants(false);
+                  setShowAllRecsMobile(false);
+                  resetMajorProfile();
+                }}
+              >
+                Reset
+              </button>
+            )}
+          </div>
         </div>
+
+        {showMajorGuide && (
+          <div className="fi-formula-box fi-major-guide">
+            <ul>
+              <li>
+                <strong>Rasio (jatah per jurusan):</strong> Kuota jabatan dibagi jumlah prodi yang diterima. Contoh: 100
+                kursi untuk 2 prodi = jatah 50 kursi per prodi.
+              </li>
+              <li>
+                <strong>Total jatah kursi:</strong> Penjumlahan rasio dari semua jabatan yang menerima prodimu. Makin
+                besar, makin longgar ruang pilihanmu.
+              </li>
+              <li>
+                <strong>Ranking jurusan:</strong> Peringkat total jatah kursi dibanding seluruh prodi lain di jenjang
+                yang sama.
+              </li>
+              <li>
+                <strong>Jabatan eksklusif:</strong> Jabatan yang hanya menerima maksimal 3 prodi sehingga pesaing lintas
+                jurusan sangat terbatas.
+              </li>
+            </ul>
+          </div>
+        )}
 
         <div className="fi-personal-input-row">
           <label htmlFor="fi-major-input" className="fi-sr-only">
@@ -142,33 +283,193 @@ export function FormasiInsightsPanel({
             type="search"
             list="sscasn-major-suggestions"
             className="form-input fi-personal-input"
-            placeholder="Ketik jurusanmu, contoh: S-1 Akuntansi"
+            placeholder="Ketik jurusanmu, contoh: Ilmu Hukum atau Akuntansi"
             value={personalMajorInput}
-            onChange={(e) => setPersonalMajorInput(e.target.value)}
+            onChange={(e) => {
+              setPersonalMajorInput(e.target.value);
+              setSelectedExactMajor(null);
+              setShowAllVariants(false);
+              setShowAllRecsMobile(false);
+            }}
           />
           <datalist id="sscasn-major-suggestions">
-            {insights.majorIndex.map((m) => (
+            {(majorVariantIndex.length > 0 ? majorVariantIndex.slice(0, 400) : insights.majorIndex).map((m) => (
               <option key={m.major} value={m.major}>
-                {m.formations.toLocaleString('id-ID')} formasi, {m.quota.toLocaleString('id-ID')} kursi
+                {'totalJatahKursi' in m
+                  ? `Jatah ${formatDecimalId(m.totalJatahKursi, 0)} kursi · ${m.formations} formasi`
+                  : `${m.formations.toLocaleString('id-ID')} formasi, ${m.quota.toLocaleString('id-ID')} kursi`}
               </option>
             ))}
           </datalist>
-          {personalMajorInput.trim() && (
+          <button
+            type="button"
+            className={`btn btn-sm fi-touch-btn fi-profile-mobile-toggle ${
+              activeProfileCount > 0 || profileOpenMobile ? 'btn-lime' : 'btn-ghost'
+            }`}
+            aria-expanded={profileOpenMobile}
+            onClick={() => setProfileOpenMobile((v) => !v)}
+          >
+            Profil{activeProfileCount > 0 ? ` (${activeProfileCount})` : ''}
+          </button>
+          {(personalMajorInput.trim() || effectiveExactMajor) && (
             <button
               type="button"
               className="btn btn-primary btn-sm fi-touch-btn"
-              onClick={() =>
-                onDrillDown({ query: personalMajorInput.trim(), sortBy: 'opportunity_desc' })
-              }
+              onClick={() => onDrillDown(buildMajorDrillDown())}
             >
               Buka semua di daftar
             </button>
           )}
         </div>
 
+        {/* Profile-first Filter Bar */}
+        <div className={`fi-profile-bar ${profileOpenMobile ? 'open' : ''}`}>
+          <div className="fi-profile-grid">
+            <div className="fi-field">
+              <label htmlFor="fi-p-edu">Jenjang</label>
+              <select
+                id="fi-p-edu"
+                className="form-input fi-select"
+                value={profileEdu}
+                onChange={(e) => {
+                  setProfileEdu(e.target.value);
+                  setSelectedExactMajor(null);
+                }}
+              >
+                <option value="">Semua jenjang</option>
+                {(['SLTA', 'D-III', 'D-IV / S-1', 'Profesi', 'S-2', 'S-3'] as const).map((ed) => (
+                  <option key={ed} value={ed}>
+                    {ed}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="fi-field">
+              <label htmlFor="fi-p-age">Usia (opsional)</label>
+              <input
+                id="fi-p-age"
+                type="number"
+                inputMode="numeric"
+                min={18}
+                max={55}
+                placeholder="Mis. 26"
+                className="form-input fi-select fi-num"
+                value={profileAgeInput}
+                onChange={(e) => setProfileAgeInput(e.target.value)}
+              />
+            </div>
+
+            <div className="fi-field">
+              <label htmlFor="fi-p-pathway">Jalur</label>
+              <select
+                id="fi-p-pathway"
+                className="form-input fi-select"
+                value={profilePathway}
+                onChange={(e) => setProfilePathway(e.target.value as MajorPathwayFilter)}
+              >
+                <option value="">Semua jalur</option>
+                <option value="UMUM">Umum</option>
+                <option value="CUMLAUDE">Cumlaude / Terbaik</option>
+                <option value="DISABILITAS">Disabilitas</option>
+                <option value="PAPUA">Putra/i Papua</option>
+              </select>
+            </div>
+
+            <div className="fi-field fi-profile-toggle-field">
+              <span className="fi-field-label-spacer" aria-hidden="true">
+                Syarat
+              </span>
+              <button
+                type="button"
+                aria-pressed={profileNoStr}
+                className={`fi-toggle-chip fi-profile-str-chip ${profileNoStr ? 'active' : ''}`}
+                onClick={() => setProfileNoStr((v) => !v)}
+              >
+                Tanpa STR
+              </button>
+            </div>
+          </div>
+          {activeProfileCount > 0 && (
+            <div className="fi-profile-note">
+              Menyembunyikan formasi yang tidak sesuai profil aktif ({activeProfileCount} filter).
+            </div>
+          )}
+        </div>
+
         {personalMajorInput.trim() && catalogLoading && catalogItems.length === 0 && (
           <div className="fi-loading-inline" role="status">
-            Sedang memuat daftar formasi untuk menghitung ringkasan jurusanmu.
+            Sedang memuat daftar formasi untuk menghitung jatah kursi jurusanmu.
+          </div>
+        )}
+
+        {/* Anti-TMS Variant Selector (Muncul saat kata kunci cocok ke >= 2 nama prodi) */}
+        {personalMajorInput.trim() && matchingVariants.length >= 2 && (
+          <div className="fi-variant-box">
+            <div className="fi-variant-head">
+              <div>
+                <div className="fi-variant-title">
+                  Varian nama prodi cocok ({formatCompactId(matchingVariants.length)})
+                </div>
+                <p className="fi-variant-hint">
+                  Pilih nama prodi persis sesuai ijazah agar hasil tidak tercampur prodi mirip (hindari TMS).
+                </p>
+              </div>
+              {selectedExactMajor && (
+                <button
+                  type="button"
+                  className="fi-active-chip"
+                  onClick={() => setSelectedExactMajor(null)}
+                >
+                  <span>Dikunci: {selectedExactMajor}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </div>
+
+            <div className="fi-variant-list">
+              {(showAllVariants ? matchingVariants.slice(0, 20) : matchingVariants.slice(0, 5)).map((v) => {
+                const isSelected = effectiveExactMajor?.toUpperCase() === v.major.toUpperCase();
+                return (
+                  <button
+                    key={v.major}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`fi-variant-row ${isSelected ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedExactMajor((cur) => (cur?.toUpperCase() === v.major.toUpperCase() ? null : v.major));
+                      setShowAllRecsMobile(false);
+                    }}
+                  >
+                    <div className="fi-variant-main">
+                      <span className="fi-variant-name">{v.major}</span>
+                      <span className="fi-variant-meta fi-num">
+                        {v.primaryLevel} · {formatCompactId(v.formations)} formasi · {v.agencyCount} instansi ·{' '}
+                        {v.breadth}
+                      </span>
+                    </div>
+                    <div className="fi-variant-stats fi-num">
+                      <strong>Jatah {formatDecimalId(v.totalJatahKursi, 0)}</strong>
+                      <span>
+                        #{v.rankInLevel} (Top {v.topPct}%) · Rasio {formatDecimalId(v.bestRatio, 1)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {matchingVariants.length > 5 && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm fi-touch-btn fi-variant-more-btn"
+                onClick={() => setShowAllVariants((v) => !v)}
+              >
+                {showAllVariants
+                  ? 'Tampilkan 5 varian teratas'
+                  : `Lihat varian lainnya (${Math.min(20, matchingVariants.length)} dari ${matchingVariants.length})`}
+              </button>
+            )}
           </div>
         )}
 
@@ -176,37 +477,67 @@ export function FormasiInsightsPanel({
           <div className="fi-personal-result">
             {personalReport.matchedFormations === 0 ? (
               <div className="fi-empty-note">
-                Belum ada formasi pada {insights.eventName} yang cocok dengan &ldquo;{personalReport.query}&rdquo;.
-                Coba kata kunci lebih singkat, misalnya Akuntansi atau Informatika.
+                Belum ada formasi pada {insights.eventName} yang cocok dengan &ldquo;{personalReport.query}&rdquo;
+                {activeProfileCount > 0 ? ' pada filter profil saat ini' : ''}. Coba kata kunci lebih singkat atau
+                longgarkan filter profil.
               </div>
             ) : (
               <>
-                <div className="fi-personal-kpis">
-                  <div>
-                    <span>Formasi cocok</span>
-                    <strong className="fi-num">{formatCompactId(personalReport.matchedFormations)}</strong>
+                <div className="fi-personal-summary-bar">
+                  <div className="fi-personal-summary-title">
+                    <strong>{personalReport.exactMajor ?? personalReport.query}</strong>
+                    <span className="tag tag-pass">{personalReport.breadth}</span>
+                    {personalReport.rankInLevel !== null && personalReport.totalInLevel !== null && (
+                      <span className="tag tag-blue fi-num">
+                        Rank #{personalReport.rankInLevel} dari {formatCompactId(personalReport.totalInLevel)} (Top{' '}
+                        {personalReport.topPct}%)
+                      </span>
+                    )}
                   </div>
-                  <div>
-                    <span>Total kursi</span>
-                    <strong className="fi-num">{formatCompactId(personalReport.totalQuota)}</strong>
-                  </div>
-                  <div>
-                    <span>Rerata pesaing</span>
-                    <strong className="fi-num">{formatDecimalId(personalReport.avgCompetingMajors, 1)} jurusan</strong>
-                  </div>
-                  <div>
-                    <span>Rerata skor</span>
+                </div>
+
+                <div className="fi-major-kpis">
+                  <div className="fi-major-kpi-cell">
+                    <span>Total jatah kursi</span>
                     <strong className="fi-num fi-ink-blue">
-                      {formatDecimalId(personalReport.avgOpportunityScore, 1)} / 100
+                      {formatDecimalId(personalReport.totalJatahKursi, 0)}
                     </strong>
+                    <small className="fi-num">dari {formatCompactId(personalReport.totalQuota)} kuota total</small>
                   </div>
-                  <div className="fi-span-mobile-full">
+                  <div className="fi-major-kpi-cell">
+                    <span>Rasio terbaik</span>
+                    <strong className="fi-num">{formatDecimalId(personalReport.bestRatio, 1)}</strong>
+                    <small>kursi per prodi</small>
+                  </div>
+                  <div className="fi-major-kpi-cell">
+                    <span>Pilihan jabatan</span>
+                    <strong className="fi-num">{formatCompactId(personalReport.matchedFormations)}</strong>
+                    <small className="fi-num">di {personalReport.agencyCount} instansi</small>
+                  </div>
+                  <div className="fi-major-kpi-cell">
+                    <span>Jabatan eksklusif</span>
+                    <strong className="fi-num">{formatCompactId(personalReport.exclusiveCount)}</strong>
+                    <small className="fi-num">
+                      {formatCompactId(personalReport.exclusiveQuota)} kursi (≤3 prodi)
+                    </small>
+                  </div>
+                  <div className="fi-major-kpi-cell">
+                    <span>Jalur khusus</span>
+                    <strong className="fi-num">
+                      {formatCompactId(personalReport.specialQuotas.cumlaude)} ·{' '}
+                      {formatCompactId(personalReport.specialQuotas.disabilitas)} ·{' '}
+                      {formatCompactId(personalReport.specialQuotas.papua)}
+                    </strong>
+                    <small>Cumlaude · Disab. · Papua</small>
+                  </div>
+                  <div className="fi-major-kpi-cell">
                     <span>Kisaran gaji</span>
                     <strong className="fi-num">
                       {personalReport.salaryMin || personalReport.salaryMax
-                        ? `${formatMillionsRupiah(personalReport.salaryMin)} s.d. ${formatMillionsRupiah(personalReport.salaryMax)}`
+                        ? `${formatMillionsRupiah(personalReport.salaryMin)} - ${formatMillionsRupiah(personalReport.salaryMax)}`
                         : 'Belum dicantumkan'}
                     </strong>
+                    <small className="fi-num">rerata {formatDecimalId(personalReport.avgCompetingMajors, 1)} prodi</small>
                   </div>
                 </div>
 
@@ -224,11 +555,12 @@ export function FormasiInsightsPanel({
                           className="fi-mini-tier-chip"
                           style={{ borderColor: meta.color, background: meta.softBg, color: meta.color }}
                           onClick={() =>
-                            onDrillDown({
-                              query: personalReport.query,
-                              opportunityTier: tier,
-                              sortBy: 'opportunity_desc',
-                            })
+                            onDrillDown(
+                              buildMajorDrillDown({
+                                opportunityTier: tier,
+                                sortBy: 'ratio_desc',
+                              })
+                            )
                           }
                         >
                           <span className="fi-tier-dot" style={{ background: meta.color }} aria-hidden="true" />
@@ -243,47 +575,106 @@ export function FormasiInsightsPanel({
 
                 {personalReport.topRecommendations.length > 0 && (
                   <div className="fi-top3-wrap">
-                    <div className="fi-sublabel">
-                      Tiga pilihan dengan skor peluang tertinggi untuk {personalReport.query}
+                    <div className="fi-rec-head">
+                      <div className="fi-sublabel" style={{ marginBottom: 0 }}>
+                        Rekomendasi jabatan teratas untuk {personalReport.exactMajor ?? personalReport.query}
+                      </div>
+                      <div className="segmented-group fi-seg-compact" role="tablist" aria-label="Urutkan rekomendasi">
+                        {(
+                          [
+                            { id: 'ratio', label: 'Rasio terbesar' },
+                            { id: 'opportunity', label: 'Skor peluang' },
+                            { id: 'salary', label: 'Gaji tertinggi' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={recSortMode === opt.id}
+                            className={`segmented-btn ${recSortMode === opt.id ? 'active' : ''}`}
+                            onClick={() => setRecSortMode(opt.id)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="fi-top3-grid">
-                      {personalReport.topRecommendations.map((rec) => {
+
+                    <div className="fi-spotlight-grid">
+                      {personalReport.topRecommendations.map((rec, idx) => {
                         const tMeta = OPPORTUNITY_TIER_META[rec.opportunityTier];
+                        const ratio = getFormationSeatRatio(rec);
+                        const isExclusive = rec.competingMajorsCount <= 3;
+                        const hideOnMobile = idx >= 3 && !showAllRecsMobile;
                         return (
-                          <div key={rec.id} className="fi-top3-card">
-                            <div className="fi-top3-head">
+                          <article
+                            key={rec.id}
+                            className={`fi-spotlight-card ${hideOnMobile ? 'fi-mobile-collapsed' : ''}`}
+                          >
+                            <div className="fi-spotlight-badges">
                               <span className={`tag ${tMeta.tagClass}`}>
-                                {tMeta.label}, skor {rec.opportunityScore}
+                                {tMeta.label} · {rec.opportunityScore}
                               </span>
-                              <span className="fi-num fi-top3-quota">{formatCompactId(rec.alokasi)} kursi</span>
+                              {isExclusive && <span className="tag tag-pass">Eksklusif</span>}
+                              {rec.butuhStr && <span className="tag tag-blue">Wajib STR</span>}
                             </div>
-                            <div className="fi-top3-title">{rec.jabatan}</div>
-                            <div className="fi-top3-agency">{rec.instansi}</div>
-                            <div className="fi-top3-meta fi-num">
-                              <span>{rec.competingMajorsCount} jurusan pesaing</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{formatMillionsRupiah(rec.gajiMax ?? rec.gajiMin)}</span>
+                            <div className="fi-spotlight-head">
+                              <h3 className="fi-spotlight-title">{rec.jabatan}</h3>
+                              <div className="fi-spotlight-agency">
+                                {rec.instansi} · Usia {rec.usiaMin}-{rec.usiaMax} th
+                              </div>
                             </div>
-                            <div className="fi-top3-actions">
+                            <div className="fi-spotlight-metrics fi-num">
+                              <div className="fi-spotlight-metric">
+                                <span>Alokasi</span>
+                                <strong>{formatCompactId(rec.alokasi)} kursi</strong>
+                              </div>
+                              <div className="fi-spotlight-metric">
+                                <span>Rasio</span>
+                                <strong style={{ color: ratio >= 10 ? 'var(--status-pass)' : 'var(--ink-primary)' }}>
+                                  {formatDecimalId(ratio, 1)} / prodi
+                                </strong>
+                              </div>
+                              <div className="fi-spotlight-metric">
+                                <span>Gaji maks</span>
+                                <strong>{formatMillionsRupiah(rec.gajiMax ?? rec.gajiMin)}</strong>
+                              </div>
+                            </div>
+                            <div className="fi-spotlight-actions">
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm fi-touch-btn"
+                                className="btn btn-ghost btn-sm fi-touch-btn fi-spotlight-btn-detail"
                                 onClick={() => onInspectFormationById(rec.id)}
                               >
                                 Lihat rincian
                               </button>
                               <button
                                 type="button"
-                                className={`btn btn-sm fi-touch-btn ${bookmarkedIds.has(rec.id) ? 'btn-lime' : 'btn-ghost'}`}
+                                className={`btn btn-sm fi-touch-btn fi-spotlight-btn-save ${
+                                  bookmarkedIds.has(rec.id) ? 'btn-lime' : 'btn-ghost'
+                                }`}
                                 onClick={() => onToggleBookmark(rec.id)}
                               >
                                 {bookmarkedIds.has(rec.id) ? 'Tersimpan' : 'Simpan'}
                               </button>
                             </div>
-                          </div>
+                          </article>
                         );
                       })}
                     </div>
+
+                    {personalReport.topRecommendations.length > 3 && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm fi-touch-btn fi-mobile-expand-btn"
+                        onClick={() => setShowAllRecsMobile((v) => !v)}
+                      >
+                        {showAllRecsMobile
+                          ? 'Tampilkan 3 teratas'
+                          : `Lihat semua (${personalReport.topRecommendations.length})`}
+                      </button>
+                    )}
                   </div>
                 )}
               </>
