@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   detectProvinceBucket,
   extractExtraRequirements,
+  extractMajorOptions,
   filterAndSortSscasnFormations,
   formationRequiresToefl,
+  getMajorDensityTier,
   parseSscasnDatasetPayload,
 } from './sscasnFormationLoader';
+import { AGENCY_REGISTRY, getAgencyMeta } from '../data/agencyIcons';
 
 describe('sscasnFormationLoader', () => {
   it('parses both v1 and v2 compact dictionary-encoded SSCASN datasets', () => {
@@ -235,5 +238,71 @@ describe('sscasnFormationLoader', () => {
     expect(reqs.find((r) => r.key === 'toefl')?.label).toBe('TOEFL ≥450');
     expect(formationRequiresToefl({ butuhStr: false, syarat: ['[Wajib] Sertifikat TOEFL ITP minimal 500'] })).toBe(true);
     expect(formationRequiresToefl({ butuhStr: false, syarat: ['[Wajib] KTP'] })).toBe(false);
+  });
+
+  it('filters by agencyCategory & locationQuery, extracts major index, and resolves all 22 agency icons', () => {
+    const bundle = parseSscasnDatasetPayload({
+      items: [
+        {
+          id: 'k1',
+          jabatan: 'Polisi Kehutanan',
+          instansi: 'Kementerian Kehutanan',
+          unitKerja: 'Balai Gakkum Wilayah Kalimantan',
+          jenjang: 'SLTA',
+          pendidikan: 'SLTA SEDERAJAT | SMK KEHUTANAN',
+          alokasi: 100,
+        },
+        {
+          id: 'l1',
+          jabatan: 'Auditor Ahli Pertama',
+          instansi: 'Badan Pengawasan Keuangan dan Pembangunan',
+          unitKerja: 'Perwakilan BPKP Jawa Tengah',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 AKUNTANSI | S-1 HUKUM',
+          alokasi: 50,
+        },
+      ],
+    });
+
+    const onlyKemen = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      agencyCategory: 'kementerian',
+      formationType: '',
+      sortBy: 'relevant',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(onlyKemen.map((x) => x.id)).toEqual(['k1']);
+
+    const onlyJateng = filterAndSortSscasnFormations(bundle.items, {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      agencyCategory: 'lembaga',
+      locationQuery: 'jawa tengah',
+      formationType: '',
+      sortBy: 'relevant',
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set(),
+    });
+    expect(onlyJateng.map((x) => x.id)).toEqual(['l1']);
+
+    const majors = extractMajorOptions(bundle.items);
+    expect(majors.length).toBe(4);
+    expect(majors[0].name).toBe('SLTA SEDERAJAT');
+
+    expect(getMajorDensityTier(2).tier).toBe('sedikit');
+    expect(getMajorDensityTier(8).tier).toBe('sedang');
+    expect(getMajorDensityTier(25).tier).toBe('ramai');
+
+    expect(AGENCY_REGISTRY.length).toBe(22);
+    expect(getAgencyMeta('Badan Pengawasan Keuangan dan Pembangunan')?.iconUrl).toBe('/assets/instansi/bpkp.webp');
+    expect(getAgencyMeta('Kementerian Imigrasi dan Pemasyarakatan')?.category).toBe('kementerian');
   });
 });

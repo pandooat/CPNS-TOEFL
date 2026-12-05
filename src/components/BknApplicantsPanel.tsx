@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getAgencyMeta } from '../data/agencyIcons';
 import {
   BKN_TIER_META,
   computeBknNationalSummary,
@@ -517,6 +518,17 @@ export function BknApplicantsPanel({
                 <div className="bkn-detail-strip" role="region" aria-label={`Rincian ${selectedRow.name}`}>
                   <div className="bkn-detail-info">
                     <div className="bkn-detail-head">
+                      {getAgencyMeta(selectedRow.name)?.iconUrl && (
+                        <img
+                          src={getAgencyMeta(selectedRow.name)!.iconUrl}
+                          alt=""
+                          width={24}
+                          height={24}
+                          className="bkn-agency-emblem"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
                       <strong>{selectedRow.name}</strong>
                       <span className={`tag tag-${BKN_TIER_META[selectedRow.tier].tone}`}>
                         {formatBknRatio(selectedRow.ratio)}×/kursi ·{' '}
@@ -622,8 +634,23 @@ export function BknApplicantsPanel({
                               onClick={() => onSelectAgency(row.name)}
                               title={`Filter formasi ${row.name}`}
                             >
-                              <strong>{row.shortName}</strong>
-                              {row.shortName !== row.name && <span>{row.name}</span>}
+                              <span className="bkn-agency-cell">
+                                {getAgencyMeta(row.name)?.iconUrl && (
+                                  <img
+                                    src={getAgencyMeta(row.name)!.iconUrl}
+                                    alt=""
+                                    width={22}
+                                    height={22}
+                                    className="bkn-agency-emblem"
+                                    loading="lazy"
+                                    decoding="async"
+                                  />
+                                )}
+                                <span className="bkn-agency-text">
+                                  <strong>{row.shortName}</strong>
+                                  {row.shortName !== row.name && <span>{row.name}</span>}
+                                </span>
+                              </span>
                             </button>
                           </td>
                           <td className="num mono">{formatBknInt(row.seats)}</td>

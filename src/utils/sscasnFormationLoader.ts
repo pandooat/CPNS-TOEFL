@@ -42,10 +42,12 @@ export interface SscasnFilterParams {
   exactMajor?: string;
   educationLevel: string;
   agency: string;
+  agencyCategory?: '' | 'kementerian' | 'lembaga';
   formationType: string;
   opportunityTier?: '' | OpportunityTier;
   applicantAge?: number | null;
   province?: string;
+  locationQuery?: string;
   sortBy:
     | 'relevant'
     | 'ratio_desc'
@@ -119,6 +121,42 @@ export function getFormationSeatRatio(
   item: Pick<SscasnFormationRecord, 'alokasi' | 'competingMajorsCount'>
 ): number {
   return item.alokasi / Math.max(1, item.competingMajorsCount);
+}
+
+export interface MajorOptionSummary {
+  name: string;
+  count: number;
+  quota: number;
+}
+
+export function extractMajorOptions(items: SscasnFormationRecord[]): MajorOptionSummary[] {
+  const map = new Map<string, MajorOptionSummary>();
+  for (const item of items) {
+    for (const raw of splitUniqueMajors(item.pendidikan)) {
+      const key = raw.toUpperCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+        existing.quota += item.alokasi;
+      } else {
+        map.set(key, { name: raw, count: 1, quota: item.alokasi });
+      }
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => b.count - a.count || b.quota - a.quota || a.name.localeCompare(b.name, 'id')
+  );
+}
+
+export type MajorDensityTier = 'sedikit' | 'sedang' | 'ramai';
+
+export function getMajorDensityTier(count: number): {
+  tier: MajorDensityTier;
+  label: string;
+} {
+  if (count <= 3) return { tier: 'sedikit', label: 'Sedikit' };
+  if (count <= 10) return { tier: 'sedang', label: 'Sedang' };
+  return { tier: 'ramai', label: 'Ramai' };
 }
 
 export interface ExtraRequirementBadge {
@@ -521,6 +559,11 @@ export function filterAndSortSscasnFormations(
   const filtered = items.filter((item) => {
     if (params.educationLevel && item.jenjang !== params.educationLevel) return false;
     if (params.agency && item.instansi !== params.agency) return false;
+    if (params.agencyCategory) {
+      const isKementerian = item.instansi.toLowerCase().includes('kementerian');
+      if (params.agencyCategory === 'kementerian' && !isKementerian) return false;
+      if (params.agencyCategory === 'lembaga' && isKementerian) return false;
+    }
     if (params.formationType && item.jenisFormasi !== params.formationType) return false;
     if (params.opportunityTier && item.opportunityTier !== params.opportunityTier) return false;
     if (age !== null && (age < item.usiaMin || age > item.usiaMax)) return false;
@@ -530,6 +573,13 @@ export function filterAndSortSscasnFormations(
     if (params.noStrOnly && item.butuhStr) return false;
     if (params.noToeflOnly && formationRequiresToefl(item)) return false;
     if (params.province && detectProvinceBucket(item.unitKerja) !== params.province) return false;
+    if (params.locationQuery && params.locationQuery.trim()) {
+      const locTokens = params.locationQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const locHay = `${item.unitKerja} ${detectProvinceBucket(item.unitKerja)}`.toLowerCase();
+      for (const lt of locTokens) {
+        if (!locHay.includes(lt)) return false;
+      }
+    }
     if (params.bookmarkedOnly && !params.bookmarkedIds.has(item.id)) return false;
 
     if (exactMajorKey) {
