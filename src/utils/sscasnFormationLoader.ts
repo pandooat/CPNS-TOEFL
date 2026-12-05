@@ -159,6 +159,63 @@ export function getMajorDensityTier(count: number): {
   return { tier: 'ramai', label: 'Ramai' };
 }
 
+const PRESERVED_ACRONYMS = new Set([
+  'S-1', 'S-2', 'S-3', 'D-I', 'D-II', 'D-III', 'D-IV', 'D1', 'D2', 'D3', 'D4',
+  'SLTA', 'SLTP', 'SMA', 'SMK', 'MA', 'MAN', 'STM', 'SMEA', 'SPK', 'SAA',
+  'RI', 'TI', 'IT', 'TIK', 'SDM', 'UPT', 'KPPG', 'BPKP', 'BPK', 'BPS', 'BGN',
+  'BIN', 'BSSN', 'KKP', 'HAM', 'BKKBN', 'CPNS', 'PPPK', 'ASN', 'PNS', 'STR',
+  'TOEFL', 'IELTS', 'SKCK', 'DRH', 'BMI', 'POLRI', 'TNI', 'RSUD', 'RSUP',
+  'PAUD', 'PGSD', 'PGMI', 'BK', 'BKN', 'KUA', 'KPPN', 'DJBC', 'DJP', 'DJPB',
+  'DJKN', 'LPNK', 'BUMN', 'GIS', 'SIG', 'SIM', 'AI', 'UI', 'UX', 'QA', 'HR',
+  'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
+  'SKM', 'SH', 'SE', 'ST', 'SP', 'SI', 'APT', 'DR', 'DRG',
+]);
+
+const LOWERCASE_CONNECTORS = new Set([
+  'dan', 'atau', 'di', 'ke', 'dari', 'pada', 'untuk', 'yang', 'dengan', 'serta', 'dalam', 'terhadap',
+]);
+
+export function formatSscasnDisplayLabel(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  const letters = trimmed.replace(/[^A-Za-z]/g, '');
+  if (!letters) return trimmed;
+  const upperCount = (letters.match(/[A-Z]/g) ?? []).length;
+  // Only normalize predominantly uppercase SSCASN strings; preserve already mixed-case labels
+  if (upperCount / letters.length < 0.72) return trimmed;
+
+  const words = trimmed.split(/\s+/);
+  return words
+    .map((word, idx) =>
+      word
+        .split(/(\/|\(|\)|,|&)/)
+        .map((seg) => {
+          if (!seg || /^(\/|\(|\)|,|&)$/.test(seg)) return seg;
+          const upper = seg.toUpperCase();
+          if (PRESERVED_ACRONYMS.has(upper)) return upper;
+          // Handle degree prefixes like S-1, D-IV, D-III attached with punctuation
+          if (/^[SD]-?(?:I{1,3}|IV|[1-4])$/i.test(seg)) return upper;
+          const lower = seg.toLowerCase();
+          if (idx > 0 && LOWERCASE_CONNECTORS.has(lower)) return lower;
+          // Preserve hyphenated sub-words nicely
+          if (seg.includes('-')) {
+            return seg
+              .split('-')
+              .map((part) => {
+                const pUp = part.toUpperCase();
+                if (PRESERVED_ACRONYMS.has(pUp)) return pUp;
+                const pLow = part.toLowerCase();
+                return pLow ? pLow[0].toUpperCase() + pLow.slice(1) : '';
+              })
+              .join('-');
+          }
+          return lower[0].toUpperCase() + lower.slice(1);
+        })
+        .join('')
+    )
+    .join(' ');
+}
+
 export interface ExtraRequirementBadge {
   key: string;
   label: string;

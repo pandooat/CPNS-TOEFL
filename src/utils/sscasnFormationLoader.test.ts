@@ -4,6 +4,7 @@ import {
   extractExtraRequirements,
   extractMajorOptions,
   filterAndSortSscasnFormations,
+  formatSscasnDisplayLabel,
   formationRequiresToefl,
   getMajorDensityTier,
   parseSscasnDatasetPayload,
@@ -304,5 +305,12 @@ describe('sscasnFormationLoader', () => {
     expect(AGENCY_REGISTRY.length).toBe(22);
     expect(getAgencyMeta('Badan Pengawasan Keuangan dan Pembangunan')?.iconUrl).toBe('/assets/instansi/bpkp.webp');
     expect(getAgencyMeta('Kementerian Imigrasi dan Pemasyarakatan')?.category).toBe('kementerian');
+
+    expect(formatSscasnDisplayLabel('PENELAAH TEKNIS KEBIJAKAN')).toBe('Penelaah Teknis Kebijakan');
+    expect(formatSscasnDisplayLabel('D-IV AKUNTANSI / S-1 SISTEM INFORMASI DAN TEKNIK INFORMATIKA')).toBe(
+      'D-IV Akuntansi / S-1 Sistem Informasi dan Teknik Informatika'
+    );
+    expect(formatSscasnDisplayLabel('SLTA / SMA SEDERAJAT')).toBe('SLTA / SMA Sederajat');
+    expect(formatSscasnDisplayLabel('Polisi Kehutanan Ahli Pertama')).toBe('Polisi Kehutanan Ahli Pertama');
   });
 });

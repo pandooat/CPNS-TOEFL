@@ -41,6 +41,7 @@ import {
   extractMajorOptions,
   filterAndSortSscasnFormations,
   formatRupiahShort,
+  formatSscasnDisplayLabel,
   getMajorDensityTier,
   loadSscasnStaticDataset,
   splitUniqueMajors,
@@ -125,6 +126,7 @@ export function FormasiView({
   const [query, setQuery] = useState(initialQuery);
   const [majorSearchInput, setMajorSearchInput] = useState('');
   const [majorDropdownOpen, setMajorDropdownOpen] = useState(false);
+  const [majorActiveIndex, setMajorActiveIndex] = useState(-1);
   const [exactMajorFilter, setExactMajorFilter] = useState<string>('');
   const [eduFilter, setEduFilter] = useState<string>(initialEducationLevel);
   const [agencyFilter, setAgencyFilter] = useState<string>('');
@@ -384,10 +386,11 @@ export function FormasiView({
     if (exactMajorFilter) {
       chips.push({
         key: 'exactMajor',
-        label: `Jurusan: ${exactMajorFilter}`,
+        label: `Jurusan: ${formatSscasnDisplayLabel(exactMajorFilter)}`,
         onClear: () => {
           setExactMajorFilter('');
           setMajorSearchInput('');
+          setMajorActiveIndex(-1);
         },
       });
     }
@@ -528,7 +531,8 @@ export function FormasiView({
   const handleDrillDown = (params: InsightDrillDownParams) => {
     setQuery(params.query ?? '');
     setExactMajorFilter(params.exactMajor ?? '');
-    setMajorSearchInput(params.exactMajor ?? '');
+    setMajorSearchInput(params.exactMajor ? formatSscasnDisplayLabel(params.exactMajor) : '');
+    setMajorActiveIndex(-1);
     setAgencyFilter(params.agency ?? '');
     setAgencyCategoryFilter('');
     setEduFilter(params.educationLevel ?? '');
@@ -645,7 +649,7 @@ export function FormasiView({
   return (
     <div ref={topRef} className="fi-page-root">
       {/* Header + Event Switcher + KPI Berkontras + Strip 22 Instansi + 2 Tab Utama */}
-      <header className="ledger-panel fi-hero-panel">
+      <header className={`ledger-panel fi-hero-panel ${activeTab === 'catalog' ? 'fi-hero-catalog' : ''}`}>
         <div className="fi-hero-top">
           <div className="fi-hero-copy">
             <h1 className="fi-h1">Formasi &amp; Keketatan CPNS 2026</h1>
@@ -932,27 +936,52 @@ export function FormasiView({
                     aria-expanded={majorDropdownOpen}
                     aria-controls="fi-major-listbox"
                     aria-autocomplete="list"
+                    aria-activedescendant={
+                      majorDropdownOpen && majorActiveIndex >= 0
+                        ? `fi-major-opt-${majorActiveIndex}`
+                        : undefined
+                    }
                     className="form-input fi-major-input"
-                    placeholder="Ketik jurusan (mis. Hukum, Akuntansi, Komputer, SLTA)"
+                    placeholder="Cari jurusan (mis. Hukum, Akuntansi, SLTA)"
                     value={majorSearchInput}
                     onFocus={() => setMajorDropdownOpen(true)}
                     onChange={(e) => {
                       const val = e.target.value;
                       setMajorSearchInput(val);
                       setMajorDropdownOpen(true);
+                      setMajorActiveIndex(-1);
                       if (!val.trim()) {
                         setExactMajorFilter('');
                       }
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (!majorDropdownOpen) {
+                          setMajorDropdownOpen(true);
+                          setMajorActiveIndex(0);
+                        } else if (matchingMajorOptions.length > 0) {
+                          setMajorActiveIndex((idx) => (idx + 1) % matchingMajorOptions.length);
+                        }
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (majorDropdownOpen && matchingMajorOptions.length > 0) {
+                          setMajorActiveIndex((idx) =>
+                            idx <= 0 ? matchingMajorOptions.length - 1 : idx - 1
+                          );
+                        }
+                      } else if (e.key === 'Escape') {
                         setMajorDropdownOpen(false);
+                        setMajorActiveIndex(-1);
                       } else if (e.key === 'Enter' && matchingMajorOptions.length > 0) {
                         e.preventDefault();
-                        const top = matchingMajorOptions[0];
-                        setExactMajorFilter(top.name);
-                        setMajorSearchInput(top.name);
+                        const picked =
+                          matchingMajorOptions[majorActiveIndex >= 0 ? majorActiveIndex : 0] ??
+                          matchingMajorOptions[0];
+                        setExactMajorFilter(picked.name);
+                        setMajorSearchInput(formatSscasnDisplayLabel(picked.name));
                         setMajorDropdownOpen(false);
+                        setMajorActiveIndex(-1);
                       }
                     }}
                   />
@@ -964,6 +993,7 @@ export function FormasiView({
                       onClick={() => {
                         setMajorSearchInput('');
                         setExactMajorFilter('');
+                        setMajorActiveIndex(-1);
                       }}
                     >
                       ×
@@ -973,20 +1003,28 @@ export function FormasiView({
 
                 {majorDropdownOpen && matchingMajorOptions.length > 0 && (
                   <ul id="fi-major-listbox" role="listbox" className="fi-major-dropdown">
-                    {matchingMajorOptions.map((opt) => {
+                    {matchingMajorOptions.map((opt, idx) => {
                       const isPicked = exactMajorFilter.toUpperCase() === opt.name.toUpperCase();
+                      const isHighlighted = idx === majorActiveIndex;
                       return (
-                        <li key={opt.name} role="option" aria-selected={isPicked}>
+                        <li
+                          key={opt.name}
+                          id={`fi-major-opt-${idx}`}
+                          role="option"
+                          aria-selected={isPicked || isHighlighted}
+                        >
                           <button
                             type="button"
-                            className={`fi-major-option ${isPicked ? 'active' : ''}`}
+                            className={`fi-major-option ${isPicked ? 'active' : ''} ${isHighlighted ? 'is-highlighted' : ''}`}
+                            onMouseEnter={() => setMajorActiveIndex(idx)}
                             onClick={() => {
                               setExactMajorFilter(opt.name);
-                              setMajorSearchInput(opt.name);
+                              setMajorSearchInput(formatSscasnDisplayLabel(opt.name));
                               setMajorDropdownOpen(false);
+                              setMajorActiveIndex(-1);
                             }}
                           >
-                            <span className="fi-major-opt-name">{opt.name}</span>
+                            <span className="fi-major-opt-name">{formatSscasnDisplayLabel(opt.name)}</span>
                             <span className="fi-major-opt-meta fi-num">
                               {formatCompactId(opt.count)} formasi · {formatCompactId(opt.quota)} kursi
                             </span>
@@ -1388,7 +1426,10 @@ export function FormasiView({
                 const bknMeta = agencyBkn ? BKN_TIER_META[agencyBkn.tier] : null;
                 const majorsList = splitUniqueMajors(item.pendidikan);
                 const majorDensity = getMajorDensityTier(item.competingMajorsCount);
-                const previewMajors = majorsList.slice(0, 3).join(' / ');
+                const previewMajors = majorsList
+                  .slice(0, 3)
+                  .map((m) => formatSscasnDisplayLabel(m))
+                  .join(' / ');
                 const remainingMajors = Math.max(0, majorsList.length - 3);
 
                 return (
@@ -1431,7 +1472,7 @@ export function FormasiView({
                         </span>
                       </div>
 
-                      <h3 className="fi-card-title">{item.jabatan}</h3>
+                      <h3 className="fi-card-title">{formatSscasnDisplayLabel(item.jabatan)}</h3>
 
                       <div className="fi-card-unit-row" title={item.unitKerja}>
                         <svg
@@ -1611,7 +1652,7 @@ export function FormasiView({
                     </span>
                   </div>
                   <h2 id="fi-modal-title" className="fi-sheet-title">
-                    {detailRecord.jabatan}
+                    {formatSscasnDisplayLabel(detailRecord.jabatan)}
                   </h2>
                 </div>
                 <button
@@ -1717,7 +1758,7 @@ export function FormasiView({
                 <div className="fi-sheet-major-tags">
                   {detailMajors.map((mj) => (
                     <span key={mj} className="fi-sheet-major-tag">
-                      {mj}
+                      {formatSscasnDisplayLabel(mj)}
                     </span>
                   ))}
                 </div>
