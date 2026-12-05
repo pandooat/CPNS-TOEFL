@@ -44,3 +44,17 @@ Loader di `src/utils/sscasnFormationLoader.ts` otomatis membaca `/data-formasi/f
   ]
 }
 ```
+
+---
+
+## Statistik Pelamar BKN per Instansi (`public/data-formasi/bkn-stats.json`)
+
+Panel **Pendaftar & Persaingan per Instansi** pada `/formasi` membaca langsung `/data-formasi/bkn-stats.json` melalui `src/utils/bknApplicantStats.ts`.
+
+Setiap kali BKN merilis data pelamar terbaru, cukup perbarui:
+- `releasedAt`, `releasedLabel` (tanggal & jam rilis terbaru)
+- `previousAt`, `previousLabel` (tanggal pembanding sebelumnya)
+- `source` (sumber rilis resmi)
+- `agencies[]`: perbarui `applicantsPrev`, `applicantsNow`, `submitted`, dan `seats` untuk masing-masing instansi.
+
+Seluruh 4 kartu KPI nasional, 3 grafik (Keketatan, Volume & Submit, Lonjakan), tabel persaingan, sortir `Persaingan BKN terendah`, dan badge rasio BKN pada kartu formasi otomatis mengikuti file ini tanpa perlu mengubah kode UI.

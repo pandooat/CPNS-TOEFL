@@ -28,6 +28,18 @@ import {
   type SscasnDatasetBundle,
   type SscasnFormationRecord,
 } from '../utils/sscasnFormationLoader';
+import {
+  BKN_TIER_META,
+  buildBknAgencyLookup,
+  buildBknRatioMap,
+  enrichBknAgencyRows,
+  findAgencyBknStat,
+  formatBknRatio,
+  loadBknApplicantStats,
+  normalizeAgencyKey,
+  type BknStatsBundle,
+} from '../utils/bknApplicantStats';
+import { BknApplicantsPanel } from './BknApplicantsPanel';
 import { FormasiInsightsPanel, type InsightDrillDownParams } from './FormasiInsightsPanel';
 import { LockIcon } from './Icons';
 
@@ -73,6 +85,7 @@ export function FormasiView({
   const [datasetBundle, setDatasetBundle] = useState<SscasnDatasetBundle | null>(null);
   const [datasetLoading, setDatasetLoading] = useState(true);
   const [datasetError, setDatasetError] = useState(false);
+  const [bknBundle, setBknBundle] = useState<BknStatsBundle | null>(null);
 
   // Catalog Filters
   const [query, setQuery] = useState(initialQuery);
@@ -84,7 +97,14 @@ export function FormasiView({
   const [applicantAgeFilter, setApplicantAgeFilter] = useState<number | null>(null);
   const [provinceFilter, setProvinceFilter] = useState<string>('');
   const [sortBy, setSortBy] = useState<
-    'relevant' | 'ratio_desc' | 'opportunity_desc' | 'majors_asc' | 'salary_desc' | 'quota_desc' | 'age_desc'
+    | 'relevant'
+    | 'ratio_desc'
+    | 'opportunity_desc'
+    | 'majors_asc'
+    | 'salary_desc'
+    | 'quota_desc'
+    | 'age_desc'
+    | 'bkn_ratio_asc'
   >('relevant');
   const [onlySalary, setOnlySalary] = useState(false);
   const [disabilityOnly, setDisabilityOnly] = useState(false);
@@ -121,7 +141,23 @@ export function FormasiView({
 
   useEffect(() => {
     void fetchInsights(false);
+    void loadBknApplicantStats().then((res) => {
+      if (res) setBknBundle(res);
+    });
   }, [fetchInsights]);
+
+  const bknEnrichedRows = useMemo(
+    () => (bknBundle ? enrichBknAgencyRows(bknBundle) : []),
+    [bknBundle]
+  );
+  const bknAgencyLookup = useMemo(
+    () => buildBknAgencyLookup(bknEnrichedRows),
+    [bknEnrichedRows]
+  );
+  const bknRatioMap = useMemo(
+    () => buildBknRatioMap(bknEnrichedRows),
+    [bknEnrichedRows]
+  );
 
   const activeEventMeta = useMemo(() => {
     if (!insightsBundle) return null;
@@ -204,6 +240,7 @@ export function FormasiView({
       applicantAge: applicantAgeFilter,
       province: provinceFilter,
       sortBy,
+      bknRatioByAgency: bknRatioMap,
       onlyWithSalary: onlySalary,
       disabilityOnly,
       butuhStrOnly,
@@ -223,6 +260,7 @@ export function FormasiView({
     applicantAgeFilter,
     provinceFilter,
     sortBy,
+    bknRatioMap,
     onlySalary,
     disabilityOnly,
     butuhStrOnly,
@@ -653,6 +691,7 @@ export function FormasiView({
                     onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                   >
                     <option value="relevant">Bawaan</option>
+                    {bknBundle && <option value="bkn_ratio_asc">Persaingan BKN terendah</option>}
                     <option value="ratio_desc">Rasio kursi/prodi terbesar</option>
                     <option value="opportunity_desc">Skor peluang tertinggi</option>
                     <option value="majors_asc">Pesaing jurusan tersedikit</option>
@@ -745,6 +784,28 @@ export function FormasiView({
         <div className="ledger-panel fi-toast" role="status">
           {targetToast}
         </div>
+      )}
+
+      {/* Panel Infografis & Persaingan Pelamar BKN (Event Utama CPNS 2026) */}
+      {bknBundle && (activeEventMeta?.isPrimary ?? selectedEventId === DEFAULT_EVENT_ID) && (
+        <BknApplicantsPanel
+          bundle={bknBundle}
+          defaultOpen={activeTab === 'insights'}
+          onSelectAgency={(agencyName) => {
+            const targetKey = normalizeAgencyKey(agencyName);
+            const matchedCatalogAgency =
+              datasetBundle?.agencies.find(
+                (ag) =>
+                  normalizeAgencyKey(ag.name) === targetKey ||
+                  normalizeAgencyKey(ag.name).includes(targetKey) ||
+                  targetKey.includes(normalizeAgencyKey(ag.name))
+              )?.name ?? agencyName;
+            handleDrillDown({
+              agency: matchedCatalogAgency,
+              sortBy: 'opportunity_desc',
+            });
+          }}
+        />
       )}
 
       {/* TAB 1: RINGKASAN DATA */}
@@ -857,6 +918,8 @@ export function FormasiView({
                 const isSaved = bookmarkSet.has(item.id);
                 const seatRatio = getFormationSeatRatio(item);
                 const isExclusive = item.competingMajorsCount <= 3;
+                const agencyBkn = findAgencyBknStat(bknAgencyLookup, item.instansi);
+                const bknMeta = agencyBkn ? BKN_TIER_META[agencyBkn.tier] : null;
                 return (
                   <article key={item.id} className="ledger-panel fi-card">
                     <div className="fi-card-badges">
@@ -865,6 +928,11 @@ export function FormasiView({
                       <span className={`tag ${tMeta.tagClass}`}>
                         {tMeta.label} · {item.opportunityScore}
                       </span>
+                      {agencyBkn && bknMeta && (
+                        <span className={`tag tag-${bknMeta.tone} mono`}>
+                          Instansi {formatBknRatio(agencyBkn.ratio)}× · {bknMeta.shortLabel}
+                        </span>
+                      )}
                       {isExclusive && <span className="tag tag-pass">Eksklusif</span>}
                       {item.butuhStr && <span className="tag">Wajib STR</span>}
                     </div>
@@ -895,11 +963,13 @@ export function FormasiView({
                         </strong>
                       </div>
                       <div>
-                        <span>Submit BKN</span>
+                        <span>{item.submitBkn !== null ? 'Submit BKN' : 'Persaingan BKN'}</span>
                         <strong>
                           {item.submitBkn !== null
                             ? `${formatCompactId(item.submitBkn)} (1:${Math.max(1, Math.round(item.submitBkn / item.alokasi))})`
-                            : 'Belum dirilis'}
+                            : agencyBkn
+                              ? `${formatBknRatio(agencyBkn.ratio)}×/kursi (${agencyBkn.shortName})`
+                              : 'Belum dirilis'}
                         </strong>
                       </div>
                     </div>

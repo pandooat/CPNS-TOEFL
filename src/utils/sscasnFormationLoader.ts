@@ -53,7 +53,9 @@ export interface SscasnFilterParams {
     | 'quota_desc'
     | 'age_desc'
     | 'opportunity_desc'
-    | 'majors_asc';
+    | 'majors_asc'
+    | 'bkn_ratio_asc';
+  bknRatioByAgency?: ReadonlyMap<string, number>;
   onlyWithSalary: boolean;
   disabilityOnly: boolean;
   butuhStrOnly?: boolean;
@@ -572,6 +574,24 @@ export function filterAndSortSscasnFormations(
   }
   if (params.sortBy === 'age_desc') {
     return [...filtered].sort((a, b) => b.usiaMax - a.usiaMax);
+  }
+  if (params.sortBy === 'bkn_ratio_asc' && params.bknRatioByAgency) {
+    const ratioMap = params.bknRatioByAgency;
+    const lookupRatio = (instansi: string): number => {
+      const key = instansi.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const exact = ratioMap.get(key);
+      if (exact !== undefined) return exact;
+      for (const [k, v] of ratioMap.entries()) {
+        if (k.length >= 10 && (key.includes(k) || k.includes(key))) return v;
+      }
+      return Number.POSITIVE_INFINITY;
+    };
+    return [...filtered].sort(
+      (a, b) =>
+        lookupRatio(a.instansi) - lookupRatio(b.instansi) ||
+        b.alokasi - a.alokasi ||
+        b.opportunityScore - a.opportunityScore
+    );
   }
   return filtered;
 }
