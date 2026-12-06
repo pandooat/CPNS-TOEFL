@@ -30,6 +30,12 @@ const CPNS_S4_CONFIG: ExamLaunchConfig = {
   examSet: 4,
 };
 
+const CPNS_S5_CONFIG: ExamLaunchConfig = {
+  ...CPNS_S1_CONFIG,
+  title: 'Tryout Akbar SKD CPNS 2026 Sesi 5',
+  examSet: 5,
+};
+
 const TOEFL_S1_CONFIG: ExamLaunchConfig = {
   title: 'TOEFL ITP Prediction Sesi 1 (60 Soal · 50 Menit)',
   mode: 'cat',
@@ -128,6 +134,7 @@ describe('accessControl (Guest 1x tryout total -> Google Login -> Full-Page Biod
       'session_2',
       'session_3',
       'session_4',
+      'session_5',
       'skb_pack',
       'subtest_practice',
       'tiu_2026_pack',
@@ -148,17 +155,19 @@ describe('accessControl (Guest 1x tryout total -> Google Login -> Full-Page Biod
     if (!dash.allowed) expect(dash.reason).toBe('PROFILE_INCOMPLETE');
   });
 
-  it('unlocks 100% of CPNS (Sesi 1-4, TIU 2026), TOEFL, Materi, Rumus & Dashboard VIP after biodata complete', () => {
+  it('unlocks 100% of CPNS (Sesi 1-5, TIU 2026), TOEFL, Materi, Rumus & Dashboard VIP after biodata complete', () => {
     expect(isVipMember(VIP_PARTICIPANT)).toBe(true);
-    for (const cfg of [CPNS_S1_CONFIG, CPNS_S2_CONFIG, CPNS_S3_CONFIG, CPNS_S4_CONFIG, TOEFL_S1_CONFIG, TIU2026_CONFIG]) {
+    for (const cfg of [CPNS_S1_CONFIG, CPNS_S2_CONFIG, CPNS_S3_CONFIG, CPNS_S4_CONFIG, CPNS_S5_CONFIG, TOEFL_S1_CONFIG, TIU2026_CONFIG]) {
       expect(evaluateExamLaunchAccess(cfg, VIP_PARTICIPANT, [COMPLETED_FIRST_SESSION], true).allowed).toBe(true);
     }
-    for (const key of ['materials', 'mnemonics', 'participant_dashboard', 'session_2', 'session_3', 'session_4', 'tiu_2026_pack'] as const) {
+    for (const key of ['materials', 'mnemonics', 'participant_dashboard', 'session_2', 'session_3', 'session_4', 'session_5', 'tiu_2026_pack'] as const) {
       expect(evaluateFeatureAccess(key, VIP_PARTICIPANT).allowed).toBe(true);
     }
-    // Guest cannot launch Sesi 4 directly
+    // Guest cannot launch Sesi 4 or Sesi 5 directly
     const guestS4 = evaluateExamLaunchAccess(CPNS_S4_CONFIG, null, [], false);
     expect(guestS4.allowed).toBe(false);
+    const guestS5 = evaluateExamLaunchAccess(CPNS_S5_CONFIG, null, [], false);
+    expect(guestS5.allowed).toBe(false);
   });
 
   it('keeps Bank Soal & Import Soal strictly hidden for everyone except Superadmin', () => {

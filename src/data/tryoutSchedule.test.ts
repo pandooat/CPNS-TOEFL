@@ -14,9 +14,11 @@ describe('tryoutSchedule', () => {
     const toefl = getUpcomingTryouts('TOEFL', fixedNow);
 
     expect(skd).toHaveLength(3);
-    expect(skd.map((item) => item.sessionNumber)).toEqual([5, 6, 7]);
+    expect(skd.map((item) => item.sessionNumber)).toEqual([6, 7, 8]);
     expect(skb).toHaveLength(2);
+    expect(skb.map((item) => item.sessionNumber)).toEqual([5, 6]);
     expect(toefl).toHaveLength(2);
+    expect(toefl.map((item) => item.sessionNumber)).toEqual([5, 6]);
 
     for (const item of [...skd, ...skb, ...toefl]) {
       expect(Date.parse(item.releaseDateIso)).toBeGreaterThan(fixedNow.getTime());

@@ -7,7 +7,7 @@ export type InlineMathToken =
   | { type: 'sup'; base: string; exponent: string }
   | { type: 'sqrt'; content: InlineMathToken[] }
   | { type: 'arrow'; symbol: '→' | '⇒' }
-  | { type: 'op'; symbol: '×' | '·' | '≥' | '≤' | '≠' | '=' };
+  | { type: 'op'; symbol: '×' | '·' | '≥' | '≤' | '≠' | '=' | '¬' };
 
 export type FormulaBlock =
   | { kind: 'paragraph'; tokens: InlineMathToken[] }
@@ -288,7 +288,7 @@ function findNextFraction(text: string, fromIdx: number): FractionMatch | null {
 }
 
 const INLINE_SEGMENT_RE =
-  /(sqrt\([^()]+\)|√\([^()]+\)|√\d+(?:[.,]\d+)?|=>|->|>=|<=|!=|([A-Za-z0-9)])\^(\d+|[a-zA-Z])|\b([Vvntxyab]\d|Un|Sn)\b|(?<=[\d)%A-Z])\s+x\s+(?=[\d(A-Z])|(?<=[a-z]\d)\.(?=[a-z]\d))/g;
+  /(sqrt\([^()]+\)|√\([^()]+\)|√\d+(?:[.,]\d+)?|=>|->|>=|<=|!=|~(?!\d)(?=[A-Za-z(])|([A-Za-z0-9)])\^(\d+|[a-zA-Z])|\b([Vvntxyab]\d|Un|Sn)\b|(?<=[\d)%A-Z])\s+x\s+(?=[\d(A-Z])|(?<=[a-z]\d)\.(?=[a-z]\d))/g;
 
 function tokenizePlainSegment(segment: string): InlineMathToken[] {
   if (!segment) return [];
@@ -318,6 +318,8 @@ function tokenizePlainSegment(segment: string): InlineMathToken[] {
       tokens.push({ type: 'op', symbol: '≤' });
     } else if (full === '!=') {
       tokens.push({ type: 'op', symbol: '≠' });
+    } else if (full === '~') {
+      tokens.push({ type: 'op', symbol: '¬' });
     } else if (m[2] && m[3]) {
       tokens.push({ type: 'sup', base: m[2], exponent: m[3] });
     } else if (m[4]) {
@@ -417,24 +419,75 @@ export function parseStructuredFormulaBlocks(
   }
 
   if (variant === 'trick') {
-    // Detect explicit multi-step breakdown: "Langkah 1: ... Langkah 2: ..."
+    // 1. Detect explicit multi-step breakdown: "Langkah 1: ... | Langkah 2: ..."
     const stepMatches = [...cleaned.matchAll(/Langkah\s+(\d+)\s*:\s*/gi)];
     if (stepMatches.length >= 2) {
       const firstPos = stepMatches[0].index ?? 0;
-      const introStr = cleaned.slice(0, firstPos).trim();
+      const introStr = cleaned
+        .slice(0, firstPos)
+        .replace(/[\s|]+$/, '')
+        .trim();
       const steps = stepMatches.map((m, idx) => {
         const start = (m.index ?? 0) + m[0].length;
         const end =
           idx + 1 < stepMatches.length ? (stepMatches[idx + 1].index ?? cleaned.length) : cleaned.length;
+        const body = cleaned
+          .slice(start, end)
+          .replace(/^\s*\|\s*/, '')
+          .replace(/\s*\|\s*$/, '')
+          .trim();
         return {
           label: `Langkah ${m[1]}`,
-          tokens: tokenizeInlineMath(cleaned.slice(start, end).trim()),
+          tokens: tokenizeInlineMath(body),
         };
       });
       return {
         kind: 'steps',
         intro: introStr ? tokenizeInlineMath(introStr) : undefined,
         steps,
+      };
+    }
+
+    // 2. Detect inline numbered trick steps: "(1) ... (2) ..." or "(1) ...; (2) ..."
+    const inlineNumMatches = [...cleaned.matchAll(/\((\d+)\)\s+/g)];
+    if (inlineNumMatches.length >= 2) {
+      const nums = inlineNumMatches.map((m) => Number(m[1]));
+      const isSequential = nums[0] === 1 && nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+      if (isSequential) {
+        const firstPos = inlineNumMatches[0].index ?? 0;
+        const introStr = cleaned
+          .slice(0, firstPos)
+          .replace(/[:;\s|]+$/, '')
+          .trim();
+        const steps = inlineNumMatches.map((m, idx) => {
+          const start = (m.index ?? 0) + m[0].length;
+          const end =
+            idx + 1 < inlineNumMatches.length
+              ? (inlineNumMatches[idx + 1].index ?? cleaned.length)
+              : cleaned.length;
+          const body = cleaned
+            .slice(start, end)
+            .replace(/[\s;|]+$/, '')
+            .trim();
+          return {
+            label: `Langkah ${m[1]}`,
+            tokens: tokenizeInlineMath(body),
+          };
+        });
+        return {
+          kind: 'steps',
+          intro: introStr ? tokenizeInlineMath(introStr) : undefined,
+          steps,
+        };
+      }
+    }
+
+    // 3. Top-level pipe-separated quick clauses in fastTrick
+    const trickClauses = splitTopLevelPipes(cleaned);
+    if (trickClauses.length >= 2) {
+      return {
+        kind: 'clauses',
+        items: trickClauses.map((clause) => tokenizeInlineMath(clause)),
       };
     }
   }

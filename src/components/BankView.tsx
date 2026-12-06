@@ -72,7 +72,7 @@ export function BankView({
 }: BankViewProps) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | ExamCategory>('ALL');
-  const [selectedSet, setSelectedSet] = useState<'ALL' | '1' | '2' | '3' | '4' | 'TIU2026'>('ALL');
+  const [selectedSet, setSelectedSet] = useState<'ALL' | '1' | '2' | '3' | '4' | '5' | 'TIU2026'>('ALL');
   const [selectedLevel, setSelectedLevel] = useState<'ALL' | CognitiveLevel>('ALL');
   const [editing, setEditing] = useState<UniversalQuestion | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -276,14 +276,15 @@ export function BankView({
               className="select"
               value={selectedSet}
               onChange={(e) =>
-                setSelectedSet(e.target.value as 'ALL' | '1' | '2' | '3' | '4' | 'TIU2026')
+                setSelectedSet(e.target.value as 'ALL' | '1' | '2' | '3' | '4' | '5' | 'TIU2026')
               }
             >
               <option value="ALL">Semua Sesi</option>
               <option value="1">Sesi 1</option>
               <option value="2">Sesi 2</option>
               <option value="3">Sesi 3</option>
-              <option value="4">Sesi 4 (SKD FR 2024 + 2026)</option>
+              <option value="4">Sesi 4 (SKD, SKB &amp; TOEFL)</option>
+              <option value="5">Sesi 5 (SKD HOTS 2026)</option>
               <option value="TIU2026">Update TIU 2026 (30 Soal)</option>
             </select>
           </div>

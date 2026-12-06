@@ -33,7 +33,7 @@ export type ErrorTag =
   | 'Logika Audit/Hitungan'
   | 'Kurang Teliti';
 
-export type ExamSetNumber = 1 | 2 | 3 | 4;
+export type ExamSetNumber = 1 | 2 | 3 | 4 | 5;
 
 export interface QuestionOption {
   label: string; // 'A' | 'B' | 'C' | 'D' | 'E'
@@ -44,7 +44,7 @@ export interface QuestionOption {
 
 export interface UniversalQuestion {
   id: string;
-  examSet?: ExamSetNumber; // Official simulation session (Sesi 1, Sesi 2, Sesi 3, Sesi 4)
+  examSet?: ExamSetNumber; // Official simulation session (Sesi 1, Sesi 2, Sesi 3, Sesi 4, Sesi 5)
   difficultyLevel?: CognitiveLevel; // LOTS (C1-C2), MOTS (C3), HOTS (C4), HOTS_PLUS (C5-C6)
   bloomCode?: BloomLevel; // Anderson & Krathwohl revised Bloom taxonomy code
   category: ExamCategory;

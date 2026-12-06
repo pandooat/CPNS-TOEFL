@@ -175,13 +175,15 @@ export function App() {
         ? initialQuery.type
         : 'skd_real',
     examSet:
-      initialQuery.set === '4'
-        ? 4
-        : initialQuery.set === '3'
-          ? 3
-          : initialQuery.set === '2'
-            ? 2
-            : 1,
+      initialQuery.set === '5'
+        ? 5
+        : initialQuery.set === '4'
+          ? 4
+          : initialQuery.set === '3'
+            ? 3
+            : initialQuery.set === '2'
+              ? 2
+              : 1,
   });
   const [formasiPreset, setFormasiPreset] = useState<{
     query: string;

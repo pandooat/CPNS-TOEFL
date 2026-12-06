@@ -619,3 +619,243 @@ export function drawTriBarsCell(
     </g>
     ${barEls}`;
 }
+
+/* ---------------- LEGACY SESI 1-3 FIGURAL OPTION CARD BUILDERS (12 QUESTIONS) ---------------- */
+
+type CornerQuad = 'TL' | 'TR' | 'BL' | 'BR';
+
+const LEGACY_QUAD_CENTERS: Record<CornerQuad, [number, number]> = {
+  TL: [23, 23],
+  TR: [61, 23],
+  BL: [23, 61],
+  BR: [61, 61],
+};
+
+// S1 tiu-5: 2x2 grid with red circle & black triangle
+export function optLegacyTiu5(circlePos: CornerQuad, triPos: CornerQuad, label: string): string {
+  const [cx, cy] = LEGACY_QUAD_CENTERS[circlePos];
+  const [tx, ty] = LEGACY_QUAD_CENTERS[triPos];
+  const sameCell = circlePos === triPos;
+  const cX = sameCell ? cx - 6 : cx;
+  const tX = sameCell ? tx + 6 : tx;
+  return wrapOptSvg(
+    `<line x1="42" y1="4" x2="42" y2="80" stroke="#D8D2C5" stroke-width="1.2"/>
+     <line x1="4" y1="42" x2="80" y2="42" stroke="#D8D2C5" stroke-width="1.2"/>
+     <circle cx="${cX}" cy="${cy}" r="8" fill="#A62626"/>
+     <polygon points="${tX},${ty - 8} ${tX + 8},${ty + 8} ${tX - 8},${ty + 8}" fill="#171A1F"/>`,
+    label
+  );
+}
+
+// S1 tiu-12: Odd-one-out asymmetric F flag with red dot
+export function optLegacyOddF(mode: 'rot0' | 'rot90' | 'rot180' | 'rot270' | 'mirror', label: string): string {
+  const glyph = `<path d="M27,65 V23 H57 M27,43 H43" fill="none" stroke="#171A1F" stroke-width="5.5" stroke-linecap="square"/>
+    <circle cx="59" cy="23" r="5.5" fill="#A62626"/>`;
+  let transform = '';
+  if (mode === 'rot90') transform = 'rotate(90 42 42)';
+  else if (mode === 'rot180') transform = 'rotate(180 42 42)';
+  else if (mode === 'rot270') transform = 'rotate(270 42 42)';
+  else if (mode === 'mirror') transform = 'translate(84,0) scale(-1,1)';
+  return wrapOptSvg(transform ? `<g transform="${transform}">${glyph}</g>` : glyph, label);
+}
+
+// S1 tiu-34 & tiu-35: Single geometric shape (triangle, square, pentagon, circle) with red/black/empty fill
+export function optLegacyShapeFill(
+  shape: 'triangle' | 'square' | 'pentagon' | 'circle',
+  fillMode: 'red' | 'black' | 'empty',
+  label: string
+): string {
+  const fill = fillMode === 'red' ? '#A62626' : fillMode === 'black' ? '#171A1F' : 'none';
+  const sw = fillMode === 'empty' ? '2.6' : '2';
+  let el = '';
+  if (shape === 'circle') {
+    el = `<circle cx="42" cy="42" r="22" fill="${fill}" stroke="#171A1F" stroke-width="${sw}"/>`;
+  } else if (shape === 'square') {
+    el = `<rect x="20" y="20" width="44" height="44" fill="${fill}" stroke="#171A1F" stroke-width="${sw}"/>`;
+  } else if (shape === 'triangle') {
+    el = `<polygon points="42,18 66,64 18,64" fill="${fill}" stroke="#171A1F" stroke-width="${sw}"/>`;
+  } else {
+    el = `<polygon points="${regularPolygonPoints(5, 42, 43, 24, -90)}" fill="${fill}" stroke="#171A1F" stroke-width="${sw}"/>`;
+  }
+  return wrapOptSvg(el, label);
+}
+
+// S2 s2-tiu-32: Center rotating red arrow + corner black square on 2x2 grid
+export function optLegacyArrowCorner(
+  arrowDeg: 0 | 90 | 180 | 270,
+  squareCorner: CornerQuad,
+  label: string
+): string {
+  const sqPos: Record<CornerQuad, [number, number]> = {
+    TL: [11, 11],
+    TR: [60, 11],
+    BL: [11, 60],
+    BR: [60, 60],
+  };
+  const [sx, sy] = sqPos[squareCorner];
+  return wrapOptSvg(
+    `<line x1="42" y1="4" x2="42" y2="80" stroke="#D8D2C5" stroke-width="1.1"/>
+     <line x1="4" y1="42" x2="80" y2="42" stroke="#D8D2C5" stroke-width="1.1"/>
+     <g transform="rotate(${arrowDeg} 42 42)">
+       <line x1="42" y1="42" x2="42" y2="23" stroke="#A62626" stroke-width="3.6" stroke-linecap="round"/>
+       <polygon points="42,12 49,24 35,24" fill="#A62626"/>
+     </g>
+     <rect x="${sx}" y="${sy}" width="13" height="13" fill="#171A1F"/>`,
+    label
+  );
+}
+
+// S2 s2-tiu-33: Nested outer/inner shape swap
+export function optLegacyNestedSwap(
+  outerShape: 'triangle' | 'square' | 'circle',
+  outerFill: 'red' | 'empty',
+  innerShape: 'square' | 'triangle' | 'diamond',
+  innerFill: 'white' | 'red',
+  label: string
+): string {
+  const oFill = outerFill === 'red' ? '#A62626' : 'none';
+  const iFill = innerFill === 'red' ? '#A62626' : '#FFFDF9';
+  let outerEl = '';
+  if (outerShape === 'triangle') {
+    outerEl = `<polygon points="42,12 72,68 12,68" fill="${oFill}" stroke="#171A1F" stroke-width="2.2"/>`;
+  } else if (outerShape === 'square') {
+    outerEl = `<rect x="14" y="14" width="56" height="56" fill="${oFill}" stroke="#171A1F" stroke-width="2.2"/>`;
+  } else {
+    outerEl = `<circle cx="42" cy="42" r="28" fill="${oFill}" stroke="#171A1F" stroke-width="2.2"/>`;
+  }
+
+  const cy = outerShape === 'triangle' ? 49 : 42;
+  let innerEl = '';
+  if (innerShape === 'square') {
+    innerEl = `<rect x="33" y="${cy - 9}" width="18" height="18" fill="${iFill}" stroke="#171A1F" stroke-width="1.8"/>`;
+  } else if (innerShape === 'triangle') {
+    innerEl = `<polygon points="42,${cy - 11} 53,${cy + 9} 31,${cy + 9}" fill="${iFill}" stroke="#171A1F" stroke-width="1.8"/>`;
+  } else {
+    innerEl = `<polygon points="42,${cy - 11} 53,${cy} 42,${cy + 11} 31,${cy}" fill="${iFill}" stroke="#171A1F" stroke-width="1.8"/>`;
+  }
+  return wrapOptSvg(`${outerEl}${innerEl}`, label);
+}
+
+// S2 s2-tiu-34: Odd-one-out asymmetric P with red dot on stem base
+export function optLegacyOddP(mode: 'rot0' | 'rot90' | 'rot180' | 'rot270' | 'mirror', label: string): string {
+  const glyph = `<path d="M27,63 V21 H47 A11,11 0 0,1 47,43 H27" fill="none" stroke="#171A1F" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="round"/>
+    <circle cx="27" cy="63" r="5.5" fill="#A62626"/>`;
+  let transform = '';
+  if (mode === 'rot90') transform = 'rotate(90 42 42)';
+  else if (mode === 'rot180') transform = 'rotate(180 42 42)';
+  else if (mode === 'rot270') transform = 'rotate(270 42 42)';
+  else if (mode === 'mirror') transform = 'translate(84,0) scale(-1,1)';
+  return wrapOptSvg(transform ? `<g transform="${transform}">${glyph}</g>` : glyph, label);
+}
+
+// S2 s2-tiu-35: Shape (triangle/square) + frame style (solid/dashed/cream_red) + 2 or 3 red dots
+export function optLegacyMatrixDotsFrame(
+  shape: 'triangle' | 'square',
+  style: 'solid_black' | 'dashed_black' | 'cream_red',
+  dots: 2 | 3,
+  label: string
+): string {
+  const fill = style === 'cream_red' ? '#F2ECE1' : 'none';
+  const stroke = style === 'cream_red' ? '#A62626' : '#171A1F';
+  const dash = style === 'dashed_black' ? ' stroke-dasharray="5 3"' : '';
+  const shapeEl =
+    shape === 'triangle'
+      ? `<polygon points="42,15 70,66 14,66" fill="${fill}" stroke="${stroke}" stroke-width="2.4"${dash}/>`
+      : `<rect x="17" y="17" width="50" height="50" fill="${fill}" stroke="${stroke}" stroke-width="2.4"${dash}/>`;
+
+  let dotEls = '';
+  if (shape === 'triangle') {
+    dotEls =
+      dots === 2
+        ? `<circle cx="34" cy="54" r="4.2" fill="#A62626"/><circle cx="50" cy="54" r="4.2" fill="#A62626"/>`
+        : `<circle cx="42" cy="40" r="4.2" fill="#A62626"/><circle cx="33" cy="55" r="4.2" fill="#A62626"/><circle cx="51" cy="55" r="4.2" fill="#A62626"/>`;
+  } else {
+    dotEls =
+      dots === 2
+        ? `<circle cx="33" cy="42" r="4.2" fill="#A62626"/><circle cx="51" cy="42" r="4.2" fill="#A62626"/>`
+        : `<circle cx="42" cy="34" r="4.2" fill="#A62626"/><circle cx="33" cy="50" r="4.2" fill="#A62626"/><circle cx="51" cy="50" r="4.2" fill="#A62626"/>`;
+  }
+  return wrapOptSvg(`${shapeEl}${dotEls}`, label);
+}
+
+// S3 s3-tiu-32: 3x3 grid with red circle & black square
+export function optLegacyGrid3x3DotSquare(
+  circleCell: [number, number],
+  squareCell: [number, number],
+  label: string
+): string {
+  const cellCenter = (c: number) => 12 + c * 20 + 10;
+  const cx = cellCenter(circleCell[0]);
+  const cy = cellCenter(circleCell[1]);
+  const sx = cellCenter(squareCell[0]) - 6;
+  const sy = cellCenter(squareCell[1]) - 6;
+  return wrapOptSvg(
+    `<rect x="12" y="12" width="60" height="60" fill="none" stroke="#171A1F" stroke-width="1.6"/>
+     <line x1="32" y1="12" x2="32" y2="72" stroke="#B4AA99" stroke-width="1.1"/>
+     <line x1="52" y1="12" x2="52" y2="72" stroke="#B4AA99" stroke-width="1.1"/>
+     <line x1="12" y1="32" x2="72" y2="32" stroke="#B4AA99" stroke-width="1.1"/>
+     <line x1="12" y1="52" x2="72" y2="52" stroke="#B4AA99" stroke-width="1.1"/>
+     <circle cx="${cx}" cy="${cy}" r="6.8" fill="#A62626"/>
+     <rect x="${sx}" y="${sy}" width="12" height="12" fill="#171A1F"/>`,
+    label
+  );
+}
+
+// S3 s3-tiu-33: Mirror flip + scale swap (square & horizontal arrow)
+export function optLegacyMirrorScale(params: {
+  squarePos: CornerQuad;
+  squareBig: boolean;
+  squareColor: string;
+  arrowPos: CornerQuad;
+  arrowBig: boolean;
+  arrowDir: 'left' | 'right';
+  arrowColor: string;
+  label: string;
+}): string {
+  const { squarePos, squareBig, squareColor, arrowPos, arrowBig, arrowDir, arrowColor, label } = params;
+  const sqSize = squareBig ? 26 : 14;
+  const [sqCx, sqCy] = LEGACY_QUAD_CENTERS[squarePos];
+  const [arCx, arCy] = LEGACY_QUAD_CENTERS[arrowPos];
+  const sqEl = `<rect x="${(sqCx - sqSize / 2).toFixed(1)}" y="${(sqCy - sqSize / 2).toFixed(1)}" width="${sqSize}" height="${sqSize}" fill="${squareColor}"/>`;
+
+  const arrowBase = arrowBig
+    ? `<polygon points="-18,-5 2,-5 2,-13 18,0 2,13 2,5 -18,5" fill="${arrowColor}"/>`
+    : `<polygon points="-12,-3.5 1,-3.5 1,-8.5 12,0 1,8.5 1,3.5 -12,3.5" fill="${arrowColor}"/>`;
+  const arrowTransform =
+    arrowDir === 'left'
+      ? `translate(${arCx},${arCy}) scale(-1,1)`
+      : `translate(${arCx},${arCy})`;
+  return wrapOptSvg(`${sqEl}<g transform="${arrowTransform}">${arrowBase}</g>`, label);
+}
+
+// S3 s3-tiu-34: Odd-one-out asymmetric R with red dot on leg
+export function optLegacyOddR(mode: 'rot0' | 'rot90' | 'rot180' | 'rot270' | 'mirror', label: string): string {
+  const glyph = `<path d="M27,63 V21 H44 C56,21 56,42 44,42 H27 M41,42 L56,62" fill="none" stroke="#171A1F" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="58" cy="62" r="5" fill="#A62626"/>`;
+  let transform = '';
+  if (mode === 'rot90') transform = 'rotate(90 42 42)';
+  else if (mode === 'rot180') transform = 'rotate(180 42 42)';
+  else if (mode === 'rot270') transform = 'rotate(270 42 42)';
+  else if (mode === 'mirror') transform = 'translate(84,0) scale(-1,1)';
+  return wrapOptSvg(transform ? `<g transform="${transform}">${glyph}</g>` : glyph, label);
+}
+
+// S3 s3-tiu-35: 2x2 sub-grid with 1 or 2 red circles
+export function optLegacyGrid2x2Dots(positions: CornerQuad[], label: string): string {
+  const coords: Record<CornerQuad, [number, number]> = {
+    TL: [28, 28],
+    TR: [56, 28],
+    BL: [28, 56],
+    BR: [56, 56],
+  };
+  const circles = positions
+    .map((p) => `<circle cx="${coords[p][0]}" cy="${coords[p][1]}" r="7.5" fill="#A62626"/>`)
+    .join('');
+  return wrapOptSvg(
+    `<rect x="14" y="14" width="56" height="56" rx="3" fill="#F2ECE1" stroke="#B4AA99" stroke-width="1.4"/>
+     <line x1="42" y1="14" x2="42" y2="70" stroke="#B4AA99" stroke-width="1.1"/>
+     <line x1="14" y1="42" x2="70" y2="42" stroke="#B4AA99" stroke-width="1.1"/>
+     ${circles}`,
+    label
+  );
+}

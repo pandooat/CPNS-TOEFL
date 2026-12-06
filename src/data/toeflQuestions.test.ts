@@ -5,11 +5,11 @@ import { matchQuestionsForMaterial } from './cpnsMaterials';
 import { evaluateExamSession, shuffleQuestionOptions } from '../utils/scoring';
 import type { UserAnswerRecord } from '../types/question';
 
-describe('Real TOEFL ITP 3-Session Bank, Materials & ETS Scaled Scoring (310-677)', () => {
-  it('contains 180 unique TOEFL questions across Sesi 1, Sesi 2, and Sesi 3 (60 per session)', () => {
-    expect(TOEFL_STARTER_QUESTIONS).toHaveLength(180);
+describe('Real TOEFL ITP 4-Session Bank, Materials & ETS Scaled Scoring (310-677)', () => {
+  it('contains 240 unique TOEFL questions across Sesi 1, Sesi 2, Sesi 3, and Sesi 4 (60 per session)', () => {
+    expect(TOEFL_STARTER_QUESTIONS).toHaveLength(240);
 
-    for (const setNum of [1, 2, 3] as const) {
+    for (const setNum of [1, 2, 3, 4] as const) {
       const inSet = TOEFL_STARTER_QUESTIONS.filter((q) => q.examSet === setNum);
       const listening = inSet.filter((q) => q.category === 'TOEFL_LISTENING');
       const structure = inSet.filter((q) => q.category === 'TOEFL_STRUCTURE');
@@ -59,9 +59,9 @@ describe('Real TOEFL ITP 3-Session Bank, Materials & ETS Scaled Scoring (310-677
     }
   });
 
-  it('preserves A-D order for all 30 locked TOEFL Written Expression items across Sesi 1-3', () => {
+  it('preserves A-D order for all 40 locked TOEFL Written Expression items across Sesi 1-4', () => {
     const weQuestions = TOEFL_STARTER_QUESTIONS.filter((q) => q.toeflPart === 'Written Expression');
-    expect(weQuestions).toHaveLength(30);
+    expect(weQuestions).toHaveLength(40);
     for (const q of weQuestions) {
       expect(q.lockOptionOrder).toBe(true);
       expect(shuffleQuestionOptions(q)).toEqual(q);
@@ -78,7 +78,7 @@ describe('Real TOEFL ITP 3-Session Bank, Materials & ETS Scaled Scoring (310-677
   });
 
   it('calculates ETS TOEFL ITP scaled scores accurately across 310-677 for each session', () => {
-    for (const setNum of [1, 2, 3] as const) {
+    for (const setNum of [1, 2, 3, 4] as const) {
       const sessionQs = TOEFL_STARTER_QUESTIONS.filter((q) => q.examSet === setNum);
       const emptyRes = evaluateExamSession(
         `Real TOEFL Sesi ${setNum} Empty`,

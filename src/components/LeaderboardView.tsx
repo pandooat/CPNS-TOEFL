@@ -48,7 +48,7 @@ export function LeaderboardView({
     initialOfficialType
   );
   const [examSet, setExamSet] = useState<ExamSetNumber>(
-    initialOfficialType !== 'skd_real' && initialExamSet === 4 ? 1 : initialExamSet
+    initialOfficialType !== 'skd_real' && initialExamSet === 5 ? 4 : initialExamSet
   );
   const [minDurationSec, setMinDurationSec] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -142,8 +142,8 @@ export function LeaderboardView({
                 className={`segmented-btn ${officialType === t.id ? 'active' : ''}`}
                 onClick={() => {
                   setOfficialType(t.id);
-                  if (t.id !== 'skd_real' && examSet === 4) {
-                    setExamSet(1);
+                  if (t.id !== 'skd_real' && examSet === 5) {
+                    setExamSet(4);
                   }
                   setMinDurationSec(0);
                 }}
@@ -155,7 +155,7 @@ export function LeaderboardView({
 
           {scope === 'package' && (
             <div className="session-selector" role="group" aria-label="Pilih Sesi Tryout Akbar">
-              {(officialType === 'skd_real' ? ([1, 2, 3, 4] as const) : ([1, 2, 3] as const)).map(
+              {(officialType === 'skd_real' ? ([1, 2, 3, 4, 5] as const) : ([1, 2, 3, 4] as const)).map(
                 (s) => (
                   <button
                     key={s}

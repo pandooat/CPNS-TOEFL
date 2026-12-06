@@ -57,16 +57,16 @@ describe('functions/_lib/validation profile & redirect helpers', () => {
     expect(sanitizeReturnTo('/\\evil.com')).toBe('/');
   });
 
-  it('accepts examSet 1-4 for official SKD sessions and rejects out-of-range examSet', () => {
+  it('accepts examSet 1-5 for official sessions and rejects out-of-range examSet', () => {
     const basePayload = {
-      id: 'sess_s4_test_01',
-      title: 'Tryout Akbar SKD CPNS 2026 Sesi 4',
+      id: 'sess_s5_test_01',
+      title: 'Tryout Akbar SKD CPNS 2026 Sesi 5',
       mode: 'cat',
       officialType: 'skd_real',
-      examSet: 4,
-      completedAt: '2026-12-04T05:00:00.000Z',
+      examSet: 5,
+      completedAt: '2026-12-07T05:00:00.000Z',
       durationSec: 4200,
-      totalScore: 435,
+      totalScore: 445,
       maxScore: 550,
       breakdown: [],
       errorCounts: {
@@ -76,10 +76,12 @@ describe('functions/_lib/validation profile & redirect helpers', () => {
         'Kurang Teliti': 0,
       },
     };
-    const valid = validateExamSessionPayload(basePayload);
-    expect(valid?.examSet).toBe(4);
+    const validS4 = validateExamSessionPayload({ ...basePayload, examSet: 4 });
+    expect(validS4?.examSet).toBe(4);
+    const validS5 = validateExamSessionPayload(basePayload);
+    expect(validS5?.examSet).toBe(5);
 
-    const invalid = validateExamSessionPayload({ ...basePayload, examSet: 5 });
+    const invalid = validateExamSessionPayload({ ...basePayload, examSet: 6 });
     expect(invalid).toBeNull();
   });
 });

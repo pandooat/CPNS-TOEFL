@@ -171,7 +171,27 @@ export function ParticipantDashboardView({
   ];
   const completedSteps = onboardingSteps.filter((s) => s.done).length;
 
-  const launchSpotlightSkd = (setNum: 1 | 2 | 3 = 1) => {
+  const spotlightSkdSet = useMemo<ExamSetNumber>(() => {
+    const completedSets = new Set(
+      sessions
+        .filter((s) => s.officialType === 'skd_real' && s.examSet)
+        .map((s) => s.examSet as ExamSetNumber)
+    );
+    const ordered: ExamSetNumber[] = [5, 4, 3, 2, 1];
+    return ordered.find((n) => !completedSets.has(n)) ?? 5;
+  }, [sessions]);
+
+  const spotlightToeflSet = useMemo<ExamSetNumber>(() => {
+    const completedSets = new Set(
+      sessions
+        .filter((s) => s.officialType === 'toefl_real' && s.examSet)
+        .map((s) => s.examSet as ExamSetNumber)
+    );
+    const ordered: ExamSetNumber[] = [4, 3, 2, 1];
+    return ordered.find((n) => !completedSets.has(n)) ?? 4;
+  }, [sessions]);
+
+  const launchSpotlightSkd = (setNum: ExamSetNumber = spotlightSkdSet) => {
     const inSet = questions.filter((q) => (q.examSet ?? 1) === setNum);
     const qs = [
       ...inSet.filter((q) => q.category === 'TWK').slice(0, 30),
@@ -193,7 +213,7 @@ export function ParticipantDashboardView({
     });
   };
 
-  const launchToeflSet = (setNum: 1 | 2 | 3 = 1) => {
+  const launchToeflSet = (setNum: ExamSetNumber = spotlightToeflSet) => {
     const inSet = questions.filter((q) => (q.examSet ?? 1) === setNum);
     const qs = [
       ...inSet.filter((q) => q.category === 'TOEFL_LISTENING'),
@@ -392,7 +412,7 @@ export function ParticipantDashboardView({
               <span className="tag tag-lime">Terbaru · Sesuai KepmenPANRB 2026</span>
               <span className="tag tag-blue">Masuk Leaderboard Nasional</span>
             </div>
-            <h2 className="lu-spotlight-title">TRYOUT AKBAR SKD CPNS 2026 · SESI 1</h2>
+            <h2 className="lu-spotlight-title">TRYOUT AKBAR SKD CPNS 2026 · SESI {spotlightSkdSet}</h2>
             <p className="lu-spotlight-desc">
               Simulasi CAT BKN 110 soal (TWK 30 · TIU 35 · TKP 45) dalam 100 menit. Percobaan ke-1 Mode CAT menentukan peringkat nasionalmu.
             </p>
@@ -400,9 +420,9 @@ export function ParticipantDashboardView({
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => launchSpotlightSkd(1)}
+                onClick={() => launchSpotlightSkd(spotlightSkdSet)}
               >
-                Kerjakan Sekarang
+                Kerjakan Sesi {spotlightSkdSet}
               </button>
               <button
                 type="button"
@@ -414,9 +434,9 @@ export function ParticipantDashboardView({
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => launchToeflSet(1)}
+                onClick={() => launchToeflSet(spotlightToeflSet)}
               >
-                Simulasi TOEFL ITP
+                TOEFL ITP Sesi {spotlightToeflSet}
               </button>
             </div>
           </div>

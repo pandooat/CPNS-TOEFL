@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
   title TEXT NOT NULL,
   mode TEXT NOT NULL CHECK (mode IN ('cat', 'active')),
   official_type TEXT CHECK (official_type IS NULL OR official_type IN ('skd_real', 'skb_real', 'toefl_real')),
-  exam_set SMALLINT CHECK (exam_set IS NULL OR exam_set IN (1, 2, 3)),
+  exam_set SMALLINT CHECK (exam_set IS NULL OR (exam_set BETWEEN 1 AND 20)),
   completed_at TIMESTAMPTZ NOT NULL,
   duration_sec INTEGER NOT NULL CHECK (duration_sec >= 0),
   total_score INTEGER NOT NULL CHECK (total_score >= 0),

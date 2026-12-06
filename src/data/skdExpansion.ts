@@ -1,4 +1,5 @@
 import type { UniversalQuestion } from '../types/question';
+import { optLegacyShapeFill } from './figuralSvgBuilders';
 
 const FIGURAL_ANALOGY_SVG = `<svg viewBox="0 0 420 96" width="420" height="96" role="img" aria-label="Analogi gambar: Segitiga penuh merah ke Persegi kosong setara Persegi penuh merah ke tanda tanya" xmlns="http://www.w3.org/2000/svg">
   <rect x="6" y="10" width="76" height="76" rx="4" fill="#FFFDF9" stroke="#171A1F" stroke-width="1.8"/>
@@ -674,11 +675,11 @@ export const SKD_EXPANSION_QUESTIONS: UniversalQuestion[] = [
       'Perhatikan pasangan analogi gambar di atas: Gambar 1 (segitiga 3 sisi berwarna merah penuh) berubah menjadi Gambar 2 (persegi 4 sisi kosong). Jika pola perubahan yang sama diterapkan pada Gambar 3 (persegi 4 sisi berwarna merah penuh), maka Gambar 4 (?) adalah:',
     svgFigure: FIGURAL_ANALOGY_SVG,
     options: [
-      { label: 'A', text: 'Segitiga (3 sisi) kosong tanpa warna' },
-      { label: 'B', text: 'Segilima (5 sisi) penuh berwarna merah' },
-      { label: 'C', text: 'Segilima (5 sisi) kosong tanpa warna' },
-      { label: 'D', text: 'Lingkaran penuh berwarna merah' },
-      { label: 'E', text: 'Persegi (4 sisi) kosong tanpa warna' },
+      { label: 'A', text: 'Segitiga (3 sisi) kosong tanpa warna', svgFigure: optLegacyShapeFill('triangle', 'empty', 'Opsi A') },
+      { label: 'B', text: 'Segilima (5 sisi) penuh berwarna merah', svgFigure: optLegacyShapeFill('pentagon', 'red', 'Opsi B') },
+      { label: 'C', text: 'Segilima (5 sisi) kosong tanpa warna', svgFigure: optLegacyShapeFill('pentagon', 'empty', 'Opsi C') },
+      { label: 'D', text: 'Lingkaran penuh berwarna merah', svgFigure: optLegacyShapeFill('circle', 'red', 'Opsi D') },
+      { label: 'E', text: 'Persegi (4 sisi) kosong tanpa warna', svgFigure: optLegacyShapeFill('square', 'empty', 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick: 'Pecah jadi 2 aturan: (1) Jumlah sisi +1 (3->4, maka 4->5 segilima); (2) Isi merah -> kosong. Gabungkan: Segilima kosong (C)!',
@@ -699,11 +700,11 @@ export const SKD_EXPANSION_QUESTIONS: UniversalQuestion[] = [
       'Perhatikan matriks figural 3x3 di atas. Setiap baris dan kolom selalu memuat tiga bentuk berbeda (lingkaran, persegi, segitiga) dan tiga gaya isi berbeda (merah, hitam, kosong). Gambar yang tepat mengisi kotak tanda tanya (?) di kanan bawah adalah:',
     svgFigure: FIGURAL_MATRIX_SVG,
     options: [
-      { label: 'A', text: 'Lingkaran kosong tanpa warna' },
-      { label: 'B', text: 'Lingkaran berwarna hitam' },
-      { label: 'C', text: 'Lingkaran berwarna merah' },
-      { label: 'D', text: 'Persegi berwarna merah' },
-      { label: 'E', text: 'Segitiga berwarna merah' },
+      { label: 'A', text: 'Lingkaran kosong tanpa warna', svgFigure: optLegacyShapeFill('circle', 'empty', 'Opsi A') },
+      { label: 'B', text: 'Lingkaran berwarna hitam', svgFigure: optLegacyShapeFill('circle', 'black', 'Opsi B') },
+      { label: 'C', text: 'Lingkaran berwarna merah', svgFigure: optLegacyShapeFill('circle', 'red', 'Opsi C') },
+      { label: 'D', text: 'Persegi berwarna merah', svgFigure: optLegacyShapeFill('square', 'red', 'Opsi D') },
+      { label: 'E', text: 'Segitiga berwarna merah', svgFigure: optLegacyShapeFill('triangle', 'red', 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick: 'Cek baris 3: sudah ada Persegi & Segitiga -> kurang LINGKARAN. Sudah ada Hitam & Kosong -> kurang MERAH. Hasil: Lingkaran Merah (C)!',

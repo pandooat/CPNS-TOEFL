@@ -100,7 +100,24 @@ describe('formulaFormatter — structured math & non-fraction guards', () => {
     expect(collectTokens(tokenizeInlineMath('S1 dan C2 serta 3T'), 'sub')).toHaveLength(0);
   });
 
-  it('smoke-tests all 818 starter questions without throwing or hanging', () => {
+  it('strips trailing pipes from Langkah 1 | Langkah 2 fastTricks and converts logic negation ~P to ¬P', () => {
+    const raw =
+      'Langkah 1: Rangkai A -> B -> (C dan D). | Langkah 2: Fakta ~C membuat ~B dan ~A benar. | Langkah 3: Pilih D.';
+    const block = parseStructuredFormulaBlocks(raw, 'trick');
+    expect(block.kind).toBe('steps');
+    if (block.kind !== 'steps') return;
+    expect(block.steps).toHaveLength(3);
+    for (const st of block.steps) {
+      const flat = st.tokens.map((t) => (t.type === 'text' ? t.value : '')).join('');
+      expect(flat.trim().endsWith('|')).toBe(false);
+    }
+    const ops = collectTokens(block.steps[1].tokens, 'op');
+    expect(ops.some((o) => o.type === 'op' && o.symbol === '¬')).toBe(true);
+    // Numeric approximation ~50% must stay plain text
+    expect(collectTokens(tokenizeInlineMath('sekitar ~50% anggaran'), 'op')).toHaveLength(0);
+  });
+
+  it('smoke-tests all starter questions without throwing or hanging', () => {
     const all = [...STARTER_QUESTIONS, ...TOEFL_STARTER_QUESTIONS];
     expect(all.length).toBeGreaterThanOrEqual(800);
     for (const q of all) {

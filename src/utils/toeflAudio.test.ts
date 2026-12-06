@@ -9,11 +9,11 @@ import {
 } from './toeflAudio';
 
 describe('toeflAudio utilities & studio manifest', () => {
-  it('provides a studio MP3 manifest entry with valid duration and cues for all 60 TOEFL Listening questions', () => {
+  it('provides a studio MP3 manifest entry with valid duration and cues for all 80 TOEFL Listening questions (Sesi 1-4)', () => {
     const listeningQuestions = TOEFL_STARTER_QUESTIONS.filter(
       (q) => q.category === 'TOEFL_LISTENING' && Boolean(q.audioScript)
     );
-    expect(listeningQuestions.length).toBe(60);
+    expect(listeningQuestions.length).toBe(80);
 
     for (const q of listeningQuestions) {
       const entry = getToeflAudioEntry(q.id);

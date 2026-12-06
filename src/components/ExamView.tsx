@@ -1295,28 +1295,50 @@ export function ExamView({
                     {(() => {
                       const userOpt = q.options.find((o) => o.label === rec?.selectedLabel);
                       const keyOpt = q.options.find((o) => o.label === q.correctLabel);
+                      const isTkp = q.type === 'tkp_weighted';
+                      const userWeight = isTkp ? userOpt?.weight : undefined;
                       return (
                         <div className="result-answer-strip">
                           <div className="result-answer-col">
-                            <span className="result-answer-label">Jawabanmu</span>
+                            <div className="result-answer-head">
+                              <span className="result-answer-label">Jawabanmu</span>
+                              {userWeight !== undefined && (
+                                <span className={`exp-weight-badge is-w${userWeight}`}>
+                                  Skor {userWeight}/5
+                                </span>
+                              )}
+                            </div>
                             <strong className={`result-answer-val ${sc.isCorrect ? 'is-pass' : 'is-err'}`}>
                               {userAnswerText}
                             </strong>
-                            {userOpt?.svgFigure && (
+                            {userOpt?.svgFigure ? (
                               <div
                                 className="result-option-svg"
                                 dangerouslySetInnerHTML={{ __html: userOpt.svgFigure }}
                               />
+                            ) : (
+                              userOpt?.text && (
+                                <p className="result-answer-copy">{userOpt.text}</p>
+                              )
                             )}
                           </div>
                           <div className="result-answer-col">
-                            <span className="result-answer-label">Kunci Jawaban</span>
+                            <div className="result-answer-head">
+                              <span className="result-answer-label">Kunci Jawaban</span>
+                              {isTkp && (
+                                <span className="exp-weight-badge is-w5">Skor 5/5 · Terbaik</span>
+                              )}
+                            </div>
                             <strong className="result-answer-val is-pass">{keyAnswerText}</strong>
-                            {keyOpt?.svgFigure && (
+                            {keyOpt?.svgFigure ? (
                               <div
                                 className="result-option-svg"
                                 dangerouslySetInnerHTML={{ __html: keyOpt.svgFigure }}
                               />
+                            ) : (
+                              keyOpt?.text && (
+                                <p className="result-answer-copy">{keyOpt.text}</p>
+                              )
                             )}
                           </div>
                         </div>
@@ -1329,36 +1351,54 @@ export function ExamView({
                       </div>
                     )}
 
-                    {q.mnemonic && (
-                      <div className="mnemonic-callout">
-                        <div className="callout-head">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M9 18h6" />
-                            <path d="M10 22h4" />
-                            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
-                          </svg>
-                          <span>Jembatan Keledai</span>
+                    {(q.explanation || q.fastTrick || q.mnemonic) && (
+                      <div className="explanation-suite">
+                        <div className="exp-suite-head">
+                          <div className="exp-suite-title-group">
+                            <span className="exp-suite-kicker">Pembahasan Lengkap</span>
+                            {q.patternName && (
+                              <span className="exp-suite-pattern">{q.patternName}</span>
+                            )}
+                          </div>
+                          {q.frYear && <span className="tag">{q.frYear}</span>}
                         </div>
-                        <FormattedFormulaText text={q.mnemonic} variant="mnemonic" />
-                      </div>
-                    )}
-                    {q.fastTrick && (
-                      <div className="trick-callout">
-                        <div className="callout-head">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                          </svg>
-                          <span>Trik Cepat</span>
-                        </div>
-                        <FormattedFormulaText text={q.fastTrick} variant="trick" />
-                      </div>
-                    )}
-                    {q.explanation && (
-                      <div className="explanation-callout">
-                        <div className="callout-head" style={{ marginBottom: '6px' }}>
-                          <strong>Pembahasan</strong>
-                        </div>
-                        <FormattedExplanation text={q.explanation} />
+
+                        {q.explanation && (
+                          <FormattedExplanation
+                            text={q.explanation}
+                            question={q}
+                            selectedLabel={rec?.selectedLabel}
+                          />
+                        )}
+
+                        {(q.fastTrick || q.mnemonic) && (
+                          <div className="exp-recall-grid">
+                            {q.fastTrick && (
+                              <div className="trick-callout exp-recall-card">
+                                <div className="callout-head">
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                  </svg>
+                                  <span>Trik Cepat</span>
+                                </div>
+                                <FormattedFormulaText text={q.fastTrick} variant="trick" />
+                              </div>
+                            )}
+                            {q.mnemonic && (
+                              <div className="mnemonic-callout exp-recall-card">
+                                <div className="callout-head">
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M9 18h6" />
+                                    <path d="M10 22h4" />
+                                    <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                                  </svg>
+                                  <span>Jembatan Keledai</span>
+                                </div>
+                                <FormattedFormulaText text={q.mnemonic} variant="mnemonic" />
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </article>
@@ -2097,7 +2137,7 @@ export function ExamView({
                 </div>
               )}
 
-              {(currentRecord.hintUsed || isRevealed) && currentQuestion.mnemonic && (
+              {currentRecord.hintUsed && !isRevealed && currentQuestion.mnemonic && (
                 <div className="mnemonic-callout">
                   <div className="callout-head">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2111,7 +2151,7 @@ export function ExamView({
                 </div>
               )}
 
-              {(currentRecord.hintUsed || isRevealed) && currentQuestion.fastTrick && (
+              {currentRecord.hintUsed && !isRevealed && currentQuestion.fastTrick && (
                 <div className="trick-callout">
                   <div className="callout-head">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2124,26 +2164,67 @@ export function ExamView({
               )}
 
               {isRevealed && (
-                <div className="explanation-callout">
-                  <div style={{ marginBottom: '6px', display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                    <strong>
-                      {liveScore.isCorrect
-                        ? `Benar (+${liveScore.score} poin)`
-                        : `Skor +${liveScore.score}/5 · Kunci: ${
-                            currentQuestion.type === 'cloze'
-                              ? (currentQuestion.clozeAnswers ?? []).join(' / ')
-                              : currentQuestion.correctLabel ?? '-'
-                          }`}
-                    </strong>
+                <div className={`explanation-suite ${liveScore.isCorrect ? 'is-pass' : 'is-review'}`}>
+                  <div className="exp-suite-head">
+                    <div className="exp-suite-title-group">
+                      <span
+                        className={`tag tag-nowrap ${liveScore.isCorrect ? 'tag-pass' : 'tag-warn'}`}
+                      >
+                        {liveScore.isCorrect
+                          ? `Benar · +${liveScore.score} poin`
+                          : `Skor +${liveScore.score}/5 · Kunci ${
+                              currentQuestion.type === 'cloze'
+                                ? (currentQuestion.clozeAnswers ?? []).join(' / ')
+                                : currentQuestion.correctLabel ?? '-'
+                            }`}
+                      </span>
+                      {currentQuestion.patternName && (
+                        <span className="exp-suite-pattern">{currentQuestion.patternName}</span>
+                      )}
+                    </div>
                     {currentQuestion.frYear && <span className="tag">{currentQuestion.frYear}</span>}
                   </div>
+
                   {currentQuestion.explanation && (
-                    <FormattedExplanation text={currentQuestion.explanation} />
+                    <FormattedExplanation
+                      text={currentQuestion.explanation}
+                      question={currentQuestion}
+                      selectedLabel={currentRecord.selectedLabel}
+                    />
+                  )}
+
+                  {(currentQuestion.fastTrick || currentQuestion.mnemonic) && (
+                    <div className="exp-recall-grid">
+                      {currentQuestion.fastTrick && (
+                        <div className="trick-callout exp-recall-card">
+                          <div className="callout-head">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                            </svg>
+                            <span>Trik Cepat</span>
+                          </div>
+                          <FormattedFormulaText text={currentQuestion.fastTrick} variant="trick" />
+                        </div>
+                      )}
+                      {currentQuestion.mnemonic && (
+                        <div className="mnemonic-callout exp-recall-card">
+                          <div className="callout-head">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M9 18h6" />
+                              <path d="M10 22h4" />
+                              <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                            </svg>
+                            <span>Jembatan Keledai</span>
+                          </div>
+                          <FormattedFormulaText text={currentQuestion.mnemonic} variant="mnemonic" />
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {!liveScore.isCorrect && (
-                    <div style={{ marginTop: '12px' }}>
-                      <div style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+                    <div className="exp-error-tag-bar">
+                      <div className="exp-error-tag-label">
                         Tandai penyebab kesalahan untuk evaluasi:
                       </div>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>

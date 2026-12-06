@@ -63,12 +63,13 @@ describe('SKD CPNS 2026 Sesi 4 (110 Soal HOTS FR 2024 + Kisi-Kisi 2026)', () => 
     expect(keyDist).toEqual({ A: 22, B: 22, C: 22, D: 22, E: 22 });
   });
 
-  it('has zero exact duplicates and zero near-duplicate scenarios against all 848 existing questions', () => {
+  it('has zero exact duplicates and zero near-duplicate scenarios against all other existing questions', () => {
+    const s4Ids = new Set(SKD_SESSION_4_QUESTIONS.map((q) => q.id));
     const existing = [
-      ...STARTER_QUESTIONS.filter((q) => q.examSet !== 4),
+      ...STARTER_QUESTIONS.filter((q) => !s4Ids.has(q.id)),
       ...TOEFL_STARTER_QUESTIONS,
     ];
-    expect(existing).toHaveLength(848);
+    expect(existing.length).toBeGreaterThanOrEqual(848);
 
     const existingNormPrompts = new Set(existing.map((q) => normalizePrompt(q.prompt)));
     const existingTokenized = existing.map((q) => ({ id: q.id, tokens: tokenize(q.prompt) }));
@@ -216,7 +217,13 @@ describe('SKD CPNS 2026 Sesi 4 (110 Soal HOTS FR 2024 + Kisi-Kisi 2026)', () => 
 
       const migrated = loadSavedBank(STARTER_QUESTIONS);
       expect(migrated.some((q) => q.id === 'custom-user-s4-test')).toBe(true);
-      expect(migrated.filter((q) => q.examSet === 4)).toHaveLength(110);
+      expect(
+        migrated.filter(
+          (q) =>
+            q.examSet === 4 &&
+            (q.category === 'TWK' || q.category === 'TIU' || q.category === 'TKP')
+        )
+      ).toHaveLength(110);
     } finally {
       Object.defineProperty(globalThis, 'localStorage', {
         value: origStorage,

@@ -4,10 +4,13 @@ import { SKB_EXPANSION_QUESTIONS } from './skbExpansion';
 import { SKD_SESSION_2_QUESTIONS } from './skdSession2';
 import { SKD_SESSION_3_QUESTIONS } from './skdSession3';
 import { SKD_SESSION_4_QUESTIONS } from './skdSession4';
+import { SKD_SESSION_5_QUESTIONS } from './skdSession5';
 import { SKB_SESSION_2_QUESTIONS } from './skbSession2';
 import { SKB_SESSION_3_QUESTIONS } from './skbSession3';
+import { SKB_SESSION_4_QUESTIONS } from './skbSession4';
 import { TIU_2026_EXPANSION_QUESTIONS } from './tiu2026Expansion';
 import { STARTER_QUESTION_LEVELS, inferCognitiveLevel } from './questionLevels';
+import { optLegacyOddF, optLegacyTiu5 } from './figuralSvgBuilders';
 
 const FIGURAL_ROTATION_SVG = `<svg viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="Serial rotasi gambar figural 3 langkah dan kotak tanda tanya" xmlns="http://www.w3.org/2000/svg">
   <rect x="6" y="10" width="72" height="72" rx="4" fill="#FFFDF9" stroke="#171A1F" stroke-width="2"/>
@@ -617,11 +620,11 @@ const BASE_STARTER_QUESTIONS: UniversalQuestion[] = [
       'Perhatikan urutan 3 kotak di atas. Lingkaran merah berpindah 1 kuadran searah jarum jam di setiap langkah, sedangkan segitiga hitam berpindah 1 kuadran berlawanan arah jarum jam. Pada kotak keempat (?), di kuadran manakah posisi masing-masing bangun?',
     svgFigure: FIGURAL_ROTATION_SVG,
     options: [
-      { label: 'A', text: 'Lingkaran merah di kiri bawah, segitiga hitam di kanan atas' },
-      { label: 'B', text: 'Lingkaran merah di kiri bawah, segitiga hitam di kiri bawah' },
-      { label: 'C', text: 'Lingkaran merah di kiri atas, segitiga hitam di kanan bawah' },
-      { label: 'D', text: 'Lingkaran merah di kanan bawah, segitiga hitam di kanan atas' },
-      { label: 'E', text: 'Lingkaran merah di kanan atas, segitiga hitam di kiri atas' },
+      { label: 'A', text: 'Lingkaran merah di kiri bawah, segitiga hitam di kanan atas', svgFigure: optLegacyTiu5('BL', 'TR', 'Opsi A') },
+      { label: 'B', text: 'Lingkaran merah di kiri bawah, segitiga hitam di kiri bawah', svgFigure: optLegacyTiu5('BL', 'BL', 'Opsi B') },
+      { label: 'C', text: 'Lingkaran merah di kiri atas, segitiga hitam di kanan bawah', svgFigure: optLegacyTiu5('TL', 'BR', 'Opsi C') },
+      { label: 'D', text: 'Lingkaran merah di kanan bawah, segitiga hitam di kanan atas', svgFigure: optLegacyTiu5('BR', 'TR', 'Opsi D') },
+      { label: 'E', text: 'Lingkaran merah di kanan atas, segitiga hitam di kiri atas', svgFigure: optLegacyTiu5('TR', 'TL', 'Opsi E') },
     ],
     correctLabel: 'A',
     fastTrick: 'Lacak lingkaran merah saja dulu (Kiri Atas -> Kanan Atas -> Kanan Bawah -> Kiri Bawah). Opsi C, D, E langsung gugur! Cek segitiga -> Kanan Atas. Ketemu A.',
@@ -785,11 +788,11 @@ const BASE_STARTER_QUESTIONS: UniversalQuestion[] = [
       'Perhatikan kelima gambar (A sampai E) di atas. Empat gambar merupakan hasil rotasi (perputaran) dari bentuk yang sama, sedangkan satu gambar berbeda karena dicerminkan (dibalik). Gambar manakah yang berbeda?',
     svgFigure: FIGURAL_ODD_ONE_SVG,
     options: [
-      { label: 'A', text: 'Gambar A' },
-      { label: 'B', text: 'Gambar B' },
-      { label: 'C', text: 'Gambar C' },
-      { label: 'D', text: 'Gambar D' },
-      { label: 'E', text: 'Gambar E' },
+      { label: 'A', text: 'Gambar A', svgFigure: optLegacyOddF('rot0', 'Opsi A') },
+      { label: 'B', text: 'Gambar B', svgFigure: optLegacyOddF('rot90', 'Opsi B') },
+      { label: 'C', text: 'Gambar C', svgFigure: optLegacyOddF('rot180', 'Opsi C') },
+      { label: 'D', text: 'Gambar D', svgFigure: optLegacyOddF('mirror', 'Opsi D') },
+      { label: 'E', text: 'Gambar E', svgFigure: optLegacyOddF('rot270', 'Opsi E') },
     ],
     correctLabel: 'D',
     fastTrick: 'Bayangkan berjalan dari pangkal tiang huruf F menuju ujung bertitik merah: pada A, B, C, dan E kedua lengan selalu menghadap ke KANAN. Pada D kedua lengan menghadap ke KIRI (hasil cermin)!',
@@ -2215,6 +2218,8 @@ export const STARTER_QUESTIONS: UniversalQuestion[] = [
   ...SKD_SESSION_3_QUESTIONS,
   ...SKB_SESSION_3_QUESTIONS,
   ...SKD_SESSION_4_QUESTIONS,
+  ...SKB_SESSION_4_QUESTIONS,
+  ...SKD_SESSION_5_QUESTIONS,
   ...TIU_2026_EXPANSION_QUESTIONS,
   ...CLOZE_STARTER_QUESTIONS,
 ]

@@ -378,16 +378,14 @@ function remapOptionLabelsInText(
   labelMap: Map<string, string>
 ): string | undefined {
   if (!text) return text;
-  // Single-pass remap prevents double-remapping of "(Opsi X)"
+  // Single-pass remap supports 1..5 listed option letters (e.g. "Opsi A, B, dan C", "Pilihan D", "Opsi B/E")
   return text.replace(
-    /\b(Pilihan|Opsi)\s+([A-E])(?:\s*(dan|&|,|\/)\s*([A-E]))?\b/gi,
-    (_match, kw: string, l1: string, sep?: string, l2?: string) => {
-      const m1 = labelMap.get(l1.toUpperCase()) ?? l1;
-      if (sep && l2) {
-        const m2 = labelMap.get(l2.toUpperCase()) ?? l2;
-        return `${kw} ${m1}${sep === ',' ? ', ' : ` ${sep} `}${m2}`;
-      }
-      return `${kw} ${m1}`;
+    /\b(Pilihan|Opsi)\s+([A-E](?:(?:\s*,\s*(?:dan|atau)\s+|\s*,\s*|\s+(?:dan|atau)\s+|\s*[&/]\s*)[A-E])*)\b/gi,
+    (_match, kw: string, listPart: string) => {
+      const remappedList = listPart.replace(/\b([A-E])\b/g, (letter) => {
+        return labelMap.get(letter.toUpperCase()) ?? letter;
+      });
+      return `${kw} ${remappedList}`;
     }
   );
 }
@@ -430,8 +428,9 @@ export function formatDuration(seconds: number): string {
   return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }
 
-const STORAGE_BANK_KEY = 'lokauji_cpns2026_bank_v9';
+const STORAGE_BANK_KEY = 'lokauji_cpns2026_bank_v10';
 const LEGACY_BANK_KEYS = [
+  'lokauji_cpns2026_bank_v9',
   'lokauji_cpns2026_bank_v8',
   'lokauji_cpns2026_bank_v7',
   'lokauji_cpns2026_bank_v6',

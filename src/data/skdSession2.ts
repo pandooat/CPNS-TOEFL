@@ -1,4 +1,10 @@
 import type { UniversalQuestion } from '../types/question';
+import {
+  optLegacyArrowCorner,
+  optLegacyMatrixDotsFrame,
+  optLegacyNestedSwap,
+  optLegacyOddP,
+} from './figuralSvgBuilders';
 
 const S2_FIGURAL_ROTATION_SVG = `<svg viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="Serial rotasi 3 kotak dengan panah merah berputar searah jarum jam dan persegi hitam berpindah sudut berlawanan arah jarum jam" xmlns="http://www.w3.org/2000/svg">
   <!-- Kotak 1: Panah Atas, Persegi Kanan Atas -->
@@ -1678,11 +1684,11 @@ export const SKD_SESSION_2_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan urutan 3 kotak figural di atas. Panah merah berputar 90 derajat searah jarum jam pada setiap langkah, sedangkan persegi hitam kecil berpindah satu sudut berlawanan arah jarum jam. Kombinasi posisi yang tepat untuk mengisi kotak tanda tanya (?) adalah:',
     options: [
-      { label: 'A', text: 'Panah merah menunjuk ke kiri, persegi hitam di sudut kiri atas' },
-      { label: 'B', text: 'Panah merah menunjuk ke atas, persegi hitam di sudut kanan bawah' },
-      { label: 'C', text: 'Panah merah menunjuk ke kanan, persegi hitam di sudut kanan bawah' },
-      { label: 'D', text: 'Panah merah menunjuk ke kiri, persegi hitam di sudut kanan bawah' },
-      { label: 'E', text: 'Panah merah menunjuk ke bawah, persegi hitam di sudut kanan atas' },
+      { label: 'A', text: 'Panah merah menunjuk ke kiri, persegi hitam di sudut kiri atas', svgFigure: optLegacyArrowCorner(270, 'TL', 'Opsi A') },
+      { label: 'B', text: 'Panah merah menunjuk ke atas, persegi hitam di sudut kanan bawah', svgFigure: optLegacyArrowCorner(0, 'BR', 'Opsi B') },
+      { label: 'C', text: 'Panah merah menunjuk ke kanan, persegi hitam di sudut kanan bawah', svgFigure: optLegacyArrowCorner(90, 'BR', 'Opsi C') },
+      { label: 'D', text: 'Panah merah menunjuk ke kiri, persegi hitam di sudut kanan bawah', svgFigure: optLegacyArrowCorner(270, 'BR', 'Opsi D') },
+      { label: 'E', text: 'Panah merah menunjuk ke bawah, persegi hitam di sudut kanan atas', svgFigure: optLegacyArrowCorner(180, 'TR', 'Opsi E') },
     ],
     correctLabel: 'D',
     fastTrick: 'Panah CW: Atas -> Kanan -> Bawah -> KIRI (coret B, C, E). Persegi CCW: Kanan Atas -> Kiri Atas -> Kiri Bawah -> KANAN BAWAH (kunci D)!',
@@ -1704,11 +1710,11 @@ export const SKD_SESSION_2_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan analogi gambar di atas: belah ketupat kosong besar berisi lingkaran merah kecil berubah menjadi lingkaran merah besar berisi belah ketupat putih kecil. Dengan aturan transformasi yang sama, persegi kosong besar berisi segitiga merah kecil akan berubah menjadi:',
     options: [
-      { label: 'A', text: 'Segitiga merah besar dengan persegi putih kecil di dalamnya' },
-      { label: 'B', text: 'Persegi merah besar dengan segitiga putih kecil di dalamnya' },
-      { label: 'C', text: 'Segitiga kosong besar dengan persegi merah kecil di dalamnya' },
-      { label: 'D', text: 'Lingkaran merah besar dengan segitiga putih kecil di dalamnya' },
-      { label: 'E', text: 'Segitiga merah besar dengan belah ketupat putih kecil di dalamnya' },
+      { label: 'A', text: 'Segitiga merah besar dengan persegi putih kecil di dalamnya', svgFigure: optLegacyNestedSwap('triangle', 'red', 'square', 'white', 'Opsi A') },
+      { label: 'B', text: 'Persegi merah besar dengan segitiga putih kecil di dalamnya', svgFigure: optLegacyNestedSwap('square', 'red', 'triangle', 'white', 'Opsi B') },
+      { label: 'C', text: 'Segitiga kosong besar dengan persegi merah kecil di dalamnya', svgFigure: optLegacyNestedSwap('triangle', 'empty', 'square', 'red', 'Opsi C') },
+      { label: 'D', text: 'Lingkaran merah besar dengan segitiga putih kecil di dalamnya', svgFigure: optLegacyNestedSwap('circle', 'red', 'triangle', 'white', 'Opsi D') },
+      { label: 'E', text: 'Segitiga merah besar dengan belah ketupat putih kecil di dalamnya', svgFigure: optLegacyNestedSwap('triangle', 'red', 'diamond', 'white', 'Opsi E') },
     ],
     correctLabel: 'A',
     fastTrick: 'Aturan: bangun DALAM (merah) membesar jadi bangun LUAR (tetap merah), bangun LUAR (kosong) mengecil masuk ke DALAM (putih). Maka segitiga merah di luar, persegi putih di dalam -> opsi A!',
@@ -1730,11 +1736,11 @@ export const SKD_SESSION_2_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan kelima gambar (A sampai E) di atas. Empat gambar merupakan hasil rotasi 2 dimensi dari bentuk huruf P bertitik merah yang identik, sedangkan tepat satu gambar berbeda karena mengalami pencerminan (flip). Gambar manakah yang BERBEDA?',
     options: [
-      { label: 'A', text: 'Gambar A' },
-      { label: 'B', text: 'Gambar B' },
-      { label: 'C', text: 'Gambar C' },
-      { label: 'D', text: 'Gambar D' },
-      { label: 'E', text: 'Gambar E' },
+      { label: 'A', text: 'Gambar A', svgFigure: optLegacyOddP('rot0', 'Opsi A') },
+      { label: 'B', text: 'Gambar B', svgFigure: optLegacyOddP('rot90', 'Opsi B') },
+      { label: 'C', text: 'Gambar C', svgFigure: optLegacyOddP('mirror', 'Opsi C') },
+      { label: 'D', text: 'Gambar D', svgFigure: optLegacyOddP('rot180', 'Opsi D') },
+      { label: 'E', text: 'Gambar E', svgFigure: optLegacyOddP('rot270', 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick: 'Ikuti arah batang dari titik merah (kaki) menuju ujung atas: pada A, B, D, E lengkung perut P selalu berada di sebelah KANAN arah gerak. Hanya pada C lengkung perut berbalik ke KIRI (hasil pencerminan)!',
@@ -1756,11 +1762,11 @@ export const SKD_SESSION_2_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan matriks figural 3x3 di atas. Setiap baris memuat satu jenis bangun yang konsisten, sedangkan setiap kolom menunjukkan pola jumlah titik merah dan gaya bingkai tertentu. Gambar yang paling tepat untuk menggantikan tanda tanya (?) pada baris ke-3 kolom ke-3 adalah:',
     options: [
-      { label: 'A', text: 'Segitiga bergaris hitam solid dengan 3 titik merah di dalamnya' },
-      { label: 'B', text: 'Segitiga bergaris hitam putus-putus dengan 3 titik merah di dalamnya' },
-      { label: 'C', text: 'Persegi berlatar krem bergaris tepi merah dengan 3 titik merah di dalamnya' },
-      { label: 'D', text: 'Segitiga berlatar krem bergaris tepi merah dengan 2 titik merah di dalamnya' },
-      { label: 'E', text: 'Segitiga berlatar krem bergaris tepi merah dengan 3 titik merah di dalamnya' },
+      { label: 'A', text: 'Segitiga bergaris hitam solid dengan 3 titik merah di dalamnya', svgFigure: optLegacyMatrixDotsFrame('triangle', 'solid_black', 3, 'Opsi A') },
+      { label: 'B', text: 'Segitiga bergaris hitam putus-putus dengan 3 titik merah di dalamnya', svgFigure: optLegacyMatrixDotsFrame('triangle', 'dashed_black', 3, 'Opsi B') },
+      { label: 'C', text: 'Persegi berlatar krem bergaris tepi merah dengan 3 titik merah di dalamnya', svgFigure: optLegacyMatrixDotsFrame('square', 'cream_red', 3, 'Opsi C') },
+      { label: 'D', text: 'Segitiga berlatar krem bergaris tepi merah dengan 2 titik merah di dalamnya', svgFigure: optLegacyMatrixDotsFrame('triangle', 'cream_red', 2, 'Opsi D') },
+      { label: 'E', text: 'Segitiga berlatar krem bergaris tepi merah dengan 3 titik merah di dalamnya', svgFigure: optLegacyMatrixDotsFrame('triangle', 'cream_red', 3, 'Opsi E') },
     ],
     correctLabel: 'E',
     fastTrick: 'Cek 3 atribut: Baris 3 = SEGITIGA (coret C); Kolom 3 = 3 TITIK MERAH (coret D) + LATAR KREM GARIS MERAH (coret A, B) -> kunci E!',

@@ -1,6 +1,7 @@
 import type { UniversalQuestion } from '../types/question';
 import { TOEFL_SESSION_2_QUESTIONS } from './toeflSession2';
 import { TOEFL_SESSION_3_QUESTIONS } from './toeflSession3';
+import { TOEFL_SESSION_4_QUESTIONS } from './toeflSession4';
 
 const PASSAGE_HYDROTHERMAL = `Until the late 1970s, marine biologists assumed that all life on Earth depended ultimately on sunlight and photosynthesis. Because solar radiation cannot penetrate beyond roughly two hundred meters beneath the ocean surface, the abyssal seafloor was regarded as a barren desert populated only by sparse scavengers feeding on organic debris drifting down from sunlit waters above.
 
@@ -1657,4 +1658,5 @@ export const TOEFL_STARTER_QUESTIONS: UniversalQuestion[] = [
   ...TOEFL_SESSION_1_QUESTIONS,
   ...TOEFL_SESSION_2_QUESTIONS,
   ...TOEFL_SESSION_3_QUESTIONS,
+  ...TOEFL_SESSION_4_QUESTIONS,
 ];

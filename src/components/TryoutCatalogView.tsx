@@ -306,9 +306,9 @@ export function TryoutCatalogView({
     setRemindedIds((prev) => toggleTryoutReminder(prev, tryoutId));
   };
 
-  // Newest first (SKD: Sesi 4 -> 1; SKB/TOEFL: Sesi 3 -> 1)
-  const weeklySets: ExamSetNumber[] = tab === 'SKD' ? [4, 3, 2, 1] : [3, 2, 1];
-  const latestSet: ExamSetNumber = tab === 'SKD' ? 4 : 3;
+  // Newest first (SKD: Sesi 5 -> 1; SKB & TOEFL: Sesi 4 -> 1)
+  const weeklySets: ExamSetNumber[] = tab === 'SKD' ? [5, 4, 3, 2, 1] : [4, 3, 2, 1];
+  const latestSet: ExamSetNumber = tab === 'SKD' ? 5 : 4;
 
   return (
     <div className="pd-shell lu-to-shell">
@@ -413,8 +413,17 @@ export function TryoutCatalogView({
                       <div className="lu-to-card-body">
                         <div className="lu-to-tag-row">
                           {setNum === latestSet && <span className="tag tag-lime">Terbaru</span>}
+                          {tab === 'SKD' && setNum === 5 && (
+                            <span className="tag tag-blue">HOTS 2026 · SVG A–E</span>
+                          )}
                           {tab === 'SKD' && setNum === 4 && (
                             <span className="tag tag-blue">FR 2024 + 2026</span>
+                          )}
+                          {tab === 'SKB' && setNum === 4 && (
+                            <span className="tag tag-blue">Regulasi &amp; CAATs 2026</span>
+                          )}
+                          {tab === 'TOEFL' && setNum === 4 && (
+                            <span className="tag tag-blue">Audio Studio ETS</span>
                           )}
                           {tab === 'SKD' && <span className="tag">KepmenPANRB 2026</span>}
                           {stats && (

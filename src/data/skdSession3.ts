@@ -1,4 +1,10 @@
 import type { UniversalQuestion } from '../types/question';
+import {
+  optLegacyGrid2x2Dots,
+  optLegacyGrid3x3DotSquare,
+  optLegacyMirrorScale,
+  optLegacyOddR,
+} from './figuralSvgBuilders';
 
 const S3_FIGURAL_SERIAL_SVG = `<svg viewBox="0 0 372 104" width="372" height="104" role="img" aria-label="Serial pergeseran dua elemen pada grid 3x3 sepanjang 3 langkah dan kotak tanda tanya" xmlns="http://www.w3.org/2000/svg">
   <!-- Kotak 1: Lingkaran Merah di Kiri-Atas (TL), Persegi Hitam di Tengah-Bawah (BM) -->
@@ -1749,11 +1755,11 @@ export const SKD_SESSION_3_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan serial gambar 1, 2, dan 3 pada kisi 3x3 di atas. Posisi lingkaran merah dan persegi hitam yang tepat untuk mengisi kotak ke-4 (?) adalah:',
     options: [
-      { label: 'A', text: 'Lingkaran merah di kiri-tengah, persegi hitam di kanan-atas' },
-      { label: 'B', text: 'Lingkaran merah di kiri-bawah, persegi hitam di tengah-atas' },
-      { label: 'C', text: 'Lingkaran merah di kiri-bawah, persegi hitam di kanan-atas' },
-      { label: 'D', text: 'Lingkaran merah di kiri-atas, persegi hitam di kanan-atas' },
-      { label: 'E', text: 'Lingkaran merah di kiri-bawah, persegi hitam di kanan-bawah' },
+      { label: 'A', text: 'Lingkaran merah di kiri-tengah, persegi hitam di kanan-atas', svgFigure: optLegacyGrid3x3DotSquare([0, 1], [2, 0], 'Opsi A') },
+      { label: 'B', text: 'Lingkaran merah di kiri-bawah, persegi hitam di tengah-atas', svgFigure: optLegacyGrid3x3DotSquare([0, 2], [1, 0], 'Opsi B') },
+      { label: 'C', text: 'Lingkaran merah di kiri-bawah, persegi hitam di kanan-atas', svgFigure: optLegacyGrid3x3DotSquare([0, 2], [2, 0], 'Opsi C') },
+      { label: 'D', text: 'Lingkaran merah di kiri-atas, persegi hitam di kanan-atas', svgFigure: optLegacyGrid3x3DotSquare([0, 0], [2, 0], 'Opsi D') },
+      { label: 'E', text: 'Lingkaran merah di kiri-bawah, persegi hitam di kanan-bawah', svgFigure: optLegacyGrid3x3DotSquare([0, 2], [2, 2], 'Opsi E') },
     ],
     correctLabel: 'C',
     fastTrick: 'Merah loncat +2 petak tepi CW: Kiri-Atas -> Kanan-Atas -> Kanan-Bawah -> Kiri-Bawah! Hitam geser +1 petak tepi CCW: Tengah-Bawah -> Kanan-Bawah -> Kanan-Tengah -> Kanan-Atas!',
@@ -1775,11 +1781,11 @@ export const SKD_SESSION_3_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan pola perubahan dari gambar pertama ke gambar kedua pada analogi figural di atas. Gambar yang tepat untuk melengkapi tanda tanya (?) mengikuti aturan transformasi yang sama terhadap gambar ketiga adalah:',
     options: [
-      { label: 'A', text: 'Persegi merah kecil di kiri-bawah dan anak panah hitam besar menghadap kiri di kanan-atas' },
-      { label: 'B', text: 'Persegi merah besar di kanan-bawah dan anak panah hitam kecil menghadap kanan di kiri-atas' },
-      { label: 'C', text: 'Persegi merah besar di kiri-atas dan anak panah hitam kecil menghadap kiri di kanan-bawah' },
-      { label: 'D', text: 'Persegi merah besar di kiri-bawah dan anak panah hitam kecil menghadap kiri di kanan-atas' },
-      { label: 'E', text: 'Persegi hitam besar di kiri-bawah dan anak panah merah kecil menghadap kanan di kanan-atas' },
+      { label: 'A', text: 'Persegi merah kecil di kiri-bawah dan anak panah hitam besar menghadap kiri di kanan-atas', svgFigure: optLegacyMirrorScale({ squarePos: 'BL', squareBig: false, squareColor: '#A62626', arrowPos: 'TR', arrowBig: true, arrowDir: 'left', arrowColor: '#171A1F', label: 'Opsi A' }) },
+      { label: 'B', text: 'Persegi merah besar di kanan-bawah dan anak panah hitam kecil menghadap kanan di kiri-atas', svgFigure: optLegacyMirrorScale({ squarePos: 'BR', squareBig: true, squareColor: '#A62626', arrowPos: 'TL', arrowBig: false, arrowDir: 'right', arrowColor: '#171A1F', label: 'Opsi B' }) },
+      { label: 'C', text: 'Persegi merah besar di kiri-atas dan anak panah hitam kecil menghadap kiri di kanan-bawah', svgFigure: optLegacyMirrorScale({ squarePos: 'TL', squareBig: true, squareColor: '#A62626', arrowPos: 'BR', arrowBig: false, arrowDir: 'left', arrowColor: '#171A1F', label: 'Opsi C' }) },
+      { label: 'D', text: 'Persegi merah besar di kiri-bawah dan anak panah hitam kecil menghadap kiri di kanan-atas', svgFigure: optLegacyMirrorScale({ squarePos: 'BL', squareBig: true, squareColor: '#A62626', arrowPos: 'TR', arrowBig: false, arrowDir: 'left', arrowColor: '#171A1F', label: 'Opsi D' }) },
+      { label: 'E', text: 'Persegi hitam besar di kiri-bawah dan anak panah merah kecil menghadap kanan di kanan-atas', svgFigure: optLegacyMirrorScale({ squarePos: 'BL', squareBig: true, squareColor: '#171A1F', arrowPos: 'TR', arrowBig: false, arrowDir: 'right', arrowColor: '#A62626', label: 'Opsi E' }) },
     ],
     correctLabel: 'D',
     fastTrick: 'Cek 2 aturan A->B: (1) Cermin kiri-kanan (atas tetap atas, bawah tetap bawah, arah hadap berbalik); (2) Tukar ukuran (elemen merah membesar, elemen hitam mengecil). Terapkan ke C -> Persegi merah BESAR di kiri-bawah + panah hitam KECIL menghadap kiri di kanan-atas!',
@@ -1801,11 +1807,11 @@ export const SKD_SESSION_3_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Empat dari lima gambar huruf R asimetris bertitik merah di atas merupakan bangun identik yang hanya mengalami rotasi (perputaran) pada bidang datar. Satu gambar yang BERBEDA karena merupakan hasil pencerminan (mirror flip) adalah:',
     options: [
-      { label: 'A', text: 'Gambar A' },
-      { label: 'B', text: 'Gambar B' },
-      { label: 'C', text: 'Gambar C' },
-      { label: 'D', text: 'Gambar D' },
-      { label: 'E', text: 'Gambar E' },
+      { label: 'A', text: 'Gambar A', svgFigure: optLegacyOddR('rot0', 'Opsi A') },
+      { label: 'B', text: 'Gambar B', svgFigure: optLegacyOddR('mirror', 'Opsi B') },
+      { label: 'C', text: 'Gambar C', svgFigure: optLegacyOddR('rot90', 'Opsi C') },
+      { label: 'D', text: 'Gambar D', svgFigure: optLegacyOddR('rot180', 'Opsi D') },
+      { label: 'E', text: 'Gambar E', svgFigure: optLegacyOddR('rot270', 'Opsi E') },
     ],
     correctLabel: 'B',
     fastTrick: 'Bandingkan langsung A dan B: A adalah huruf R normal (lengkungan & kaki bertitik merah di kanan), sedangkan B adalah R terbalik menghadap kiri (pencerminan horizontal)! Gambar C (90 deg CW), D (180 deg), dan E (270 deg) semua rotasi murni dari A.',
@@ -1827,11 +1833,11 @@ export const SKD_SESSION_3_QUESTIONS: UniversalQuestion[] = [
     prompt:
       'Perhatikan pola perubahan posisi lingkaran merah pada matriks 3x3 di atas (dibaca per baris dari kiri ke kanan). Gambar yang tepat untuk mengisi kotak bertanda tanya (?) pada baris ke-3 kolom ke-3 adalah:',
     options: [
-      { label: 'A', text: 'Dua lingkaran merah di posisi kanan-atas dan kiri-bawah' },
-      { label: 'B', text: 'Satu lingkaran merah di posisi kiri-atas' },
-      { label: 'C', text: 'Dua lingkaran merah di posisi kiri-atas dan kanan-bawah' },
-      { label: 'D', text: 'Satu lingkaran merah di posisi kanan-atas' },
-      { label: 'E', text: 'Satu lingkaran merah di posisi kanan-bawah' },
+      { label: 'A', text: 'Dua lingkaran merah di posisi kanan-atas dan kiri-bawah', svgFigure: optLegacyGrid2x2Dots(['TR', 'BL'], 'Opsi A') },
+      { label: 'B', text: 'Satu lingkaran merah di posisi kiri-atas', svgFigure: optLegacyGrid2x2Dots(['TL'], 'Opsi B') },
+      { label: 'C', text: 'Dua lingkaran merah di posisi kiri-atas dan kanan-bawah', svgFigure: optLegacyGrid2x2Dots(['TL', 'BR'], 'Opsi C') },
+      { label: 'D', text: 'Satu lingkaran merah di posisi kanan-atas', svgFigure: optLegacyGrid2x2Dots(['TR'], 'Opsi D') },
+      { label: 'E', text: 'Satu lingkaran merah di posisi kanan-bawah', svgFigure: optLegacyGrid2x2Dots(['BR'], 'Opsi E') },
     ],
     correctLabel: 'E',
     fastTrick: 'Baris 1: {TL,TR,BL} - {TR} = {TL,BL}. Baris 2: {TL,TR,BL,BR} - {TL,BR} = {TR,BL}. Baris 3: {TR,BL,BR} - {TR,BL} = {BR} (1 titik kanan-bawah)!',

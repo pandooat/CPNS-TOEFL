@@ -1391,5 +1391,465 @@ export const TOEFL_AUDIO_MANIFEST: Record<string, ToeflAudioManifestEntry> = {
         "endSec": 46.09
       }
     ]
+  },
+  "toefl-s4-l-1": {
+    "url": "/audio/toefl/toefl-s4-l-1.mp3",
+    "durationSec": 16.96,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 4.97
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 5.42,
+        "endSec": 13.03
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 13.78,
+        "endSec": 16.71
+      }
+    ]
+  },
+  "toefl-s4-l-2": {
+    "url": "/audio/toefl/toefl-s4-l-2.mp3",
+    "durationSec": 15.16,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 5.26
+      },
+      {
+        "speaker": "Man",
+        "startSec": 5.71,
+        "endSec": 10.51
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 11.26,
+        "endSec": 14.91
+      }
+    ]
+  },
+  "toefl-s4-l-3": {
+    "url": "/audio/toefl/toefl-s4-l-3.mp3",
+    "durationSec": 18.14,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 6.8
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 7.25,
+        "endSec": 13.97
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 14.72,
+        "endSec": 17.89
+      }
+    ]
+  },
+  "toefl-s4-l-4": {
+    "url": "/audio/toefl/toefl-s4-l-4.mp3",
+    "durationSec": 16.89,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 6.01
+      },
+      {
+        "speaker": "Man",
+        "startSec": 6.46,
+        "endSec": 12.7
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 13.45,
+        "endSec": 16.64
+      }
+    ]
+  },
+  "toefl-s4-l-5": {
+    "url": "/audio/toefl/toefl-s4-l-5.mp3",
+    "durationSec": 16.41,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 5.57
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 6.02,
+        "endSec": 13.13
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 13.88,
+        "endSec": 16.16
+      }
+    ]
+  },
+  "toefl-s4-l-6": {
+    "url": "/audio/toefl/toefl-s4-l-6.mp3",
+    "durationSec": 14.99,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 5.89
+      },
+      {
+        "speaker": "Man",
+        "startSec": 6.34,
+        "endSec": 11.78
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 12.53,
+        "endSec": 14.74
+      }
+    ]
+  },
+  "toefl-s4-l-7": {
+    "url": "/audio/toefl/toefl-s4-l-7.mp3",
+    "durationSec": 17.13,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 4.64
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 5.09,
+        "endSec": 12.53
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 13.28,
+        "endSec": 16.88
+      }
+    ]
+  },
+  "toefl-s4-l-8": {
+    "url": "/audio/toefl/toefl-s4-l-8.mp3",
+    "durationSec": 16.48,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 6.05
+      },
+      {
+        "speaker": "Man",
+        "startSec": 6.5,
+        "endSec": 13.32
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 14.07,
+        "endSec": 16.23
+      }
+    ]
+  },
+  "toefl-s4-l-9": {
+    "url": "/audio/toefl/toefl-s4-l-9.mp3",
+    "durationSec": 15.9,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 6.05
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 6.5,
+        "endSec": 12.07
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 12.82,
+        "endSec": 15.65
+      }
+    ]
+  },
+  "toefl-s4-l-10": {
+    "url": "/audio/toefl/toefl-s4-l-10.mp3",
+    "durationSec": 16.05,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 6.92
+      },
+      {
+        "speaker": "Man",
+        "startSec": 7.37,
+        "endSec": 12.74
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 13.49,
+        "endSec": 15.8
+      }
+    ]
+  },
+  "toefl-s4-l-11": {
+    "url": "/audio/toefl/toefl-s4-l-11.mp3",
+    "durationSec": 16.79,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 5.67
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 6.12,
+        "endSec": 12.53
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 13.28,
+        "endSec": 16.54
+      }
+    ]
+  },
+  "toefl-s4-l-12": {
+    "url": "/audio/toefl/toefl-s4-l-12.mp3",
+    "durationSec": 15.9,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 5.17
+      },
+      {
+        "speaker": "Man",
+        "startSec": 5.62,
+        "endSec": 11.38
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 12.13,
+        "endSec": 15.65
+      }
+    ]
+  },
+  "toefl-s4-l-13": {
+    "url": "/audio/toefl/toefl-s4-l-13.mp3",
+    "durationSec": 60.53,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 12.15
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 12.6,
+        "endSec": 26.74
+      },
+      {
+        "speaker": "Man",
+        "startSec": 27.19,
+        "endSec": 40.31
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 40.76,
+        "endSec": 55.31
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 56.06,
+        "endSec": 60.28
+      }
+    ]
+  },
+  "toefl-s4-l-14": {
+    "url": "/audio/toefl/toefl-s4-l-14.mp3",
+    "durationSec": 60.89,
+    "cues": [
+      {
+        "speaker": "Man",
+        "startSec": 0.15,
+        "endSec": 12.15
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 12.6,
+        "endSec": 26.74
+      },
+      {
+        "speaker": "Man",
+        "startSec": 27.19,
+        "endSec": 40.31
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 40.76,
+        "endSec": 55.31
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 56.06,
+        "endSec": 60.64
+      }
+    ]
+  },
+  "toefl-s4-l-15": {
+    "url": "/audio/toefl/toefl-s4-l-15.mp3",
+    "durationSec": 58.85,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 10.13
+      },
+      {
+        "speaker": "Man",
+        "startSec": 10.58,
+        "endSec": 16.68
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 17.13,
+        "endSec": 32.87
+      },
+      {
+        "speaker": "Man",
+        "startSec": 33.32,
+        "endSec": 52.26
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 53.01,
+        "endSec": 58.6
+      }
+    ]
+  },
+  "toefl-s4-l-16": {
+    "url": "/audio/toefl/toefl-s4-l-16.mp3",
+    "durationSec": 57.75,
+    "cues": [
+      {
+        "speaker": "Woman",
+        "startSec": 0.15,
+        "endSec": 10.13
+      },
+      {
+        "speaker": "Man",
+        "startSec": 10.58,
+        "endSec": 16.68
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 17.13,
+        "endSec": 32.87
+      },
+      {
+        "speaker": "Man",
+        "startSec": 33.32,
+        "endSec": 52.26
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 53.01,
+        "endSec": 57.5
+      }
+    ]
+  },
+  "toefl-s4-l-17": {
+    "url": "/audio/toefl/toefl-s4-l-17.mp3",
+    "durationSec": 63.69,
+    "cues": [
+      {
+        "speaker": "Narrator",
+        "startSec": 0.15,
+        "endSec": 4.09
+      },
+      {
+        "speaker": "Man",
+        "startSec": 4.54,
+        "endSec": 56.69
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 57.44,
+        "endSec": 63.44
+      }
+    ]
+  },
+  "toefl-s4-l-18": {
+    "url": "/audio/toefl/toefl-s4-l-18.mp3",
+    "durationSec": 64.19,
+    "cues": [
+      {
+        "speaker": "Narrator",
+        "startSec": 0.15,
+        "endSec": 4.09
+      },
+      {
+        "speaker": "Man",
+        "startSec": 4.54,
+        "endSec": 56.69
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 57.44,
+        "endSec": 63.94
+      }
+    ]
+  },
+  "toefl-s4-l-19": {
+    "url": "/audio/toefl/toefl-s4-l-19.mp3",
+    "durationSec": 62.9,
+    "cues": [
+      {
+        "speaker": "Narrator",
+        "startSec": 0.15,
+        "endSec": 3.51
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 3.96,
+        "endSec": 58.2
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 58.95,
+        "endSec": 62.65
+      }
+    ]
+  },
+  "toefl-s4-l-20": {
+    "url": "/audio/toefl/toefl-s4-l-20.mp3",
+    "durationSec": 65.75,
+    "cues": [
+      {
+        "speaker": "Narrator",
+        "startSec": 0.15,
+        "endSec": 3.51
+      },
+      {
+        "speaker": "Woman",
+        "startSec": 3.96,
+        "endSec": 58.2
+      },
+      {
+        "speaker": "Narrator",
+        "startSec": 58.95,
+        "endSec": 65.5
+      }
+    ]
   }
 };
