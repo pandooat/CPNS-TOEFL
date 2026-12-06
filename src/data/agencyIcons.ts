@@ -1,6 +1,16 @@
 import { normalizeAgencyKey } from '../utils/bknApplicantStats';
 
 export type AgencyCategory = 'kementerian' | 'lembaga';
+export type AgencyTukinTier = '100' | 'gt80' | '80' | 'lt80';
+
+export interface AgencyTukinMeta {
+  tier: AgencyTukinTier;
+  badgeLabel: string;
+  percentLabel: string;
+  class17Max: string;
+  regulation: string;
+  note?: string;
+}
 
 export interface AgencyMeta {
   canonicalName: string;
@@ -9,7 +19,51 @@ export interface AgencyMeta {
   iconUrl: string;
   category: AgencyCategory;
   categoryLabel: string;
+  tukin: AgencyTukinMeta;
 }
+
+export const TUKIN_TIER_META: Record<
+  AgencyTukinTier,
+  {
+    label: string;
+    shortLabel: string;
+    rank: number;
+    tone: 'gold' | 'cobalt' | 'neutral' | 'warn';
+  }
+> = {
+  '100': {
+    label: 'Tukin 100%',
+    shortLabel: '100%',
+    rank: 4,
+    tone: 'gold',
+  },
+  gt80: {
+    label: 'Tukin >80%',
+    shortLabel: '>80%',
+    rank: 3,
+    tone: 'cobalt',
+  },
+  '80': {
+    label: 'Tukin 80%',
+    shortLabel: '80%',
+    rank: 2,
+    tone: 'neutral',
+  },
+  lt80: {
+    label: 'Tukin <80%',
+    shortLabel: '<80%',
+    rank: 1,
+    tone: 'warn',
+  },
+};
+
+const TUKIN_80_BASE = (regulation: string): AgencyTukinMeta => ({
+  tier: '80',
+  badgeLabel: 'Tukin 80%',
+  percentLabel: '80%',
+  class17Max: 'Rp 33,24 jt',
+  regulation,
+});
 
 export const AGENCY_REGISTRY: AgencyMeta[] = [
   {
@@ -19,6 +73,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/bgn.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: TUKIN_80_BASE('Perpres 74/2025'),
   },
   {
     canonicalName: 'Badan Intelijen Negara',
@@ -27,6 +82,13 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/bin.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: {
+      tier: '100',
+      badgeLabel: 'Tukin 100%',
+      percentLabel: '100%',
+      class17Max: 'Rp 41,55 jt',
+      regulation: 'Perpres 203/2024',
+    },
   },
   {
     canonicalName: 'Badan Pemeriksa Keuangan',
@@ -35,6 +97,13 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/bpk.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: {
+      tier: '100',
+      badgeLabel: 'Tukin 100%',
+      percentLabel: '100%',
+      class17Max: 'Rp 41,55 jt',
+      regulation: 'Perpres 188/2014',
+    },
   },
   {
     canonicalName: 'Badan Pengawasan Keuangan dan Pembangunan',
@@ -43,6 +112,13 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/bpkp.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: {
+      tier: '100',
+      badgeLabel: 'Tukin 100%',
+      percentLabel: '100%',
+      class17Max: 'Rp 41,55 jt',
+      regulation: 'Perpres 34/2023',
+    },
   },
   {
     canonicalName: 'Badan Pusat Statistik',
@@ -51,6 +127,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/bps.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: TUKIN_80_BASE('Perpres 99/2018'),
   },
   {
     canonicalName: 'Badan Siber dan Sandi Negara',
@@ -59,6 +136,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/bssn.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: TUKIN_80_BASE('Perpres 12/2020'),
   },
   {
     canonicalName: 'Kejaksaan Republik Indonesia',
@@ -67,6 +145,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kejagung.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: TUKIN_80_BASE('Perpres 29/2020'),
   },
   {
     canonicalName: 'Kementerian Agama',
@@ -75,6 +154,14 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenag.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: {
+      tier: 'lt80',
+      badgeLabel: 'Tukin <80%',
+      percentLabel: '70% (<80%)',
+      class17Max: 'Rp 29,09 jt',
+      regulation: 'Perpres 130/2018',
+      note: 'Usulan kenaikan 80% disetujui KemenPANRB; plafon resmi Perpres masih mengacu Perpres 130/2018.',
+    },
   },
   {
     canonicalName: 'Kementerian Hak Asasi Manusia',
@@ -83,6 +170,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenham.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 29/2025'),
   },
   {
     canonicalName: 'Kementerian Hukum',
@@ -91,6 +179,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenkum.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Permenkum 39/2025'),
   },
   {
     canonicalName: 'Kementerian Imigrasi dan Pemasyarakatan',
@@ -99,6 +188,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenimipas.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 30/2025'),
   },
   {
     canonicalName: 'Kementerian Kehutanan',
@@ -107,6 +197,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenhut.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 34/2025'),
   },
   {
     canonicalName: 'Kementerian Kelautan dan Perikanan',
@@ -115,6 +206,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kkp.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 131/2017'),
   },
   {
     canonicalName:
@@ -124,6 +216,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemendukbangga.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 5/2024'),
   },
   {
     canonicalName: 'Kementerian Kesehatan',
@@ -132,6 +225,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenkes.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 127/2018'),
   },
   {
     canonicalName: 'Kementerian Keuangan',
@@ -140,6 +234,14 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenkeu.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: {
+      tier: '100',
+      badgeLabel: 'Tukin 100%',
+      percentLabel: '100% (Khusus)',
+      class17Max: 'Rp 46,95 jt+',
+      regulation: 'Perpres 156/2014 jo. 111/2017 & 37/2015',
+      note: 'Skema 27 peringkat jabatan Kemenkeu (DJP memiliki skema khusus hingga eselon I).',
+    },
   },
   {
     canonicalName: 'Kementerian Koperasi',
@@ -148,6 +250,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemenkop.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 38/2025'),
   },
   {
     canonicalName: 'Kementerian Luar Negeri',
@@ -156,6 +259,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemlu.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 124/2018'),
   },
   {
     canonicalName: 'Kementerian Pendidikan Dasar dan Menengah',
@@ -164,6 +268,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kemendikdasmen.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 18/2025'),
   },
   {
     canonicalName: 'Kementerian Pertanian',
@@ -172,6 +277,7 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/kementan.webp',
     category: 'kementerian',
     categoryLabel: 'Kementerian',
+    tukin: TUKIN_80_BASE('Perpres 121/2018'),
   },
   {
     canonicalName: 'Kepolisian Negara',
@@ -180,6 +286,13 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/polri.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: {
+      tier: 'lt80',
+      badgeLabel: 'Tukin <80%',
+      percentLabel: '70% (<80%)',
+      class17Max: 'Rp 29,09 jt',
+      regulation: 'Perpres 103/2018',
+    },
   },
   {
     canonicalName: 'Mahkamah Agung RI',
@@ -188,6 +301,13 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     iconUrl: '/assets/instansi/ma.webp',
     category: 'lembaga',
     categoryLabel: 'Lembaga',
+    tukin: {
+      tier: 'gt80',
+      badgeLabel: 'Tukin >80%',
+      percentLabel: '~90% (>80%)',
+      class17Max: 'Rp 37,56 jt',
+      regulation: 'Perpres 8/2020',
+    },
   },
 ];
 
@@ -214,6 +334,10 @@ export function getAgencyMeta(agencyName: string): AgencyMeta | null {
     }
   }
   return null;
+}
+
+export function getAgencyTukin(agencyName: string): AgencyTukinMeta | null {
+  return getAgencyMeta(agencyName)?.tukin ?? null;
 }
 
 export function getAgencyShortLabel(agencyName: string): string {

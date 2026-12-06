@@ -1,3 +1,9 @@
+import {
+  TUKIN_TIER_META,
+  getAgencyTukin,
+  type AgencyTukinTier,
+} from '../data/agencyIcons';
+
 export type OpportunityTier = 'PELUANG_TINGGI' | 'SEDANG' | 'KETAT' | 'SANGAT_KETAT';
 
 export interface SscasnFormationRecord {
@@ -43,6 +49,7 @@ export interface SscasnFilterParams {
   educationLevel: string;
   agency: string;
   agencyCategory?: '' | 'kementerian' | 'lembaga';
+  tukinTier?: '' | AgencyTukinTier;
   formationType: string;
   opportunityTier?: '' | OpportunityTier;
   applicantAge?: number | null;
@@ -56,7 +63,9 @@ export interface SscasnFilterParams {
     | 'age_desc'
     | 'opportunity_desc'
     | 'majors_asc'
-    | 'bkn_ratio_asc';
+    | 'bkn_ratio_asc'
+    | 'bkn_ratio_desc'
+    | 'tukin_desc';
   bknRatioByAgency?: ReadonlyMap<string, number>;
   onlyWithSalary: boolean;
   disabilityOnly: boolean;
@@ -621,6 +630,10 @@ export function filterAndSortSscasnFormations(
       if (params.agencyCategory === 'kementerian' && !isKementerian) return false;
       if (params.agencyCategory === 'lembaga' && isKementerian) return false;
     }
+    if (params.tukinTier) {
+      const tukin = getAgencyTukin(item.instansi);
+      if (!tukin || tukin.tier !== params.tukinTier) return false;
+    }
     if (params.formationType && item.jenisFormasi !== params.formationType) return false;
     if (params.opportunityTier && item.opportunityTier !== params.opportunityTier) return false;
     if (age !== null && (age < item.usiaMin || age > item.usiaMax)) return false;
@@ -682,8 +695,10 @@ export function filterAndSortSscasnFormations(
   if (params.sortBy === 'age_desc') {
     return [...filtered].sort((a, b) => b.usiaMax - a.usiaMax);
   }
-  if (params.sortBy === 'bkn_ratio_asc' && params.bknRatioByAgency) {
+  if ((params.sortBy === 'bkn_ratio_asc' || params.sortBy === 'bkn_ratio_desc') && params.bknRatioByAgency) {
     const ratioMap = params.bknRatioByAgency;
+    const isDesc = params.sortBy === 'bkn_ratio_desc';
+    const fallbackRatio = isDesc ? -1 : Number.POSITIVE_INFINITY;
     const lookupRatio = (instansi: string): number => {
       const key = instansi.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       const exact = ratioMap.get(key);
@@ -691,13 +706,25 @@ export function filterAndSortSscasnFormations(
       for (const [k, v] of ratioMap.entries()) {
         if (k.length >= 10 && (key.includes(k) || k.includes(key))) return v;
       }
-      return Number.POSITIVE_INFINITY;
+      return fallbackRatio;
+    };
+    return [...filtered].sort((a, b) => {
+      const ra = lookupRatio(a.instansi);
+      const rb = lookupRatio(b.instansi);
+      const cmp = isDesc ? rb - ra : ra - rb;
+      return cmp || b.alokasi - a.alokasi || b.opportunityScore - a.opportunityScore;
+    });
+  }
+  if (params.sortBy === 'tukin_desc') {
+    const getRank = (instansi: string) => {
+      const t = getAgencyTukin(instansi);
+      return t ? TUKIN_TIER_META[t.tier].rank : 0;
     };
     return [...filtered].sort(
       (a, b) =>
-        lookupRatio(a.instansi) - lookupRatio(b.instansi) ||
-        b.alokasi - a.alokasi ||
-        b.opportunityScore - a.opportunityScore
+        getRank(b.instansi) - getRank(a.instansi) ||
+        (b.gajiMax ?? b.gajiMin ?? 0) - (a.gajiMax ?? a.gajiMin ?? 0) ||
+        b.alokasi - a.alokasi
     );
   }
   return filtered;

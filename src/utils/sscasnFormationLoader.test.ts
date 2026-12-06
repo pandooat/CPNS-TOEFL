@@ -313,4 +313,91 @@ describe('sscasnFormationLoader', () => {
     expect(formatSscasnDisplayLabel('SLTA / SMA SEDERAJAT')).toBe('SLTA / SMA Sederajat');
     expect(formatSscasnDisplayLabel('Polisi Kehutanan Ahli Pertama')).toBe('Polisi Kehutanan Ahli Pertama');
   });
+
+  it('filters by tukinTier and sorts by bkn_ratio_desc and tukin_desc', () => {
+    const bundle = parseSscasnDatasetPayload({
+      items: [
+        {
+          id: 'kemenag',
+          jabatan: 'Penyuluh Agama',
+          instansi: 'Kementerian Agama',
+          unitKerja: 'Kanwil Kemenag',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 PENDIDIKAN AGAMA ISLAM',
+          alokasi: 20,
+          gajiMax: 7000000,
+        },
+        {
+          id: 'ma',
+          jabatan: 'Analis Perkara Peradilan',
+          instansi: 'Mahkamah Agung RI',
+          unitKerja: 'Pengadilan Negeri',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 HUKUM',
+          alokasi: 15,
+          gajiMax: 9500000,
+        },
+        {
+          id: 'bpkp',
+          jabatan: 'Auditor Ahli Pertama',
+          instansi: 'Badan Pengawasan Keuangan dan Pembangunan',
+          unitKerja: 'Perwakilan BPKP',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 AKUNTANSI',
+          alokasi: 10,
+          gajiMax: 11000000,
+        },
+        {
+          id: 'kemenkes',
+          jabatan: 'Epidemiolog',
+          instansi: 'Kementerian Kesehatan',
+          unitKerja: 'RSUP',
+          jenjang: 'D-IV / S-1',
+          pendidikan: 'S-1 KESEHATAN MASYARAKAT',
+          alokasi: 30,
+          gajiMax: 8500000,
+        },
+      ],
+    });
+
+    const baseParams = {
+      query: '',
+      educationLevel: '',
+      agency: '',
+      formationType: '',
+      sortBy: 'relevant' as const,
+      onlyWithSalary: false,
+      disabilityOnly: false,
+      bookmarkedOnly: false,
+      bookmarkedIds: new Set<string>(),
+    };
+
+    expect(
+      filterAndSortSscasnFormations(bundle.items, { ...baseParams, tukinTier: '100' }).map((x) => x.id)
+    ).toEqual(['bpkp']);
+    expect(
+      filterAndSortSscasnFormations(bundle.items, { ...baseParams, tukinTier: 'gt80' }).map((x) => x.id)
+    ).toEqual(['ma']);
+    expect(
+      filterAndSortSscasnFormations(bundle.items, { ...baseParams, tukinTier: 'lt80' }).map((x) => x.id)
+    ).toEqual(['kemenag']);
+
+    expect(
+      filterAndSortSscasnFormations(bundle.items, { ...baseParams, sortBy: 'tukin_desc' }).map((x) => x.id)
+    ).toEqual(['bpkp', 'ma', 'kemenkes', 'kemenag']);
+
+    const ratioMap = new Map<string, number>([
+      ['kementerian agama', 1.4],
+      ['mahkamah agung ri', 6.8],
+      ['badan pengawasan keuangan dan pembangunan', 14.8],
+      ['kementerian kesehatan', 1.0],
+    ]);
+    expect(
+      filterAndSortSscasnFormations(bundle.items, {
+        ...baseParams,
+        sortBy: 'bkn_ratio_desc',
+        bknRatioByAgency: ratioMap,
+      }).map((x) => x.id)
+    ).toEqual(['bpkp', 'ma', 'kemenag', 'kemenkes']);
+  });
 });
