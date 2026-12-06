@@ -142,6 +142,43 @@ function formatCompactSalaryRange(min: number | null, max: number | null): strin
   return `Rp ${fmtJt(min ?? max ?? 0)}`;
 }
 
+function formatCardLocation(unitKerja: string, instansi: string): { region: string; unit: string } {
+  const region = detectProvinceBucket(unitKerja);
+  const rawParts = (unitKerja || '')
+    .split('|')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (rawParts.length === 0) {
+    return { region, unit: 'Unit Penempatan Pusat' };
+  }
+
+  // Drop redundant leading ministry/agency segment when pipe-delimited hierarchy is present
+  const instNorm = (instansi || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const filteredParts =
+    rawParts.length > 1 &&
+    (() => {
+      const firstNorm = rawParts[0].toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      return (
+        firstNorm === instNorm ||
+        (instNorm.length >= 8 && (firstNorm.includes(instNorm) || instNorm.includes(firstNorm))) ||
+        firstNorm.startsWith('kementerian ') ||
+        firstNorm.startsWith('kepolisian negara')
+      );
+    })()
+      ? rawParts.slice(1)
+      : rawParts;
+
+  // Keep the most informative 2 segments (e.g. "Perwakilan BKKBN Provinsi Lampung" or "Polda Sumut · Bidkeu")
+  const picked =
+    filteredParts.length > 2 ? [filteredParts[0], filteredParts[filteredParts.length - 1]] : filteredParts;
+  const formatted = picked
+    .map((seg) => (seg === seg.toUpperCase() && seg.length > 6 ? formatSscasnDisplayLabel(seg) : seg))
+    .join(' · ');
+
+  return { region, unit: formatted };
+}
+
 export function FormasiView({
   initialQuery = '',
   initialEducationLevel = '',
@@ -1496,6 +1533,7 @@ export function FormasiView({
                   const bknStat = findAgencyBknStat(bknAgencyLookup, rec.instansi);
                   const isBookmarked = bookmarkSet.has(rec.id);
                   const nonGeneralType = rec.jenisFormasi.trim().toUpperCase() !== 'UMUM';
+                  const locInfo = formatCardLocation(rec.unitKerja, rec.instansi);
 
                   return (
                     <article key={rec.id} className="ledger-panel ff-card">
@@ -1542,16 +1580,14 @@ export function FormasiView({
                         </div>
                       </div>
 
-                      {/* Baris 2: Jabatan + Tag Jalur */}
+                      {/* Baris 2: Jabatan + Tag Jenjang & Jenis Formasi */}
                       <div className="ff-card-title-row">
                         <h3 className="ff-card-title">{formatSscasnDisplayLabel(rec.jabatan)}</h3>
                         <div className="ff-card-subtags">
                           <span className="ff-mini-tag">{rec.jenjang}</span>
-                          {nonGeneralType && (
-                            <span className="ff-mini-tag tone-accent">
-                              {formatFormationTypeLabel(rec.jenisFormasi)}
-                            </span>
-                          )}
+                          <span className={`ff-mini-tag ${nonGeneralType ? 'tone-accent' : ''}`}>
+                            Formasi {formatFormationTypeLabel(rec.jenisFormasi)}
+                          </span>
                           {rec.butuhStr && <span className="ff-mini-tag tone-warn">Wajib STR</span>}
                         </div>
                       </div>
@@ -1572,10 +1608,28 @@ export function FormasiView({
                         </div>
                       </div>
 
-                      {/* Baris 4: Lokasi Penempatan (1 baris rapi) */}
-                      <p className="ff-card-location" title={rec.unitKerja}>
-                        {rec.unitKerja}
-                      </p>
+                      {/* Baris 4: Lokasi & Unit Penempatan (Wilayah + Unit Spesifik) */}
+                      <div className="ff-card-location-box" title={rec.unitKerja}>
+                        <svg
+                          className="ff-card-loc-pin"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                          <circle cx="12" cy="10" r="3" />
+                        </svg>
+                        <div className="ff-card-loc-copy">
+                          <span className="ff-card-loc-region">{locInfo.region}</span>
+                          <span className="ff-card-loc-unit">{locInfo.unit}</span>
+                        </div>
+                      </div>
 
                       {/* Baris 5: Aksi */}
                       <div className="ff-card-footer">
