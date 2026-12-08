@@ -302,7 +302,7 @@ describe('sscasnFormationLoader', () => {
     expect(getMajorDensityTier(8).tier).toBe('sedang');
     expect(getMajorDensityTier(25).tier).toBe('ramai');
 
-    expect(AGENCY_REGISTRY.length).toBe(22);
+    expect(AGENCY_REGISTRY.length).toBe(23);
     expect(getAgencyMeta('Badan Pengawasan Keuangan dan Pembangunan')?.iconUrl).toBe('/assets/instansi/bpkp.webp');
     expect(getAgencyMeta('Kementerian Imigrasi dan Pemasyarakatan')?.category).toBe('kementerian');
 

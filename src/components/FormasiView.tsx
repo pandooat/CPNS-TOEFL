@@ -861,7 +861,7 @@ export function FormasiView({
             value={agencyFilter}
             onChange={(e) => setAgencyFilter(e.target.value)}
           >
-            <option value="">Semua instansi ({datasetBundle?.agencies.length ?? 22})</option>
+            <option value="">Semua instansi ({datasetBundle?.agencies.length ?? 23})</option>
             {(datasetBundle?.agencies ?? []).map((ag) => (
               <option key={ag.name} value={ag.name}>
                 {getAgencyShortLabel(ag.name)} ({formatCompactId(ag.count)})
@@ -1704,7 +1704,7 @@ export function FormasiView({
           {/* Banner Sekunder Ringkas: Akses Statistik BKN & Persiapan Ujian */}
           <section className="ledger-panel ff-bottom-strip">
             <div className="ff-bottom-strip-copy">
-              <strong>Butuh perbandingan 22 instansi &amp; sebaran provinsi?</strong>
+              <strong>Butuh perbandingan {datasetBundle?.agencies.length ?? 23} instansi &amp; sebaran provinsi?</strong>
               <span>
                 Buka statistik pelamar BKN, matriks jalur per instansi, dan analisis syarat ekstra.
               </span>

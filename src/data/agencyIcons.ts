@@ -271,6 +271,22 @@ export const AGENCY_REGISTRY: AgencyMeta[] = [
     tukin: TUKIN_80_BASE('Perpres 18/2025'),
   },
   {
+    canonicalName: 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi',
+    shortName: 'Kemendiktisaintek',
+    slug: 'kemendiktisaintek',
+    iconUrl: '',
+    category: 'kementerian',
+    categoryLabel: 'Kementerian',
+    tukin: {
+      tier: '80',
+      badgeLabel: 'Tukin 80%',
+      percentLabel: '80%',
+      class17Max: 'Rp 33,24 jt',
+      regulation: 'Perpres 19/2025',
+      note: 'Berlaku untuk pegawai & dosen ASN Kemendiktisaintek (penerima TPD mendapat mekanisme selisih).',
+    },
+  },
+  {
     canonicalName: 'Kementerian Pertanian',
     shortName: 'Kementan',
     slug: 'kementan',

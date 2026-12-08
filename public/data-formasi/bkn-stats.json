@@ -1,186 +1,194 @@
 {
-  "releasedAt": "2026-12-04T11:00:00+07:00",
-  "releasedLabel": "4 Des 2026, 11.00 WIB",
-  "previousAt": "2026-12-01T09:49:00+07:00",
-  "previousLabel": "1 Des 2026, 09.49 WIB",
-  "source": "BKN (@BKNgoid), dikutip CNBC Indonesia 04-12-2026",
+  "releasedAt": "2026-12-08T09:30:00+07:00",
+  "releasedLabel": "8 Des 2026, 09.30 WIB",
+  "previousAt": "2026-12-04T11:00:00+07:00",
+  "previousLabel": "4 Des 2026, 11.00 WIB",
+  "source": "BKN (@bkngoidofficial), per 8 Des 2026 09.30 WIB",
   "disclaimer": "Pelamar = sudah memilih formasi, Submit = pendaftaran selesai. Kursi = total kebutuhan CPNS instansi dari SSCASN. Angka bersifat per instansi (BKN belum merilis per formasi).",
   "agencies": [
     {
       "name": "Kementerian Kehutanan",
       "shortName": "Kemenhut",
       "seats": 70000,
-      "applicantsPrev": 54657,
-      "applicantsNow": 97788,
-      "submitted": 36262
-    },
-    {
-      "name": "Kementerian Hukum",
-      "shortName": "Kemenkum",
-      "seats": 1297,
-      "applicantsPrev": 46526,
-      "applicantsNow": 67288,
-      "submitted": 28817
+      "applicantsPrev": 97788,
+      "applicantsNow": 146865,
+      "submitted": 64802
     },
     {
       "name": "Kementerian Imigrasi dan Pemasyarakatan",
       "shortName": "Kemenimipas",
       "seats": 10629,
-      "applicantsPrev": 11804,
-      "applicantsNow": 62059,
-      "submitted": 20454
+      "applicantsPrev": 62059,
+      "applicantsNow": 114674,
+      "submitted": 48644
+    },
+    {
+      "name": "Kementerian Hukum",
+      "shortName": "Kemenkum",
+      "seats": 1297,
+      "applicantsPrev": 67288,
+      "applicantsNow": 92694,
+      "submitted": 45923
     },
     {
       "name": "Kementerian Hak Asasi Manusia",
       "shortName": "KemenHAM",
       "seats": 1000,
-      "applicantsPrev": 32669,
-      "applicantsNow": 51403,
-      "submitted": 21761
-    },
-    {
-      "name": "Mahkamah Agung RI",
-      "shortName": "Mahkamah Agung",
-      "seats": 4430,
-      "applicantsPrev": 19783,
-      "applicantsNow": 29982,
-      "submitted": 4013
-    },
-    {
-      "name": "Badan Pengawasan Keuangan dan Pembangunan",
-      "shortName": "BPKP",
-      "seats": 2007,
-      "applicantsPrev": 20251,
-      "applicantsNow": 29724,
-      "submitted": 11784
+      "applicantsPrev": 51403,
+      "applicantsNow": 73630,
+      "submitted": 36008
     },
     {
       "name": "Badan Pusat Statistik",
       "shortName": "BPS",
       "seats": 7285,
-      "applicantsPrev": 4991,
-      "applicantsNow": 28378,
-      "submitted": 9191
-    },
-    {
-      "name": "Kementerian Koperasi",
-      "shortName": "Kemenkop",
-      "seats": 986,
-      "applicantsPrev": 21476,
-      "applicantsNow": 27315,
-      "submitted": 11208
+      "applicantsPrev": 28378,
+      "applicantsNow": 59562,
+      "submitted": 24457
     },
     {
       "name": "Kementerian Pertanian",
       "shortName": "Kementan",
       "seats": 2364,
-      "applicantsPrev": 9045,
-      "applicantsNow": 26942,
-      "submitted": 9456
+      "applicantsPrev": 26942,
+      "applicantsNow": 47054,
+      "submitted": 20119
     },
     {
-      "name": "Badan Pemeriksa Keuangan",
-      "shortName": "BPK",
-      "seats": 952,
-      "applicantsPrev": 21658,
-      "applicantsNow": 25861,
-      "submitted": 7770
+      "name": "Mahkamah Agung RI",
+      "shortName": "Mahkamah Agung",
+      "seats": 4430,
+      "applicantsPrev": 29982,
+      "applicantsNow": 41532,
+      "submitted": 7781
     },
     {
-      "name": "Badan Gizi Nasional",
-      "shortName": "BGN",
-      "seats": 1618,
-      "applicantsPrev": 10779,
-      "applicantsNow": 21353,
-      "submitted": 5639
+      "name": "Badan Pengawasan Keuangan dan Pembangunan",
+      "shortName": "BPKP",
+      "seats": 2007,
+      "applicantsPrev": 29724,
+      "applicantsNow": 41156,
+      "submitted": 18834
     },
     {
       "name": "Kementerian Pendidikan Dasar dan Menengah",
       "shortName": "Kemendikdasmen",
       "seats": 3187,
-      "applicantsPrev": 475,
-      "applicantsNow": 18442,
-      "submitted": 3242
+      "applicantsPrev": 18442,
+      "applicantsNow": 37433,
+      "submitted": 9649
+    },
+    {
+      "name": "Kementerian Koperasi",
+      "shortName": "Kemenkop",
+      "seats": 986,
+      "applicantsPrev": 27315,
+      "applicantsNow": 34138,
+      "submitted": 16193
+    },
+    {
+      "name": "Badan Gizi Nasional",
+      "shortName": "BGN",
+      "seats": 1618,
+      "applicantsPrev": 21353,
+      "applicantsNow": 33413,
+      "submitted": 11234
+    },
+    {
+      "name": "Badan Pemeriksa Keuangan",
+      "shortName": "BPK",
+      "seats": 952,
+      "applicantsPrev": 25861,
+      "applicantsNow": 31255,
+      "submitted": 11451
     },
     {
       "name": "Kementerian Kelautan dan Perikanan",
       "shortName": "KKP",
       "seats": 2132,
-      "applicantsPrev": 9284,
-      "applicantsNow": 16415,
-      "submitted": 6169
-    },
-    {
-      "name": "Badan Siber dan Sandi Negara",
-      "shortName": "BSSN",
-      "seats": 200,
-      "applicantsPrev": 14923,
-      "applicantsNow": 16337,
-      "submitted": 1426
+      "applicantsPrev": 16415,
+      "applicantsNow": 25172,
+      "submitted": 11084
     },
     {
       "name": "Kementerian Kesehatan",
       "shortName": "Kemenkes",
       "seats": 12612,
-      "applicantsPrev": 2295,
-      "applicantsNow": 12074,
-      "submitted": 3577
+      "applicantsPrev": 12074,
+      "applicantsNow": 20608,
+      "submitted": 7843
     },
     {
       "name": "Kementerian Keuangan",
       "shortName": "Kemenkeu",
       "seats": 1915,
-      "applicantsPrev": 4538,
-      "applicantsNow": 11426,
-      "submitted": 4093
+      "applicantsPrev": 11426,
+      "applicantsNow": 19279,
+      "submitted": 8350
+    },
+    {
+      "name": "Badan Siber dan Sandi Negara",
+      "shortName": "BSSN",
+      "seats": 200,
+      "applicantsPrev": 16337,
+      "applicantsNow": 18192,
+      "submitted": 2352
     },
     {
       "name": "Kementerian Agama",
       "shortName": "Kemenag",
       "seats": 5840,
-      "applicantsPrev": 2101,
-      "applicantsNow": 8395,
-      "submitted": 3049
+      "applicantsPrev": 8395,
+      "applicantsNow": 15234,
+      "submitted": 6748
     },
     {
       "name": "Kepolisian Negara",
       "shortName": "Polri",
       "seats": 750,
-      "applicantsPrev": 6027,
-      "applicantsNow": 8329,
-      "submitted": 1698
+      "applicantsPrev": 8329,
+      "applicantsNow": 10646,
+      "submitted": 2760
     },
     {
       "name": "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional",
       "shortName": "Kemendukbangga / BKKBN",
       "seats": 1049,
-      "applicantsPrev": 1579,
-      "applicantsNow": 4641,
-      "submitted": 1024
+      "applicantsPrev": 4641,
+      "applicantsNow": 8549,
+      "submitted": 2745
+    },
+    {
+      "name": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi",
+      "shortName": "Kemendiktisaintek",
+      "seats": 10456,
+      "applicantsPrev": 0,
+      "applicantsNow": 4698,
+      "submitted": 573
     },
     {
       "name": "Kejaksaan Republik Indonesia",
       "shortName": "Kejaksaan RI",
       "seats": 1660,
-      "applicantsPrev": 1761,
-      "applicantsNow": 2811,
-      "submitted": 345
+      "applicantsPrev": 2811,
+      "applicantsNow": 4211,
+      "submitted": 736
     },
     {
       "name": "Badan Intelijen Negara",
       "shortName": "BIN",
       "seats": 300,
-      "applicantsPrev": 329,
-      "applicantsNow": 1963,
-      "submitted": 154
+      "applicantsPrev": 1963,
+      "applicantsNow": 3555,
+      "submitted": 399
     },
     {
       "name": "Kementerian Luar Negeri",
       "shortName": "Kemenlu",
       "seats": 285,
-      "applicantsPrev": 110,
-      "applicantsNow": 1620,
-      "submitted": 294
+      "applicantsPrev": 1620,
+      "applicantsNow": 3033,
+      "submitted": 766
     }
   ]
 }

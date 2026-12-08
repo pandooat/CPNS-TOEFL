@@ -7,8 +7,8 @@ import {
 } from './agencyIcons';
 
 describe('Agency registry & official Perpres Tukin metadata', () => {
-  it('covers all 22 CPNS 2026 central agencies with valid Tukin tier & Perpres regulation', () => {
-    expect(AGENCY_REGISTRY).toHaveLength(22);
+  it('covers all 23 CPNS 2026 central agencies with valid Tukin tier & Perpres regulation', () => {
+    expect(AGENCY_REGISTRY).toHaveLength(23);
 
     const counts = { '100': 0, gt80: 0, '80': 0, lt80: 0 };
     for (const agency of AGENCY_REGISTRY) {
@@ -20,7 +20,7 @@ describe('Agency registry & official Perpres Tukin metadata', () => {
       counts[agency.tukin.tier] += 1;
     }
 
-    expect(counts).toEqual({ '100': 4, gt80: 1, '80': 15, lt80: 2 });
+    expect(counts).toEqual({ '100': 4, gt80: 1, '80': 16, lt80: 2 });
   });
 
   it('resolves Tukin accurately by canonical name and short name', () => {

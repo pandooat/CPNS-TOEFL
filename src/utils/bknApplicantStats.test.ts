@@ -18,16 +18,16 @@ describe('bknApplicantStats', () => {
     const raw = JSON.parse(fs.readFileSync(BKN_JSON_PATH, 'utf-8'));
     const bundle = parseBknStatsPayload(raw);
     expect(bundle).not.toBeNull();
-    expect(bundle!.agencies).toHaveLength(22);
+    expect(bundle!.agencies).toHaveLength(23);
 
     const summary = computeBknNationalSummary(bundle!);
-    expect(summary.agencyCount).toBe(22);
-    expect(summary.totalApplicants).toBe(570546);
-    expect(summary.totalSubmitted).toBe(191426);
-    expect(summary.totalSeats).toBe(132498);
-    expect(summary.totalGrowth).toBe(273485);
-    expect(Number(summary.avgRatio.toFixed(1))).toBe(4.3);
-    expect(Number(summary.submittedPct.toFixed(1))).toBe(33.6);
+    expect(summary.agencyCount).toBe(23);
+    expect(summary.totalApplicants).toBe(886583);
+    expect(summary.totalSubmitted).toBe(359451);
+    expect(summary.totalSeats).toBe(142954);
+    expect(summary.totalGrowth).toBe(316037);
+    expect(Number(summary.avgRatio.toFixed(1))).toBe(6.2);
+    expect(Number(summary.submittedPct.toFixed(1))).toBe(40.5);
   });
 
   it('classifies semantic competition tiers and formats ratios properly', () => {
@@ -48,12 +48,20 @@ describe('bknApplicantStats', () => {
     const bssn = findAgencyBknStat(lookup, 'Badan Siber dan Sandi Negara');
     expect(bssn).not.toBeNull();
     expect(bssn!.tier).toBe('SANGAT_KETAT');
-    expect(Math.round(bssn!.ratio)).toBe(82);
+    expect(Math.round(bssn!.ratio)).toBe(91);
 
     const kemenhut = findAgencyBknStat(lookup, 'Kementerian Kehutanan');
     expect(kemenhut).not.toBeNull();
     expect(kemenhut!.tier).toBe('LONGGAR');
-    expect(kemenhut!.growth).toBe(43131);
+    expect(kemenhut!.growth).toBe(49077);
+
+    const kemendiktisaintek = findAgencyBknStat(
+      lookup,
+      'Kementerian Pendidikan Tinggi, Sains, dan Teknologi'
+    );
+    expect(kemendiktisaintek).not.toBeNull();
+    expect(kemendiktisaintek!.seats).toBe(10456);
+    expect(kemendiktisaintek!.tier).toBe('LONGGAR');
 
     const bkkbn = findAgencyBknStat(
       lookup,
