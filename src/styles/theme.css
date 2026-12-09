@@ -2191,6 +2191,13 @@ p {
   min-width: 0;
 }
 
+.exp-visual-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .exp-visual-scroll {
   width: 100%;
   overflow-x: auto;
@@ -2201,9 +2208,13 @@ p {
 .exp-visual-svg {
   display: block;
   width: 100%;
-  min-width: 310px;
+  min-width: 0;
   height: auto;
-  max-height: 180px;
+  max-height: 185px;
+}
+
+.exp-visual-svg.is-wide-seq {
+  min-width: 360px;
 }
 
 .exp-visual-foot {

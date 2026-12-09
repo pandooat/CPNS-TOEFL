@@ -20,14 +20,15 @@ function NumberSequenceVisual({
   const targetSet = new Set(spec.targetIndices ?? []);
 
   return (
-    <div className="exp-visual-scroll">
-      <svg
-        className="exp-visual-svg"
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={spec.title}
-        preserveAspectRatio="xMidYMid meet"
-      >
+    <div className="exp-visual-stack">
+      <div className="exp-visual-scroll">
+        <svg
+          className={`exp-visual-svg ${count >= 7 ? 'is-wide-seq' : ''}`}
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={spec.title}
+          preserveAspectRatio="xMidYMid meet"
+        >
         <defs>
           <marker
             id="exp-arrow-t1"
@@ -132,6 +133,7 @@ function NumberSequenceVisual({
           );
         })}
       </svg>
+      </div>
       {spec.ruleSummary && <div className="exp-visual-foot">{spec.ruleSummary}</div>}
     </div>
   );
@@ -146,15 +148,15 @@ function TrendChartVisual({
   const maxVal = Math.max(...pts.map((p) => p.value), 1);
   const minVal = Math.min(...pts.map((p) => p.value), 0);
   const range = Math.max(maxVal - Math.min(minVal, 0), 1);
-  const width = Math.max(360, pts.length * 76 + 44);
+  const width = Math.max(320, pts.length * 66 + 24);
   const height = 148;
   const chartTop = 26;
   const chartBottom = 114;
   const chartH = chartBottom - chartTop;
-  const colW = (width - 40) / Math.max(pts.length, 1);
+  const colW = (width - 28) / Math.max(pts.length, 1);
 
   const coords = pts.map((p, i) => {
-    const x = 20 + colW * i + colW / 2;
+    const x = 14 + colW * i + colW / 2;
     const ratio = (p.value - Math.min(minVal, 0)) / range;
     const y = chartBottom - Math.max(0.08, ratio) * chartH;
     return { x, y, p };
@@ -163,13 +165,14 @@ function TrendChartVisual({
   const polylinePoints = coords.map((c) => `${c.x},${c.y}`).join(' ');
 
   return (
-    <div className="exp-visual-scroll">
-      <svg
-        className="exp-visual-svg"
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={spec.title}
-      >
+    <div className="exp-visual-stack">
+      <div className="exp-visual-scroll">
+        <svg
+          className="exp-visual-svg"
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={spec.title}
+        >
         <line
           x1="18"
           y1={chartBottom}
@@ -280,6 +283,7 @@ function TrendChartVisual({
           })
         )}
       </svg>
+      </div>
       {spec.takeaway && <div className="exp-visual-foot">{spec.takeaway}</div>}
     </div>
   );
