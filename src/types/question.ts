@@ -316,6 +316,14 @@ export interface StudyMaterialItem {
   matchKeywords: string[];
 }
 
+export interface PerQuestionTimerConfig {
+  enabled: boolean;
+  /** Default target seconds per question when a category override is not provided */
+  defaultSec: number;
+  /** Optional per-category target seconds (e.g. { TIU: 50, TWK: 45, TKP: 45 }) */
+  byCategory?: Partial<Record<ExamCategory, number>>;
+}
+
 export interface ExamLaunchConfig {
   sessionId?: string;
   title: string;
@@ -325,4 +333,5 @@ export interface ExamLaunchConfig {
   shuffleOptions?: boolean;
   durationMin: number;
   questionIds: string[];
+  perQuestionTimer?: PerQuestionTimerConfig;
 }

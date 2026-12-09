@@ -1,14 +1,22 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ExamCategory,
   ExamLaunchConfig,
   ExamSessionResult,
+  PerQuestionTimerConfig,
   UniversalQuestion,
 } from '../types/question';
 import type { ActiveExamDraft } from '../utils/examDraft';
 import { summarizePackageAttempts } from '../utils/analyticsEngine';
+import {
+  buildSessionTimerConfig,
+  formatPerQuestionTimerSummary,
+  loadPerQuestionTimerPrefs,
+  savePerQuestionTimerPrefs,
+} from '../utils/perQuestionTimer';
 import { classifyQuestionSubtest, getAnsweredQuestionIds } from '../utils/practiceTaxonomy';
 import { CATEGORY_META } from '../utils/scoring';
+import { PerQuestionTimerSetup } from './PerQuestionTimerSetup';
 
 interface ExamLaunchConfirmModalProps {
   config: ExamLaunchConfig | null;
@@ -29,6 +37,31 @@ export function ExamLaunchConfirmModal({
   onConfirm,
   onResumeExistingDraft,
 }: ExamLaunchConfirmModalProps) {
+  const [timerConfig, setTimerConfig] = useState<PerQuestionTimerConfig>(() =>
+    loadPerQuestionTimerPrefs()
+  );
+
+  useEffect(() => {
+    if (!config) return;
+    const saved = loadPerQuestionTimerPrefs();
+    if (config.perQuestionTimer) {
+      setTimerConfig({
+        enabled: config.perQuestionTimer.enabled,
+        defaultSec: config.perQuestionTimer.defaultSec,
+        byCategory: {
+          ...(saved.byCategory ?? {}),
+          ...(config.perQuestionTimer.byCategory ?? {}),
+        },
+      });
+    } else {
+      setTimerConfig(saved);
+    }
+  }, [config]);
+
+  const handleTimerChange = (next: PerQuestionTimerConfig) => {
+    setTimerConfig(next);
+    savePerQuestionTimerPrefs(next);
+  };
   useEffect(() => {
     if (!config) return;
     const prevOverflow = document.body.style.overflow;
@@ -207,6 +240,13 @@ export function ExamLaunchConfirmModal({
 
   if (!config || !summary) return null;
 
+  const sessionCategories = summary.categoryBreakdown.map((item) => item.category);
+  const timerSummaryText = formatPerQuestionTimerSummary(
+    timerConfig,
+    sessionCategories,
+    (cat) => CATEGORY_META[cat]?.short ?? cat
+  );
+
   const visibleSubtopics = summary.subtopicBreakdown.slice(0, 8);
   const remainingSubtopics = Math.max(0, summary.subtopicBreakdown.length - visibleSubtopics.length);
 
@@ -274,9 +314,11 @@ export function ExamLaunchConfirmModal({
             <span className="lu-confirm-metric-label">Durasi &amp; Ritme</span>
             <strong className="mono">{config.durationMin} Menit</strong>
             <span className="lu-confirm-metric-hint">
-              {summary.isCatMode
-                ? `~${summary.avgSecPerQuestion} detik/soal · Auto-submit`
-                : `~${summary.avgSecPerQuestion} detik/soal · Fleksibel`}
+              {timerSummaryText
+                ? `Target per soal: ${timerSummaryText}`
+                : summary.isCatMode
+                  ? `~${summary.avgSecPerQuestion} detik/soal · Auto-submit`
+                  : `~${summary.avgSecPerQuestion} detik/soal · Fleksibel`}
             </span>
           </div>
 
@@ -323,6 +365,15 @@ export function ExamLaunchConfirmModal({
           </div>
         )}
 
+        {/* Custom Per-Question Timer Setup (Applies to Practice & All Tryouts) */}
+        <PerQuestionTimerSetup
+          value={timerConfig}
+          categories={sessionCategories}
+          onChange={handleTimerChange}
+          compact
+          heading="Timer Target Per Soal (Opsional)"
+        />
+
         {/* Active Draft Overwrite Warning */}
         {activeDraft && (
           <div className="lu-confirm-draft-warn" role="alert">
@@ -365,7 +416,12 @@ export function ExamLaunchConfirmModal({
             type="button"
             className="btn btn-primary"
             autoFocus
-            onClick={() => onConfirm(config)}
+            onClick={() =>
+              onConfirm({
+                ...config,
+                perQuestionTimer: buildSessionTimerConfig(timerConfig, sessionCategories),
+              })
+            }
           >
             {summary.isOfficialTryout
               ? summary.isCatMode

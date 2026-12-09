@@ -38,6 +38,12 @@ import {
 } from '../utils/toeflAudio';
 import type { CloudUser } from '../services/cloudAuth';
 import { isVipMember } from '../utils/accessControl';
+import {
+  formatPerQuestionClock,
+  getQuestionTargetSec,
+  getQuestionTimerStatus,
+  shouldTickQuestionTimer,
+} from '../utils/perQuestionTimer';
 import { FormattedFormulaText } from './FormattedFormulaText';
 import { FormattedExplanation } from './FormattedExplanation';
 import { GoogleLogoIcon } from './AuthModal';
@@ -137,7 +143,7 @@ export function ExamView({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [navPinned, setNavPinned] = useState(false);
-  const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged'>('all');
+  const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged' | 'overtime'>('all');
   const [showRationaleInput, setShowRationaleInput] = useState(false);
   const [completedResult, setCompletedResult] = useState<ExamSessionResult | null>(null);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'flagged'>('all');
@@ -545,6 +551,74 @@ export function ExamView({
   }, [activeConfig, completedResult, finalizeExam, questions.length, secondsLeft]);
 
   const currentQuestion = questions[currentIndex];
+  const isCurrentQuestionRevealed = Boolean(
+    activeConfig &&
+      currentQuestion &&
+      activeConfig.mode === 'active' &&
+      revealedIds[currentQuestion.id]
+  );
+
+  // Per-question stopwatch: ticks ONLY for the active open question.
+  // - Leaving a question pauses & saves its accumulated seconds in answers[q.id].timeSpentSec.
+  // - Returning to a question resumes from that exact saved second (no elapsed bleed from other questions).
+  // - Mode Belajar (active) freezes automatically once the question's explanation is revealed.
+  useEffect(() => {
+    const activeQId = currentQuestion?.id;
+    if (
+      !activeQId ||
+      !shouldTickQuestionTimer({
+        hasActiveExam: Boolean(activeConfig && questions.length > 0),
+        isCompleted: Boolean(completedResult),
+        isPaused,
+        mode: activeConfig?.mode ?? 'cat',
+        isCurrentQuestionRevealed,
+      })
+    ) {
+      return;
+    }
+
+    let lastTickMs = Date.now();
+    const syncQuestionElapsed = () => {
+      const now = Date.now();
+      const deltaSec = Math.floor((now - lastTickMs) / 1000);
+      if (deltaSec <= 0) return;
+      lastTickMs += deltaSec * 1000;
+      setAnswers((prev) => {
+        const base = prev[activeQId] ?? {
+          questionId: activeQId,
+          flagged: false,
+          hintUsed: false,
+          timeSpentSec: 0,
+        };
+        return {
+          ...prev,
+          [activeQId]: {
+            ...base,
+            timeSpentSec: (base.timeSpentSec || 0) + deltaSec,
+          },
+        };
+      });
+    };
+
+    const intervalId = window.setInterval(syncQuestionElapsed, 250);
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible') syncQuestionElapsed();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisChange);
+    };
+  }, [
+    activeConfig?.mode,
+    activeConfig?.sessionId,
+    completedResult,
+    currentQuestion?.id,
+    isCurrentQuestionRevealed,
+    isPaused,
+    questions.length,
+  ]);
+
   const currentRecord: UserAnswerRecord = currentQuestion
     ? answers[currentQuestion.id] ?? {
         questionId: currentQuestion.id,
@@ -886,6 +960,7 @@ export function ExamView({
         shuffleOptions: activeConfig.shuffleOptions,
         durationMin: Math.max(8, Math.ceil(wrongQuestions.length * 1.2)),
         questionIds: wrongQuestions.map((q) => q.id),
+        perQuestionTimer: activeConfig.perQuestionTimer,
       });
     };
 
@@ -1250,6 +1325,31 @@ export function ExamView({
                           {qLvlMeta.short} · {qLvl.bloomCode}
                         </span>
                         {rec?.flagged && <span className="tag tag-nowrap tag-flag">Ragu</span>}
+                        {(() => {
+                          const spent = rec?.timeSpentSec ?? 0;
+                          const target = getQuestionTargetSec(
+                            activeConfig.perQuestionTimer,
+                            q.category
+                          );
+                          if (spent <= 0 && target === null) return null;
+                          const st = getQuestionTimerStatus(spent, target);
+                          return (
+                            <span
+                              className={`tag tag-nowrap mono ${
+                                st.isOvertime ? 'tag-err' : 'tag-time'
+                              }`}
+                              title={
+                                target !== null
+                                  ? `Waktu pengerjaan ${formatPerQuestionClock(spent)} / target ${formatPerQuestionClock(target)}`
+                                  : `Waktu pengerjaan ${formatPerQuestionClock(spent)}`
+                              }
+                            >
+                              {formatPerQuestionClock(spent)}
+                              {target !== null ? ` / ${formatPerQuestionClock(target)}` : ''}
+                              {st.isOvertime ? ` (+${st.overtimeSec}d)` : ''}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <span className={`tag tag-nowrap ${sc.isCorrect ? 'tag-pass' : 'tag-err'}`}>
                         +{sc.score} / 5
@@ -1466,25 +1566,40 @@ export function ExamView({
   }
 
   // Live Exam Workspace
-  const isRevealed = activeConfig.mode === 'active' && Boolean(revealedIds[currentQuestion.id]);
+  const isRevealed = isCurrentQuestionRevealed;
+  const isPerQuestionTimerEnabled = Boolean(activeConfig.perQuestionTimer?.enabled);
+  const currentQuestionTargetSec = getQuestionTargetSec(
+    activeConfig.perQuestionTimer,
+    currentQuestion.category
+  );
+  const currentQuestionTimerStatus = getQuestionTimerStatus(
+    currentRecord.timeSpentSec ?? 0,
+    currentQuestionTargetSec
+  );
   const liveScore = scoreSingleQuestion(currentQuestion, currentRecord);
   const answeredCount = questions.filter((q) => scoreSingleQuestion(q, answers[q.id]).isAnswered).length;
   const unansweredCount = questions.length - answeredCount;
   const flaggedCount = Object.values(answers).filter((a) => a.flagged).length;
   const progressPct = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
-  const filteredNavItems = questions
-    .map((q, idx) => {
-      const rec = answers[q.id];
-      const isAns = scoreSingleQuestion(q, rec).isAnswered;
-      const isFlag = Boolean(rec?.flagged);
-      return { q, idx, isAns, isFlag };
-    })
-    .filter((item) => {
-      if (navFilter === 'unanswered') return !item.isAns;
-      if (navFilter === 'flagged') return item.isFlag;
-      return true;
-    });
+  const navItemsWithStatus = questions.map((q, idx) => {
+    const rec = answers[q.id];
+    const isAns = scoreSingleQuestion(q, rec).isAnswered;
+    const isFlag = Boolean(rec?.flagged);
+    const qSpent = rec?.timeSpentSec ?? 0;
+    const qTarget = getQuestionTargetSec(activeConfig.perQuestionTimer, q.category);
+    const isOvertime = qTarget !== null && qSpent > qTarget;
+    return { q, idx, isAns, isFlag, qSpent, qTarget, isOvertime };
+  });
+
+  const overtimeCount = navItemsWithStatus.filter((item) => item.isOvertime).length;
+
+  const filteredNavItems = navItemsWithStatus.filter((item) => {
+    if (navFilter === 'unanswered') return !item.isAns;
+    if (navFilter === 'flagged') return item.isFlag;
+    if (navFilter === 'overtime') return item.isOvertime;
+    return true;
+  });
 
   const requestFinish = () => {
     setNavOpen(false);
@@ -1591,6 +1706,16 @@ export function ExamView({
         >
           Ragu ({flaggedCount})
         </button>
+        {isPerQuestionTimerEnabled && (
+          <button
+            type="button"
+            className={`exam-filter-pill ${navFilter === 'overtime' ? 'active is-overtime-filter' : ''}`}
+            aria-pressed={navFilter === 'overtime'}
+            onClick={() => setNavFilter('overtime')}
+          >
+            Lewat ({overtimeCount})
+          </button>
+        )}
       </div>
 
       {sectionRanges.length > 1 && (
@@ -1620,21 +1745,30 @@ export function ExamView({
             <p style={{ fontSize: '13px', fontWeight: 600 }}>
               {navFilter === 'unanswered'
                 ? 'Semua soal sudah terjawab'
-                : 'Belum ada soal yang ditandai ragu'}
+                : navFilter === 'overtime'
+                  ? 'Belum ada soal yang melebihi target waktu'
+                  : 'Belum ada soal yang ditandai ragu'}
             </p>
           </div>
         ) : (
           <div className="nav-matrix">
-            {filteredNavItems.map(({ q, idx, isAns, isFlag }) => {
+            {filteredNavItems.map(({ q, idx, isAns, isFlag, qSpent, qTarget, isOvertime }) => {
               const isCurr = idx === currentIndex;
+              const timeTitle =
+                qTarget !== null
+                  ? ` · Waktu ${formatPerQuestionClock(qSpent)}/${formatPerQuestionClock(qTarget)}${
+                      isOvertime ? ` (+${qSpent - qTarget}d)` : ''
+                    }`
+                  : '';
               return (
                 <button
                   key={q.id}
                   type="button"
                   className={`matrix-cell ${isCurr ? 'active' : ''} ${
                     isFlag ? 'flagged' : isAns ? 'answered' : ''
-                  }`}
-                  aria-label={`Soal ${idx + 1}${isFlag ? ', ditandai ragu' : isAns ? ', sudah dijawab' : ', belum dijawab'}`}
+                  } ${isOvertime ? 'overtime' : ''}`}
+                  title={`Soal ${idx + 1}${timeTitle}`}
+                  aria-label={`Soal ${idx + 1}${isFlag ? ', ditandai ragu' : isAns ? ', sudah dijawab' : ', belum dijawab'}${isOvertime ? ', melebihi target waktu' : ''}`}
                   aria-current={isCurr ? 'step' : undefined}
                   onClick={() => handleJumpToQuestion(idx)}
                 >
@@ -1666,6 +1800,12 @@ export function ExamView({
             />
             Belum ({unansweredCount})
           </span>
+          {isPerQuestionTimerEnabled && (
+            <span>
+              <span className="legend-dot" style={{ background: 'var(--status-err-bright)' }} />
+              Lewat batas ({overtimeCount})
+            </span>
+          )}
         </div>
 
         <p className="exam-nav-tip">
@@ -1770,7 +1910,59 @@ export function ExamView({
               <span className="tag tag-blue">{CATEGORY_META[currentQuestion.category].short}</span>
               <span className="question-subtopic-text">{currentQuestion.subtopic}</span>
             </div>
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="question-header-right">
+              {currentQuestionTargetSec !== null && (
+                <div
+                  className={`q-timer-pill q-timer-${currentQuestionTimerStatus.tone} ${
+                    isRevealed ? 'is-frozen' : isPaused ? 'is-paused' : ''
+                  }`}
+                  role="timer"
+                  aria-live="off"
+                  aria-label={
+                    currentQuestionTimerStatus.isOvertime
+                      ? `Waktu soal ${formatPerQuestionClock(currentQuestionTimerStatus.spentSec)} dari target ${formatPerQuestionClock(currentQuestionTargetSec)}, melewati batas ${currentQuestionTimerStatus.overtimeSec} detik`
+                      : `Waktu soal ${formatPerQuestionClock(currentQuestionTimerStatus.spentSec)} dari target ${formatPerQuestionClock(currentQuestionTargetSec)}`
+                  }
+                >
+                  <span className="q-timer-dot" aria-hidden="true" />
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="13" r="8" />
+                    <path d="M12 9v4l2.5 1.5" />
+                    <path d="M9 2h6" />
+                  </svg>
+                  <span className="q-timer-readout mono">
+                    {formatPerQuestionClock(currentQuestionTimerStatus.spentSec)}
+                    <span className="q-timer-sep">/</span>
+                    {formatPerQuestionClock(currentQuestionTargetSec)}
+                  </span>
+                  {currentQuestionTimerStatus.isOvertime && (
+                    <span className="q-timer-over-badge mono">
+                      +{currentQuestionTimerStatus.overtimeSec}d
+                    </span>
+                  )}
+                  {isRevealed ? (
+                    <span className="q-timer-state-tag">Selesai</span>
+                  ) : isPaused ? (
+                    <span className="q-timer-state-tag">Jeda</span>
+                  ) : null}
+                  <span className="q-timer-bar" aria-hidden="true">
+                    <span
+                      className="q-timer-bar-fill"
+                      style={{ width: `${currentQuestionTimerStatus.progressPct}%` }}
+                    />
+                  </span>
+                </div>
+              )}
               {currentQuestion.type === 'tkp_weighted' && (
                 <span className="tag">Bobot 1-5</span>
               )}

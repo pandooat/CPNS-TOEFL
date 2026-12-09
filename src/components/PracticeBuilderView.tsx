@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type {
   ExamLaunchConfig,
   ExamSessionResult,
+  PerQuestionTimerConfig,
   PracticeCategoryFilter,
   UniversalQuestion,
 } from '../types/question';
@@ -13,7 +14,15 @@ import {
   computeSubtestStocks,
   getAnsweredQuestionIds,
 } from '../utils/practiceTaxonomy';
-import { formatDuration } from '../utils/scoring';
+import {
+  buildSessionTimerConfig,
+  formatPerQuestionTimerSummary,
+  getCategoriesForPracticeFilter,
+  loadPerQuestionTimerPrefs,
+  savePerQuestionTimerPrefs,
+} from '../utils/perQuestionTimer';
+import { CATEGORY_META, formatDuration } from '../utils/scoring';
+import { PerQuestionTimerSetup } from './PerQuestionTimerSetup';
 
 interface PracticeBuilderViewProps {
   initialCategory?: PracticeCategoryFilter;
@@ -56,6 +65,19 @@ export function PracticeBuilderView({
   const [customAllocation, setCustomAllocation] = useState<Record<string, number>>({});
   const [showSavedPanel, setShowSavedPanel] = useState(false);
   const [onlySelectedPreview, setOnlySelectedPreview] = useState(false);
+  const [perQuestionTimer, setPerQuestionTimer] = useState<PerQuestionTimerConfig>(() =>
+    loadPerQuestionTimerPrefs()
+  );
+
+  const visibleTimerCategories = useMemo(
+    () => getCategoriesForPracticeFilter(category),
+    [category]
+  );
+
+  const handleTimerPrefsChange = (next: PerQuestionTimerConfig) => {
+    setPerQuestionTimer(next);
+    savePerQuestionTimerPrefs(next);
+  };
 
   const stocks = useMemo(
     () => computeSubtestStocks(questions, sessions, category),
@@ -125,6 +147,7 @@ export function PracticeBuilderView({
       shuffleOptions: category !== 'TOEFL',
       durationMin: Math.max(10, Math.round(ids.length * 1.1)),
       questionIds: ids,
+      perQuestionTimer: buildSessionTimerConfig(perQuestionTimer, visibleTimerCategories),
     });
   };
 
@@ -178,6 +201,7 @@ export function PracticeBuilderView({
       shuffleOptions: true,
       durationMin: Math.max(15, Math.round(pickedIds.length * 1.2)),
       questionIds: pickedIds,
+      perQuestionTimer: buildSessionTimerConfig(perQuestionTimer, ['TWK', 'TIU']),
     });
   };
 
@@ -411,6 +435,16 @@ export function PracticeBuilderView({
             </div>
           </div>
 
+          <div className="lu-config-block lu-config-block-divided">
+            <div className="lu-config-label">5. Timer Per Soal (Opsional)</div>
+            <PerQuestionTimerSetup
+              value={perQuestionTimer}
+              categories={visibleTimerCategories}
+              onChange={handleTimerPrefsChange}
+              compact
+            />
+          </div>
+
           <label className="shuffle-toggle lu-config-block-divided" style={{ fontSize: '13px', paddingTop: '12px' }}>
             <input
               type="checkbox"
@@ -429,6 +463,14 @@ export function PracticeBuilderView({
                 <div style={{ fontSize: '12.5px', color: 'var(--ink-secondary)' }}>
                   {selectedBucketCount} sub-tes ·{' '}
                   {examMode === 'active' ? 'Langsung pembahasan' : `Timer ~${Math.max(10, Math.round(selectedTotal * 1.1))} menit`}
+                  {(() => {
+                    const timerText = formatPerQuestionTimerSummary(
+                      perQuestionTimer,
+                      visibleTimerCategories,
+                      (c) => CATEGORY_META[c]?.short ?? c
+                    );
+                    return timerText ? ` · Target ${timerText}` : '';
+                  })()}
                 </div>
               </div>
               <span className="tag tag-pass">Gratis VIP</span>
