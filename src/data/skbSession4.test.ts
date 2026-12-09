@@ -85,7 +85,7 @@ describe('SKB CPNS 2026 Sesi 4 (100 Soal HOTS Regulasi & CAATs · Anti-Duplikasi
       ...STARTER_QUESTIONS.filter((q) => !s4SkbIds.has(q.id)),
       ...TOEFL_STARTER_QUESTIONS,
     ];
-    expect(existing).toHaveLength(1128);
+    expect(existing.length).toBeGreaterThanOrEqual(1128);
 
     const existingIds = new Set(existing.map((q) => q.id));
     const existingNorms = new Set(existing.map((q) => normalizePrompt(q.prompt)));

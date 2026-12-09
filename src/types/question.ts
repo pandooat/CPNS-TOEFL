@@ -42,6 +42,107 @@ export interface QuestionOption {
   weight?: number; // 1-5 for TKP weighted questions
 }
 
+export type ExplanationVisualSpec =
+  | {
+      kind: 'number_sequence';
+      title: string;
+      subtitle?: string;
+      /** Sequence values (use highlightTargetIndex for the answer node) */
+      terms: string[];
+      /** Jump labels between consecutive terms or skip-step arcs */
+      jumps: {
+        from: number;
+        to: number;
+        label: string;
+        tier?: 1 | 2;
+      }[];
+      targetIndices?: number[];
+      ruleSummary?: string;
+    }
+  | {
+      kind: 'trend_chart';
+      title: string;
+      subtitle?: string;
+      mode?: 'bar' | 'line';
+      unit?: string;
+      points: {
+        label: string;
+        value: number;
+        displayValue?: string;
+        highlight?: 'target' | 'anomaly' | 'normal';
+      }[];
+      takeaway?: string;
+    }
+  | {
+      kind: 'ranking_grid';
+      title: string;
+      subtitle?: string;
+      layout?: 'row' | 'circle' | 'table';
+      slots: {
+        position: string;
+        entity: string;
+        note?: string;
+        highlight?: boolean;
+      }[];
+      constraints?: string[];
+    }
+  | {
+      kind: 'comparison_scale';
+      title: string;
+      subtitle?: string;
+      leftLabel: string;
+      leftValue: string;
+      leftNumeric?: number;
+      rightLabel: string;
+      rightValue: string;
+      rightNumeric?: number;
+      relation: '<' | '=' | '>' | '?';
+      conclusion: string;
+    }
+  | {
+      kind: 'calc_pipeline';
+      title: string;
+      subtitle?: string;
+      stages: {
+        label: string;
+        expression: string;
+        note?: string;
+        highlight?: boolean;
+      }[];
+    }
+  | {
+      kind: 'figural_transform';
+      title: string;
+      subtitle?: string;
+      rules: {
+        axis: string;
+        change: string;
+        badge?: string;
+      }[];
+      resultSummary: string;
+    }
+  | {
+      kind: 'venn_logic';
+      title: string;
+      subtitle?: string;
+      mode: 'subset' | 'overlap' | 'disjoint' | 'chain';
+      nodes: string[];
+      highlightConclusion: string;
+    }
+  | {
+      kind: 'concept_map';
+      title: string;
+      subtitle?: string;
+      coreLabel: string;
+      pillars: {
+        tag: string;
+        title: string;
+        detail: string;
+        highlight?: boolean;
+      }[];
+      legalBasis?: string;
+    };
+
 export interface UniversalQuestion {
   id: string;
   examSet?: ExamSetNumber; // Official simulation session (Sesi 1, Sesi 2, Sesi 3, Sesi 4, Sesi 5)
@@ -60,6 +161,7 @@ export interface UniversalQuestion {
   mnemonic?: string; // Jembatan keledai / mnemonic hook
   fastTrick?: string;
   explanation?: string;
+  explanationVisual?: ExplanationVisualSpec; // Optional structured visual diagram inside explanation suite
   svgFigure?: string; // Optional safe inline SVG for TIU figural
   passageTitle?: string; // Academic reading passage or listening talk title (TOEFL)
   passageText?: string; // Multi-paragraph passage for TOEFL Reading

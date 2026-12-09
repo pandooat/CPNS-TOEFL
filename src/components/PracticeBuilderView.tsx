@@ -9,7 +9,9 @@ import {
   buildEvenAllocation,
   buildPracticeQuestionIds,
   buildRandomAllocation,
+  classifyQuestionSubtest,
   computeSubtestStocks,
+  getAnsweredQuestionIds,
 } from '../utils/practiceTaxonomy';
 import { formatDuration } from '../utils/scoring';
 
@@ -131,6 +133,54 @@ export function PracticeBuilderView({
     return questions.filter((q) => idSet.has(q.id));
   }, [questions, bookmarkedQuestionIds]);
 
+  const visualHotsStats = useMemo(() => {
+    const pool = questions.filter((q) => q.id.startsWith('pv-2026-') || Boolean(q.explanationVisual));
+    const answered = getAnsweredQuestionIds(sessions);
+    const unseen = pool.filter((q) => !answered.has(q.id));
+    return { pool, unseen, total: pool.length, unseenCount: unseen.length };
+  }, [questions, sessions]);
+
+  const handleLaunchVisualHots = (targetCount: number) => {
+    if (visualHotsStats.pool.length === 0) return;
+    const answered = getAnsweredQuestionIds(sessions);
+    const byBucket = new Map<string, UniversalQuestion[]>();
+    for (const q of visualHotsStats.pool) {
+      const bId = classifyQuestionSubtest(q).id;
+      const list = byBucket.get(bId) ?? [];
+      list.push(q);
+      byBucket.set(bId, list);
+    }
+    // Round-robin pick across subtests, prioritizing unseen items first
+    const queues = Array.from(byBucket.values()).map((items) => {
+      const unseenItems = items.filter((q) => !answered.has(q.id));
+      const seenItems = items.filter((q) => answered.has(q.id));
+      return [...unseenItems, ...seenItems];
+    });
+    const pickedIds: string[] = [];
+    let guard = 0;
+    while (pickedIds.length < targetCount && guard < 300) {
+      guard += 1;
+      let progressed = false;
+      for (const qList of queues) {
+        if (pickedIds.length >= targetCount) break;
+        const next = qList.shift();
+        if (next) {
+          pickedIds.push(next.id);
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
+    }
+    if (pickedIds.length === 0) return;
+    onStartExam({
+      title: `Latihan Visual HOTS Baru (${pickedIds.length} Soal · Pembahasan Diagram)`,
+      mode: 'active',
+      shuffleOptions: true,
+      durationMin: Math.max(15, Math.round(pickedIds.length * 1.2)),
+      questionIds: pickedIds,
+    });
+  };
+
   const recentPracticeSessions = useMemo(
     () => sessions.filter((s) => !s.officialType).slice(0, 6),
     [sessions]
@@ -176,6 +226,43 @@ export function PracticeBuilderView({
           </div>
         </div>
       </header>
+
+      {/* Quick Launch Spotlight: 100 New Visual HOTS Practice Pack */}
+      {visualHotsStats.total > 0 && (
+        <section className="ledger-panel lu-visual-spotlight" aria-label="Paket Latihan Visual HOTS Baru">
+          <div className="lu-visual-spotlight-copy">
+            <div className="lu-visual-spotlight-badges">
+              <span className="tag tag-blue">BARU · PEMBAHASAN VISUAL</span>
+              <span className="tag tag-pass mono">
+                {visualHotsStats.unseenCount}/{visualHotsStats.total} belum dikerjakan
+              </span>
+            </div>
+            <h2 className="lu-visual-spotlight-title">
+              Latihan Visual HOTS 2026 ({visualHotsStats.total} Soal · 10 Sub-Tes SKD)
+            </h2>
+            <p className="lu-visual-spotlight-desc">
+              Setiap soal dilengkapi <strong>diagram pola visual SVG</strong> (lompatan deret, grafik tren induktif,
+              grid analitis, neraca X vs Y, 30 figural SVG A–E, dan peta konsep TWK) langsung di mode belajar.
+            </p>
+          </div>
+          <div className="lu-visual-spotlight-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => handleLaunchVisualHots(15)}
+            >
+              Mulai 15 Soal Visual
+            </button>
+            <button
+              type="button"
+              className="btn btn-lime btn-sm"
+              onClick={() => handleLaunchVisualHots(20)}
+            >
+              Drill 20 Soal Campur
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Optional Saved/Bookmarked Questions Drawer */}
       {showSavedPanel && (

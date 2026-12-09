@@ -9,6 +9,7 @@ import { SKB_SESSION_2_QUESTIONS } from './skbSession2';
 import { SKB_SESSION_3_QUESTIONS } from './skbSession3';
 import { SKB_SESSION_4_QUESTIONS } from './skbSession4';
 import { TIU_2026_EXPANSION_QUESTIONS } from './tiu2026Expansion';
+import { PRACTICE_VISUAL_QUESTIONS } from './practiceVisualPack';
 import { STARTER_QUESTION_LEVELS, inferCognitiveLevel } from './questionLevels';
 import { optLegacyOddF, optLegacyTiu5 } from './figuralSvgBuilders';
 
@@ -2221,6 +2222,7 @@ export const STARTER_QUESTIONS: UniversalQuestion[] = [
   ...SKB_SESSION_4_QUESTIONS,
   ...SKD_SESSION_5_QUESTIONS,
   ...TIU_2026_EXPANSION_QUESTIONS,
+  ...PRACTICE_VISUAL_QUESTIONS,
   ...CLOZE_STARTER_QUESTIONS,
 ]
   .map((q) => {

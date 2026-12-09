@@ -38,12 +38,14 @@ describe('Real CPNS 2026 Starter Bank Integrity (Sesi 1-4 SKD/SKB & SKD Sesi 5)'
     expect(s5.filter((q) => q.category === 'TKP')).toHaveLength(45);
     expect(s5).toHaveLength(110);
 
-    // Starter Anki Cloze active recall cards + Paket Update TIU CPNS 2026
+    // Starter Anki Cloze active recall cards + Paket Update TIU CPNS 2026 + Paket Latihan Visual HOTS 2026
     const clozeCount = STARTER_QUESTIONS.filter((q) => q.category === 'CLOZE').length;
     const tiu2026Count = STARTER_QUESTIONS.filter((q) => q.id.startsWith('tiu2026-')).length;
+    const practiceVisualCount = STARTER_QUESTIONS.filter((q) => q.id.startsWith('pv-2026-')).length;
     expect(clozeCount).toBe(8);
     expect(tiu2026Count).toBe(30);
-    expect(STARTER_QUESTIONS).toHaveLength(988);
+    expect(practiceVisualCount).toBe(100);
+    expect(STARTER_QUESTIONS).toHaveLength(1088);
   });
 
   it('has unique IDs, zero duplicate prompts across sessions, valid answer keys, valid TKP 1-5 weights, and zero em-dashes', () => {
@@ -136,7 +138,7 @@ describe('Real CPNS 2026 Starter Bank Integrity (Sesi 1-4 SKD/SKB & SKD Sesi 5)'
     expect(shuffleQuestionOptions(sampleCloze)).toEqual(sampleCloze);
   });
 
-  it('assigns valid curated cognitive level (LOTS/MOTS/HOTS/HOTS+) and matching Bloom code (C1-C6) to all 988 questions', () => {
+  it('assigns valid curated cognitive level (LOTS/MOTS/HOTS/HOTS+) and matching Bloom code (C1-C6) to all 1088 questions', () => {
     const validBloomForLevel: Record<string, string[]> = {
       LOTS: ['C1', 'C2'],
       MOTS: ['C3'],
@@ -144,7 +146,7 @@ describe('Real CPNS 2026 Starter Bank Integrity (Sesi 1-4 SKD/SKB & SKD Sesi 5)'
       HOTS_PLUS: ['C5', 'C6'],
     };
 
-    expect(Object.keys(STARTER_QUESTION_LEVELS)).toHaveLength(988);
+    expect(Object.keys(STARTER_QUESTION_LEVELS)).toHaveLength(1088);
 
     for (const q of STARTER_QUESTIONS) {
       expect(STARTER_QUESTION_LEVELS[q.id], `Missing curated level entry for ${q.id}`).toBeDefined();

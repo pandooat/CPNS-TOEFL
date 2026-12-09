@@ -1,6 +1,8 @@
 import { Fragment, useMemo } from 'react';
 import type { UniversalQuestion } from '../types/question';
 import { FormattedFormulaText } from './FormattedFormulaText';
+import { ExplanationVisualCard } from './ExplanationVisualCard';
+import { resolveExplanationVisual } from '../utils/explanationVisualInfer';
 
 interface FormattedExplanationProps {
   text: string;
@@ -288,6 +290,8 @@ export function FormattedExplanation({
 }: FormattedExplanationProps) {
   const normalizedSelected = selectedLabel?.trim().toUpperCase();
   const correctLabel = question?.correctLabel?.trim().toUpperCase();
+  const visualSpec = useMemo(() => resolveExplanationVisual(question), [question]);
+  const isAutoVisual = Boolean(visualSpec && !question?.explanationVisual);
 
   const groups = useMemo<RenderGroup[]>(() => {
     const rawBlocks = parseExplanationBlocks(text);
@@ -408,10 +412,11 @@ export function FormattedExplanation({
     return out;
   }, [text, question]);
 
-  if (groups.length === 0) return null;
+  if (groups.length === 0 && !visualSpec) return null;
 
   return (
     <div className={`exp-structured ${className}`.trim()}>
+      {visualSpec && <ExplanationVisualCard spec={visualSpec} isAutoInferred={isAutoVisual} />}
       {groups.map((group, idx) => {
         if (group.kind === 'callout') {
           return (

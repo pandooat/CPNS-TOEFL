@@ -34,6 +34,14 @@ export default defineConfig({
             './src/data/skdSession5Tkp.ts',
             './src/data/skdSession5FiguralSvg.ts',
           ],
+          'bank-practice-visual': [
+            './src/data/practiceVisualPack.ts',
+            './src/data/practiceVisualTiuLogic.ts',
+            './src/data/practiceVisualTiuQuant.ts',
+            './src/data/practiceVisualTiuFigural.ts',
+            './src/data/practiceVisualFiguralSvg.ts',
+            './src/data/practiceVisualTwk.ts',
+          ],
           'bank-toefl': [
             './src/data/toeflQuestions.ts',
             './src/data/toeflSession2.ts',

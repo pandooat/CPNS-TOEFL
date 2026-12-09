@@ -428,8 +428,9 @@ export function formatDuration(seconds: number): string {
   return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }
 
-const STORAGE_BANK_KEY = 'lokauji_cpns2026_bank_v10';
+const STORAGE_BANK_KEY = 'lokauji_cpns2026_bank_v11';
 const LEGACY_BANK_KEYS = [
+  'lokauji_cpns2026_bank_v10',
   'lokauji_cpns2026_bank_v9',
   'lokauji_cpns2026_bank_v8',
   'lokauji_cpns2026_bank_v7',
