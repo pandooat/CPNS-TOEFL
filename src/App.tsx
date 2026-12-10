@@ -87,6 +87,9 @@ const LeaderboardView = lazy(() =>
 const IqTestView = lazy(() =>
   import('./components/IqTestView').then((m) => ({ default: m.IqTestView }))
 );
+const KartasnLandingView = lazy(() =>
+  import('./components/KartasnLandingView').then((m) => ({ default: m.KartasnLandingView }))
+);
 
 import type {
   AppView,
@@ -322,6 +325,7 @@ export function App() {
       user &&
       !isVipMember(user) &&
       activeView !== 'onboarding' &&
+      activeView !== 'landingpage' &&
       activeView !== 'privacy' &&
       activeView !== 'terms'
     ) {
@@ -750,14 +754,15 @@ export function App() {
   const cpnsCount = questions.filter((q) => CATEGORY_META[q.category].track === 'CPNS').length;
   const toeflCount = questions.filter((q) => CATEGORY_META[q.category].track === 'TOEFL').length;
   const guestUsedFree = hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed());
+  const isDedicatedLanding = activeView === 'landingpage';
   const useDesktopSidebar =
-    isVipMember(user) && activeView !== 'exam' && activeView !== 'onboarding';
+    isVipMember(user) && activeView !== 'exam' && activeView !== 'onboarding' && !isDedicatedLanding;
 
   return (
     <div
       className={`app-shell ${activeView === 'exam' ? 'app-shell-exam' : ''} ${
         useDesktopSidebar ? 'app-shell-sidebar' : ''
-      }`}
+      } ${isDedicatedLanding ? 'app-shell-landing' : ''}`}
     >
       {bootSplashPhase !== 'hidden' && (
         <ThreeLoadingScreen
@@ -767,6 +772,7 @@ export function App() {
         />
       )}
 
+      {!isDedicatedLanding && (
       <TopBar
         activeView={activeView}
         activeTrack={activeTrack}
@@ -792,6 +798,7 @@ export function App() {
         onLogout={handleLogout}
         onManualSync={hydrateAndMergeCloud}
       />
+      )}
 
       <main className="main-container">
         {authNotice && (
@@ -815,6 +822,26 @@ export function App() {
         <Suspense
           fallback={<ThreeLoadingScreen variant="inline" label="Memuat halaman..." />}
         >
+          {activeView === 'landingpage' && (
+            <KartasnLandingView
+              user={user}
+              questions={questions}
+              onStartFreeTryout={launchDefaultFreeTryout}
+              onStartExam={handleStartExam}
+              onOpenLogin={() => {
+                setAuthGateContext(null);
+                setAuthModalOpen(true);
+              }}
+              onNavigateView={(view) => {
+                if (view === 'materials' || view === 'mnemonics' || view === 'tryout' || view === 'practice' || view === 'analytics' || view === 'leaderboard' || view === 'progress') {
+                  handleNavigateTarget({ view, track: 'CPNS' });
+                } else {
+                  navigateToView(view);
+                }
+              }}
+            />
+          )}
+
           {activeView === 'dashboard' && !user && (
             <GuestLandingView
               questions={questions}
@@ -1175,7 +1202,8 @@ export function App() {
         </Suspense>
       </main>
 
-      {!isVipMember(user) &&
+      {!isDedicatedLanding &&
+        !isVipMember(user) &&
         !(activeView === 'exam' && isExamRunning) &&
         !(activeView === 'iqtest' && isIqRunning) && (
         <footer className="footer-bar">

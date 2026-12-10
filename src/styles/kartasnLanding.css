@@ -1,0 +1,1610 @@
+/* ==========================================================================
+   LokaUji /landingpage — KartASN Editorial Architecture
+   Adapted 100% to LokaUji Vibrant Modern EdTech Design System (design.md)
+   - Brand Primary: Electric Blue #0091FF (--brand-blue / --brand-blue-btn)
+   - Brand Accent: Neon Lime-Yellow #E6F000 (--brand-lime)
+   - Featured Gradient: linear-gradient(135deg, #00A8FF 0%, #7CE800 50%, #E6F000 100%)
+   - Typography: Plus Jakarta Sans + IBM Plex Mono (tabular-nums)
+   - Surface: Pure White #FFFFFF + Blueprint Grid + Obsidian Slate #0F172A Dark Band
+   ========================================================================== */
+
+.app-shell-landing {
+  background-color: #ffffff;
+  background-image: none;
+}
+
+.app-shell-landing .main-container {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+.klp-root {
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  background: #ffffff;
+  overflow-x: clip;
+}
+
+.klp-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ==================== 1. Sticky Frosted Header ==================== */
+.klp-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.klp-header-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.klp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink-primary);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.klp-brand:hover {
+  text-decoration: none;
+}
+
+.klp-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 145, 255, 0.28);
+}
+
+.klp-brand-accent {
+  color: var(--brand-blue-ink);
+}
+
+.klp-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.klp-nav a {
+  padding: 8px 13px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.klp-nav a:hover {
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.klp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.klp-mobile-menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: var(--ink-primary);
+  align-items: center;
+  justify-content: center;
+}
+
+.klp-mobile-drawer {
+  display: none;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  padding: 16px 24px 20px;
+}
+
+.klp-mobile-drawer.open {
+  display: grid;
+  gap: 10px;
+}
+
+.klp-mobile-drawer a {
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--ink-primary);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.klp-mobile-drawer a:hover {
+  background: var(--bg-paper);
+}
+
+/* ==================== Shared Pill Buttons (LokaUji design.md) ==================== */
+.klp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), background-color 0.16s ease;
+}
+
+.klp-btn:hover {
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.klp-btn:active {
+  transform: translateY(0);
+}
+
+.klp-btn-sm {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+
+.klp-btn-lg {
+  min-height: 50px;
+  padding: 0 26px;
+  font-size: 15px;
+}
+
+.klp-btn-primary {
+  background: var(--brand-blue-btn);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px rgba(0, 145, 255, 0.28);
+}
+
+.klp-btn-primary:hover {
+  background: var(--brand-blue-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 24px rgba(0, 145, 255, 0.36);
+}
+
+.klp-btn-lime {
+  background: var(--brand-lime);
+  color: #0f172a;
+  padding-right: 10px;
+  box-shadow: 0 6px 16px rgba(140, 150, 0, 0.16);
+}
+
+.klp-btn-lime:hover {
+  background: var(--brand-lime-hover);
+}
+
+.klp-btn-lime-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.klp-btn-ghost {
+  background: transparent;
+  color: var(--ink-primary);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.klp-btn-ghost:hover {
+  background: var(--bg-paper);
+}
+
+.klp-btn-subtle {
+  background: #ffffff;
+  color: var(--ink-primary);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.klp-btn-subtle:hover {
+  background: var(--bg-page);
+}
+
+/* ==================== Shared Section Rhythm & Eyebrows ==================== */
+.klp-section {
+  padding: 88px 0;
+}
+
+.klp-section-rule {
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.klp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--brand-blue-ink);
+  margin-bottom: 12px;
+}
+
+.klp-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--brand-blue);
+}
+
+.klp-h2 {
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.klp-lead {
+  margin-top: 14px;
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 580px;
+}
+
+.klp-highlight {
+  display: inline-block;
+  background: var(--brand-lime);
+  color: #0f172a;
+  padding: 0 12px 2px;
+  border-radius: 12px;
+  box-decoration-break: clone;
+}
+
+/* Segmented Control (KartASN iOS-style pill) */
+.klp-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: #edf2f8;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.klp-segmented-btn {
+  min-height: 34px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.klp-segmented-btn.active {
+  background: #ffffff;
+  color: var(--ink-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.klp-segmented-dark {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.klp-segmented-dark .klp-segmented-btn {
+  color: #cbd5e1;
+}
+
+.klp-segmented-dark .klp-segmented-btn.active {
+  background: var(--brand-blue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 145, 255, 0.35);
+}
+
+/* ==================== 2. Hero Section + Blueprint Grid ==================== */
+.klp-hero-wrap {
+  position: relative;
+  padding: 52px 0 44px;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(0, 145, 255, 0.09), transparent 38%),
+    radial-gradient(circle at 92% 14%, rgba(230, 240, 0, 0.16), transparent 36%),
+    radial-gradient(circle, rgba(0, 145, 255, 0.18) 1.4px, transparent 1.4px),
+    linear-gradient(to right, rgba(0, 145, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 145, 255, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, 48px 48px;
+  background-position: 0 0, 0 0, -1px -1px, 0 0, 0 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.klp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.klp-schedule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 145, 255, 0.24);
+  box-shadow: 0 2px 8px rgba(0, 145, 255, 0.08);
+  color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 22px;
+  max-width: 100%;
+}
+
+.klp-schedule-pill:hover {
+  border-color: var(--brand-blue);
+  text-decoration: none;
+}
+
+.klp-schedule-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: var(--brand-lime);
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex: none;
+}
+
+.klp-schedule-go {
+  color: var(--brand-blue-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.klp-h1 {
+  font-size: clamp(34px, 4.8vw, 54px);
+  font-weight: 800;
+  line-height: 1.09;
+  letter-spacing: -0.035em;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.klp-hero-sub {
+  margin-top: 18px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 520px;
+}
+
+.klp-hero-ctas {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.klp-hero-trust {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.klp-hero-trust-dot {
+  color: var(--status-pass);
+  font-weight: 800;
+}
+
+/* Right Hero Device Mockup with LokaUji Neon-Lime Backing Card */
+.klp-device-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 22px;
+}
+
+.klp-device-backdrop {
+  position: absolute;
+  inset: 24px 14px 66px 36px;
+  border-radius: 32px;
+  background: var(--brand-lime);
+  box-shadow: 0 18px 42px rgba(230, 240, 0, 0.25);
+  z-index: 0;
+}
+
+.klp-phone {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 372px;
+  background: #ffffff;
+  border-radius: 30px;
+  border: 6px solid #0f172a;
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+
+.klp-phone-notch {
+  height: 28px;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.klp-phone-island {
+  width: 72px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #020617;
+}
+
+.klp-phone-body {
+  padding: 16px;
+}
+
+.klp-phone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.klp-phone-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--brand-lime);
+  color: #0f172a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.klp-phone-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.klp-phone-saved {
+  color: var(--status-pass);
+  font-weight: 700;
+}
+
+.klp-phone-question {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-primary);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.klp-phone-options {
+  display: grid;
+  gap: 7px;
+}
+
+.klp-phone-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.klp-phone-opt.selected {
+  border-color: var(--brand-blue);
+  background: rgba(0, 145, 255, 0.09);
+  color: var(--brand-blue-ink);
+}
+
+.klp-phone-opt-key {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
+}
+
+.klp-phone-opt.selected .klp-phone-opt-key {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: #ffffff;
+}
+
+.klp-floating-explain {
+  position: relative;
+  z-index: 2;
+  width: min(340px, 94%);
+  margin-top: -20px;
+  margin-left: auto;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid rgba(0, 145, 255, 0.24);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+  padding: 14px 16px;
+}
+
+.klp-floating-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.klp-floating-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.klp-floating-badge {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: var(--status-pass-soft);
+  color: var(--status-pass);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.klp-floating-body {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.klp-device-caption {
+  position: relative;
+  z-index: 1;
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* 4-Column Editorial Stats Strip (KartASN style) */
+.klp-kpi-strip {
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.klp-kpi-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.klp-kpi-num {
+  font-family: var(--font-mono);
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink-primary);
+  line-height: 1.1;
+}
+
+.klp-kpi-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.klp-kpi-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* ==================== 3. Interactive #coba Sandbox ==================== */
+.klp-coba-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.klp-coba-card {
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  padding: 24px;
+}
+
+.klp-coba-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.klp-coba-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brand-blue-ink);
+}
+
+.klp-coba-passage {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-page);
+  border-left: 3px solid var(--brand-blue);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.klp-coba-prompt {
+  margin-top: 14px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.klp-coba-svg {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--bg-page);
+  display: flex;
+  justify-content: center;
+}
+
+.klp-coba-svg svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+
+.klp-coba-options {
+  margin-top: 16px;
+  display: grid;
+  gap: 9px;
+}
+
+.klp-coba-opt {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: var(--ink-primary);
+  font-size: 14.5px;
+  line-height: 1.5;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.klp-coba-opt:hover {
+  border-color: var(--brand-blue);
+  background: rgba(0, 145, 255, 0.04);
+}
+
+.klp-coba-opt.is-correct {
+  border-color: var(--status-pass-bright);
+  background: var(--status-pass-soft);
+}
+
+.klp-coba-opt.is-wrong {
+  border-color: var(--status-err-bright);
+  background: var(--status-err-soft);
+}
+
+.klp-coba-opt.is-chosen {
+  border-color: var(--brand-blue);
+  background: rgba(0, 145, 255, 0.09);
+}
+
+.klp-coba-opt-key {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.klp-coba-opt.is-correct .klp-coba-opt-key {
+  background: var(--status-pass);
+  color: #ffffff;
+}
+
+.klp-coba-opt.is-wrong .klp-coba-opt-key {
+  background: var(--status-err);
+  color: #ffffff;
+}
+
+.klp-coba-opt-weight {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.klp-coba-opt.is-correct .klp-coba-opt-weight {
+  background: var(--status-pass);
+  color: #ffffff;
+}
+
+.klp-coba-explain {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--bg-page);
+  border: 1px solid rgba(0, 145, 255, 0.22);
+}
+
+.klp-coba-explain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.klp-coba-explain-text {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.klp-coba-trick {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(230, 240, 0, 0.28);
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.klp-coba-footer {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ==================== 4. Sticky 5-Step Scrollytelling (#fitur) ==================== */
+.klp-fitur-grid {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.klp-fitur-steps {
+  display: grid;
+  gap: 12px;
+}
+
+.klp-step-card {
+  width: 100%;
+  text-align: left;
+  padding: 20px 22px;
+  border-radius: 20px;
+  border: 1.5px solid transparent;
+  background: var(--bg-page);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  display: grid;
+  gap: 6px;
+}
+
+.klp-step-card:hover {
+  background: #f1f6fd;
+}
+
+.klp-step-card.active {
+  background: #ffffff;
+  border-color: var(--brand-blue);
+  box-shadow: 0 10px 26px rgba(0, 145, 255, 0.12);
+}
+
+.klp-step-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--brand-blue-ink);
+}
+
+.klp-step-num {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(0, 145, 255, 0.12);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.klp-step-card.active .klp-step-num {
+  background: var(--brand-lime);
+  color: #0f172a;
+}
+
+.klp-step-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.klp-step-desc {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.klp-step-link {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brand-blue-ink);
+}
+
+.klp-fitur-stage {
+  position: sticky;
+  top: 92px;
+  padding: 26px;
+  border-radius: 26px;
+  background: #f1f5fa;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.klp-stage-card {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+  padding: 22px;
+}
+
+.klp-mastery-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  font-size: 13.5px;
+}
+
+.klp-mastery-row:last-child {
+  border-bottom: 0;
+}
+
+.klp-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* ==================== 5. Dark Obsidian Interlude (#tryout) ==================== */
+.klp-dark-band {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(0, 145, 255, 0.22), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(230, 240, 0, 0.14), transparent 40%),
+    #0f172a;
+  color: #f8fafc;
+  padding: 96px 0;
+}
+
+.klp-dark-band .klp-eyebrow {
+  color: var(--brand-lime);
+}
+
+.klp-dark-band .klp-eyebrow-dot {
+  background: var(--brand-lime);
+}
+
+.klp-dark-band .klp-h2 {
+  color: #ffffff;
+}
+
+.klp-dark-band .klp-lead {
+  color: #cbd5e1;
+}
+
+.klp-dark-split {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.klp-dark-split-flip {
+  margin-top: 64px;
+  padding-top: 64px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.klp-dark-card {
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 24px 48px rgba(2, 6, 23, 0.45);
+}
+
+.klp-cat-mock-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+}
+
+.klp-cat-mock-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 18px;
+}
+
+.klp-num-matrix {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.klp-num-cell {
+  height: 26px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+}
+
+.klp-num-cell.done {
+  background: var(--brand-blue);
+  color: #ffffff;
+}
+
+.klp-num-cell.flag {
+  background: var(--brand-lime);
+  color: #0f172a;
+}
+
+.klp-num-cell.curr {
+  box-shadow: 0 0 0 2px #ffffff;
+  background: #1e293b;
+  color: #ffffff;
+}
+
+/* Passing Grade Interactive Meters */
+.klp-meter-list {
+  display: grid;
+  gap: 16px;
+}
+
+.klp-meter-row {
+  display: grid;
+  gap: 7px;
+}
+
+.klp-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.klp-meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.klp-meter-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.klp-meter-fill.pass {
+  background: #10b981;
+}
+
+.klp-meter-fill.fail {
+  background: #ef4444;
+}
+
+.klp-meter-fill.blue {
+  background: var(--brand-blue);
+}
+
+.klp-meter-threshold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--brand-lime);
+}
+
+.klp-slider-box {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 12px;
+}
+
+.klp-range {
+  width: 100%;
+  accent-color: var(--brand-lime);
+  cursor: pointer;
+}
+
+.klp-verdict {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.klp-verdict.pass {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+
+.klp-verdict.fail {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  color: #fca5a5;
+}
+
+/* ==================== 6. Formasi & Settings-Style Link Rows ==================== */
+.klp-split-row {
+  margin-top: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.klp-link-stack {
+  margin-top: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.klp-link-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #ffffff;
+  color: var(--ink-primary);
+  text-decoration: none;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.klp-link-row:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-blue);
+  box-shadow: 0 8px 20px rgba(0, 145, 255, 0.1);
+  text-decoration: none;
+}
+
+.klp-row-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(0, 145, 255, 0.1);
+  color: var(--brand-blue-ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.klp-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.klp-row-text strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.klp-row-text span {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.klp-row-chevron {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.klp-formation-preview {
+  background: var(--bg-page);
+  border-radius: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 20px;
+}
+
+.klp-formation-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.klp-formation-item {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ==================== 7. LokaUji Signature Vibrant Gradient Container (#toefl-iq) ==================== */
+.klp-gradient-frame {
+  padding: 6px;
+  border-radius: 32px;
+  background: var(--brand-gradient);
+  box-shadow: 0 20px 44px rgba(0, 145, 255, 0.14);
+}
+
+.klp-gradient-inner {
+  background: #ffffff;
+  border-radius: 27px;
+  padding: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+}
+
+/* ==================== 8. Timeline Strip (#jadwal) ==================== */
+.klp-timeline-grid {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.klp-tl-step {
+  position: relative;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--bg-page);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.klp-tl-step.active {
+  background: #ffffff;
+  border-color: var(--brand-blue);
+  box-shadow: 0 10px 24px rgba(0, 145, 255, 0.12);
+}
+
+.klp-tl-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #cbd5e1;
+}
+
+.klp-tl-step.done .klp-tl-dot {
+  background: var(--status-pass);
+}
+
+.klp-tl-step.active .klp-tl-dot {
+  background: var(--brand-blue);
+  box-shadow: 0 0 0 4px rgba(0, 145, 255, 0.2);
+}
+
+.klp-tl-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+
+.klp-tl-date {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+/* ==================== 9. 2-Column Access Comparison (#akses) ==================== */
+.klp-pricing-grid {
+  margin-top: 36px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.klp-tier-card {
+  border-radius: 24px;
+  padding: 30px;
+  background: var(--bg-page);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.klp-tier-card.featured {
+  background: #ffffff;
+  border: 2px solid var(--brand-blue);
+  box-shadow: 0 18px 40px rgba(0, 145, 255, 0.14);
+}
+
+.klp-tier-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.klp-tier-amount {
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink-primary);
+}
+
+.klp-tier-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+  flex: 1;
+}
+
+.klp-tier-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.klp-check {
+  color: var(--status-pass);
+  font-weight: 900;
+  flex: none;
+}
+
+.klp-trust-bar {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 28px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* ==================== 10. FAQ Accordion & Final CTA & 5-Column Footer ==================== */
+.klp-faq-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.klp-faq-list {
+  display: grid;
+  gap: 10px;
+}
+
+.klp-faq-item {
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.klp-faq-btn {
+  width: 100%;
+  text-align: left;
+  padding: 18px 20px;
+  background: transparent;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.klp-faq-ans {
+  padding: 0 20px 18px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.klp-final-cta {
+  border-radius: 28px;
+  padding: 44px;
+  background:
+    radial-gradient(circle at 86% 24%, rgba(230, 240, 0, 0.28), transparent 44%),
+    radial-gradient(circle at 14% 80%, rgba(0, 145, 255, 0.14), transparent 46%),
+    var(--bg-page);
+  border: 1px solid rgba(0, 145, 255, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.klp-footer {
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  padding: 56px 0 36px;
+}
+
+.klp-footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.klp-footer-col h3 {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  margin-bottom: 12px;
+}
+
+.klp-footer-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.klp-footer-col a,
+.klp-footer-col button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.klp-footer-col a:hover,
+.klp-footer-col button:hover {
+  color: var(--brand-blue-ink);
+  text-decoration: underline;
+}
+
+.klp-footer-bottom {
+  margin-top: 36px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 1024px) {
+  .klp-hero-grid,
+  .klp-coba-grid,
+  .klp-fitur-grid,
+  .klp-dark-split,
+  .klp-dark-split-flip,
+  .klp-split-row,
+  .klp-gradient-inner,
+  .klp-faq-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .klp-fitur-stage {
+    position: static;
+  }
+
+  .klp-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .klp-timeline-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .klp-footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .klp-nav,
+  .klp-header-actions {
+    display: none;
+  }
+
+  .klp-mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .klp-section {
+    padding: 60px 0;
+  }
+
+  .klp-dark-band {
+    padding: 64px 0;
+  }
+
+  .klp-cat-mock-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .klp-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .klp-timeline-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .klp-gradient-inner,
+  .klp-final-cta {
+    padding: 24px;
+  }
+
+  .klp-footer-top {
+    grid-template-columns: 1fr;
+  }
+}

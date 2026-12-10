@@ -13,6 +13,7 @@ import { buildPathForView, getDocumentTitleForRoute } from './router';
 
 const INDEXABLE_VIEWS: ReadonlySet<AppView> = new Set([
   'dashboard',
+  'landingpage',
   'iqtest',
   'formations',
   'timeline',
