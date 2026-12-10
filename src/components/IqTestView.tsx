@@ -24,6 +24,7 @@ import {
   getPerformanceBadge,
   loadIqHistory,
   saveIqHistory,
+  type IqCardOrientation,
 } from '../utils/iqPsychometrics';
 import { ExplanationVisualCard } from './ExplanationVisualCard';
 import { LockIcon } from './Icons';
@@ -717,11 +718,15 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDownloadPng = () => {
+  const handleDownloadPng = (orientation: IqCardOrientation) => {
     if (!activeResult) return;
-    const ok = downloadIqResultCardPng(activeResult, user?.name);
+    const ok = downloadIqResultCardPng(activeResult, user?.name, orientation);
     if (ok) {
-      setPngFeedback('Kartu Hasil IQ (PNG) berhasil diunduh.');
+      setPngFeedback(
+        orientation === 'landscape'
+          ? 'Kartu Hasil IQ Landscape (16:9) berhasil diunduh.'
+          : 'Kartu Hasil IQ Potret (3:4) berhasil diunduh.'
+      );
       window.setTimeout(() => setPngFeedback(null), 3500);
     }
   };
@@ -1517,24 +1522,40 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
               </div>
             </div>
 
-            <div className="iq-result-actions">
+            <div className="iq-download-group" role="group" aria-label="Pilih format unduh kartu hasil IQ">
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={handleDownloadPng}
+                className="btn btn-primary iq-dl-btn"
+                onClick={() => handleDownloadPng('portrait')}
               >
-                Unduh Kartu Hasil (PNG)
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="6" y="3" width="12" height="18" rx="2" />
+                </svg>
+                <span>Unduh Potret (3:4)</span>
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost iq-dl-btn iq-dl-btn-landscape"
+                onClick={() => handleDownloadPng('landscape')}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="6" width="18" height="12" rx="2" />
+                </svg>
+                <span>Unduh Landscape (16:9)</span>
+              </button>
+            </div>
+
+            <div className="iq-result-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
                 onClick={() => handleLaunchMode(activeResult.mode)}
               >
                 Ulangi Mode Ini
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost btn-sm"
                 onClick={() => setStage('hub')}
               >
                 Kembali ke Menu Tes IQ

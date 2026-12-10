@@ -21168,3 +21168,24 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   color: var(--ink-muted);
   white-space: nowrap;
 }
+
+/* Portrait + Landscape PNG Download Button Group */
+.iq-download-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.iq-dl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.iq-dl-btn-landscape {
+  border-color: color-mix(in srgb, var(--brand-blue) 42%, var(--border-strong));
+  color: var(--brand-blue-ink);
+}
