@@ -21,6 +21,7 @@ import {
   downloadIqResultCardPng,
   evaluateIqAttempt,
   formatDurationCompact,
+  getPerformanceBadge,
   loadIqHistory,
   saveIqHistory,
 } from '../utils/iqPsychometrics';
@@ -40,7 +41,7 @@ function getQuestionsForMode(mode: IqTestMode): IqQuestion[] {
   return mode === 'raven_mensa' ? IQ_RAVEN_QUESTIONS : IQ_BATTERY_QUESTIONS;
 }
 
-/** Interactive SVG Bell Curve (SD = 15, Mean = 100, range 55..145) */
+/** Interactive SVG Bell Curve (SD = 15, Mean = 100, Typical range 85-115 + ±5 CI highlight) */
 function IqBellCurveSvg({
   iqScore,
   percentile,
@@ -51,44 +52,49 @@ function IqBellCurveSvg({
   mensaEligible: boolean;
 }) {
   const width = 620;
-  const height = 220;
-  const padL = 32;
-  const padR = 32;
-  const padT = 36;
+  const height = 228;
+  const padL = 28;
+  const padR = 28;
+  const padT = 44;
   const padB = 42;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const minIq = 55;
-  const maxIq = 145;
+  const maxIq = 152;
 
   const mapX = (v: number) => padL + ((v - minIq) / (maxIq - minIq)) * plotW;
   const mapY = (v: number) => {
     const z = (v - 100) / 15;
     const pdf = Math.exp(-0.5 * z * z);
-    return padT + plotH - pdf * (plotH - 12);
+    return padT + plotH - pdf * (plotH - 8);
   };
 
   const fullPts: string[] = [];
   const fillPts: string[] = [`${mapX(minIq).toFixed(1)},${(padT + plotH).toFixed(1)}`];
-  const clampedScore = Math.max(minIq, Math.min(maxIq, iqScore));
+  const clampedScore = Math.max(minIq, Math.min(145, iqScore));
 
   for (let x = minIq; x <= maxIq; x += 1) {
     const px = mapX(x).toFixed(1);
     const py = mapY(x).toFixed(1);
     fullPts.push(`${px},${py}`);
-    if (x <= clampedScore) {
-      fillPts.push(`${px},${py}`);
-    }
+    fillPts.push(`${px},${py}`);
   }
-  fillPts.push(`${mapX(clampedScore).toFixed(1)},${(padT + plotH).toFixed(1)}`);
+  fillPts.push(`${mapX(maxIq).toFixed(1)},${(padT + plotH).toFixed(1)}`);
 
   const ux = mapX(clampedScore);
-  const uy = mapY(clampedScore);
-  const mensaX = mapX(130);
-  const meanX = mapX(100);
-  const accentStroke = mensaEligible ? '#10b981' : '#2563eb';
-  const accentFill = mensaEligible ? 'rgba(16, 185, 129, 0.24)' : 'rgba(37, 99, 235, 0.22)';
-  const ticks = [70, 85, 100, 115, 130, 145];
+  const colHalfW = Math.max(15, (5 / (maxIq - minIq)) * plotW);
+  const colX = Math.max(padL, Math.min(width - padR - colHalfW * 2, ux - colHalfW));
+  const colTop = padT + 8;
+  const typX1 = mapX(85);
+  const typX2 = mapX(115);
+
+  const accentStroke = mensaEligible ? '#10b981' : '#6366f1';
+  const accentFill = mensaEligible ? 'rgba(16, 185, 129, 0.16)' : 'rgba(99, 102, 241, 0.17)';
+  const accentCol = mensaEligible ? 'rgba(16, 185, 129, 0.30)' : 'rgba(99, 102, 241, 0.30)';
+  const accentBadge = mensaEligible ? '#047857' : '#4f46e5';
+  const ticks = [55, 70, 85, 100, 115, 130, 145];
+
+  const badgeX = Math.max(padL + 30, Math.min(width - padR - 30, ux));
 
   return (
     <svg
@@ -97,47 +103,75 @@ function IqBellCurveSvg({
       role="img"
       aria-label={`Kurva distribusi normal IQ dengan posisi skor ${iqScore} di persentil ${percentile} persen`}
     >
-      {/* Band guides */}
-      <line
-        x1={meanX}
-        y1={padT}
-        x2={meanX}
-        y2={padT + plotH}
+      {/* Typical range (85-115) reference band */}
+      <rect
+        x={typX1}
+        y={padT + 2}
+        width={typX2 - typX1}
+        height={plotH - 2}
+        fill="currentColor"
+        fillOpacity="0.06"
         stroke="currentColor"
-        strokeOpacity="0.18"
-        strokeDasharray="4 4"
-      />
-      <line
-        x1={mensaX}
-        y1={padT + 8}
-        x2={mensaX}
-        y2={padT + plotH}
-        stroke="#10b981"
-        strokeOpacity="0.55"
-        strokeDasharray="4 3"
+        strokeOpacity="0.14"
+        strokeWidth="1"
       />
       <text
-        x={mensaX}
-        y={padT + 2}
+        x={(typX1 + typX2) / 2}
+        y={padT - 8}
         textAnchor="middle"
         fontSize="10.5"
-        fontWeight="700"
-        fill="#10b981"
+        fontWeight="600"
+        fill="currentColor"
+        fillOpacity="0.62"
       >
-        Mensa (130)
+        Rentang umum (85-115)
       </text>
 
-      {/* Shaded percentile area */}
+      {/* Filled Bell Curve body */}
       <polygon points={fillPts.join(' ')} fill={accentFill} />
 
       {/* Bell curve stroke */}
       <polyline
         points={fullPts.join(' ')}
         fill="none"
-        stroke="currentColor"
+        stroke={accentStroke}
+        strokeWidth="2.2"
+      />
+
+      {/* User ±5 CI highlight column + crisp center line */}
+      <rect
+        x={colX}
+        y={colTop}
+        width={colHalfW * 2}
+        height={padT + plotH - colTop}
+        fill={accentCol}
+        stroke={accentStroke}
         strokeOpacity="0.55"
+        strokeWidth="1"
+      />
+      <line
+        x1={ux}
+        y1={colTop}
+        x2={ux}
+        y2={padT + plotH}
+        stroke={accentStroke}
         strokeWidth="2.4"
       />
+
+      {/* Floating score tag cleanly above column */}
+      <g transform={`translate(${badgeX}, ${colTop - 16})`}>
+        <rect x="-26" y="-12" width="52" height="22" rx="6" fill={accentBadge} />
+        <text
+          x="0"
+          y="3"
+          textAnchor="middle"
+          fontSize="11.5"
+          fontWeight="800"
+          fill="#ffffff"
+        >
+          {iqScore}
+        </text>
+      </g>
 
       {/* Baseline */}
       <line
@@ -167,7 +201,7 @@ function IqBellCurveSvg({
               x2={tx}
               y2={padT + plotH + 5}
               stroke="currentColor"
-              strokeOpacity="0.4"
+              strokeOpacity="0.38"
             />
             <text
               x={tx}
@@ -186,35 +220,13 @@ function IqBellCurveSvg({
               textAnchor="middle"
               fontSize="9.5"
               fill="currentColor"
-              fillOpacity="0.5"
+              fillOpacity="0.52"
             >
               {sdLabel}
             </text>
           </g>
         );
       })}
-
-      {/* User marker line & glowing dot */}
-      <line x1={ux} y1={padT + plotH} x2={ux} y2={uy} stroke={accentStroke} strokeWidth="2.6" />
-      <circle cx={ux} cy={uy} r="10" fill={accentStroke} fillOpacity="0.22" />
-      <circle cx={ux} cy={uy} r="5.5" fill={accentStroke} stroke="#ffffff" strokeWidth="1.8" />
-
-      {/* User score callout pill */}
-      <g
-        transform={`translate(${Math.min(width - 96, Math.max(96, ux))}, ${Math.max(20, uy - 18)})`}
-      >
-        <rect x="-56" y="-14" width="112" height="22" rx="11" fill={accentStroke} />
-        <text
-          x="0"
-          y="1"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="800"
-          fill="#ffffff"
-        >
-          IQ {iqScore} · P{percentile}
-        </text>
-      </g>
     </svg>
   );
 }
@@ -222,9 +234,9 @@ function IqBellCurveSvg({
 /** 4-Axis Cognitive Domain Radar Chart SVG for Mode 2 (CFIT + IST) */
 function IqCognitiveRadarSvg({ domains }: { domains: IqDomainBreakdown[] }) {
   if (domains.length < 4) return null;
-  const cx = 160;
-  const cy = 148;
-  const maxR = 96;
+  const cx = 196;
+  const cy = 152;
+  const maxR = 92;
   const angles = [-90, 0, 90, 180]; // Top, Right, Bottom, Left
 
   const pointAt = (idx: number, ratio: number): [number, number] => {
@@ -243,7 +255,7 @@ function IqCognitiveRadarSvg({ domains }: { domains: IqDomainBreakdown[] }) {
     .join(' ');
 
   const labelOffsets: [number, number, 'middle' | 'start' | 'end'][] = [
-    [0, -18, 'middle'],
+    [0, -20, 'middle'],
     [14, 4, 'start'],
     [0, 22, 'middle'],
     [-14, 4, 'end'],
@@ -251,7 +263,7 @@ function IqCognitiveRadarSvg({ domains }: { domains: IqDomainBreakdown[] }) {
 
   return (
     <svg
-      viewBox="0 0 320 296"
+      viewBox="0 0 392 304"
       className="iq-radar-svg"
       role="img"
       aria-label="Radar profil kognitif 4 dimensi"
@@ -288,9 +300,9 @@ function IqCognitiveRadarSvg({ domains }: { domains: IqDomainBreakdown[] }) {
       })}
       <polygon
         points={polyPts}
-        fill="rgba(37, 99, 235, 0.22)"
-        stroke="#2563eb"
-        strokeWidth="2.5"
+        fill="rgba(99, 102, 241, 0.20)"
+        stroke="#6366f1"
+        strokeWidth="2.4"
         strokeLinejoin="round"
       />
       {domains.slice(0, 4).map((d, i) => {
@@ -300,7 +312,7 @@ function IqCognitiveRadarSvg({ domains }: { domains: IqDomainBreakdown[] }) {
         const [dx, dy, anchor] = labelOffsets[i];
         return (
           <g key={d.subtestId}>
-            <circle cx={px} cy={py} r="5" fill="#2563eb" stroke="#ffffff" strokeWidth="1.6" />
+            <circle cx={px} cy={py} r="5" fill="#6366f1" stroke="#ffffff" strokeWidth="1.6" />
             <text
               x={lx + dx}
               y={ly + dy - 5}
@@ -317,7 +329,7 @@ function IqCognitiveRadarSvg({ domains }: { domains: IqDomainBreakdown[] }) {
               textAnchor={anchor}
               fontSize="10.5"
               fontWeight="700"
-              fill="#2563eb"
+              fill="#6366f1"
             >
               IQ {d.domainIq} ({d.accuracyPct}%)
             </text>
@@ -406,6 +418,10 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
   const [sessionStartMs, setSessionStartMs] = useState<number>(Date.now());
   const [activeResult, setActiveResult] = useState<IqAttemptResult | null>(null);
   const [pngFeedback, setPngFeedback] = useState<string | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const [navPinned, setNavPinned] = useState(false);
+  const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged'>('all');
+  const navTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // Review filter state
   const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewStatusFilter>('ALL');
@@ -421,6 +437,16 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     onRunningChange?.(stage === 'running' || stage === 'briefing');
     return () => onRunningChange?.(false);
   }, [stage, onRunningChange]);
+
+  // Lock background scroll while popup navigator overlay is open (not when pinned inline)
+  useEffect(() => {
+    if (!navOpen || navPinned) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [navOpen, navPinned]);
 
   const activeSubtestMeta = useMemo(() => {
     if (activeMode === 'raven_mensa') return RAVEN_SUBTEST_META;
@@ -550,6 +576,20 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     [currentQuestion, stage, flushCurrentQuestionTime]
   );
 
+  const handleToggleFlag = useCallback(() => {
+    if (!currentQuestion || stage !== 'running') return;
+    const flushed = flushCurrentQuestionTime();
+    const prev = flushed[currentQuestion.id] ?? {
+      questionId: currentQuestion.id,
+      timeSpentSec: 0,
+    };
+    flushed[currentQuestion.id] = {
+      ...prev,
+      flagged: !prev.flagged,
+    };
+    setAnswers(flushed);
+  }, [currentQuestion, stage, flushCurrentQuestionTime]);
+
   const handleGoQuestion = useCallback(
     (nextIdx: number) => {
       if (nextIdx < 0 || nextIdx >= activeSubtestQuestions.length) return;
@@ -560,16 +600,56 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     [activeSubtestQuestions.length, flushCurrentQuestionTime]
   );
 
-  // Keyboard navigation during test
+  const closeOverlayNavigator = useCallback(() => {
+    setNavOpen(false);
+    navTriggerRef.current?.focus();
+  }, []);
+
+  const toggleNavigator = useCallback(() => {
+    if (navPinned) {
+      setNavPinned(false);
+      setNavOpen(false);
+    } else {
+      setNavOpen((v) => !v);
+    }
+  }, [navPinned]);
+
+  const handleJumpToQuestion = useCallback(
+    (idx: number) => {
+      handleGoQuestion(idx);
+      if (navOpen && !navPinned) {
+        setNavOpen(false);
+      }
+    },
+    [handleGoQuestion, navOpen, navPinned]
+  );
+
+  // Keyboard navigation during test (matching Tryout ExamView shortcuts)
   useEffect(() => {
     if (stage !== 'running' || !currentQuestion) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (navOpen && !navPinned && e.key === 'Escape') {
+        e.preventDefault();
+        closeOverlayNavigator();
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const lower = e.key.toLowerCase();
+      if (lower === 'm') {
+        e.preventDefault();
+        toggleNavigator();
+        return;
+      }
       const key = e.key.toUpperCase();
       const validLabels = currentQuestion.options.map((o) => o.label);
       if (validLabels.includes(key)) {
         e.preventDefault();
         handleSelectOption(key);
+        return;
+      }
+      if (lower === 'r' || (lower === 'f' && !validLabels.includes('F'))) {
+        e.preventDefault();
+        handleToggleFlag();
         return;
       }
       if (e.key === 'ArrowRight' && questionIndex < activeSubtestQuestions.length - 1) {
@@ -582,7 +662,19 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stage, currentQuestion, questionIndex, activeSubtestQuestions.length, handleSelectOption, handleGoQuestion]);
+  }, [
+    stage,
+    currentQuestion,
+    questionIndex,
+    activeSubtestQuestions.length,
+    navOpen,
+    navPinned,
+    closeOverlayNavigator,
+    toggleNavigator,
+    handleSelectOption,
+    handleToggleFlag,
+    handleGoQuestion,
+  ]);
 
   const handleLaunchMode = (mode: IqTestMode) => {
     if (mode === 'cfit_ist' && !isVip) {
@@ -610,6 +702,8 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
   const handleBeginSubtest = () => {
     setRemainingSec(activeSubtestMeta.durationSec);
     setQuestionIndex(0);
+    setNavOpen(false);
+    setNavFilter('all');
     setStage('running');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -627,7 +721,7 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     if (!activeResult) return;
     const ok = downloadIqResultCardPng(activeResult, user?.name);
     if (ok) {
-      setPngFeedback('Kartu Hasil IQ (PNG) berhasil diunduh!');
+      setPngFeedback('Kartu Hasil IQ (PNG) berhasil diunduh.');
       window.setTimeout(() => setPngFeedback(null), 3500);
     }
   };
@@ -635,6 +729,30 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
   const answeredInSubtest = useMemo(
     () => activeSubtestQuestions.filter((q) => Boolean(answers[q.id]?.selectedLabel)).length,
     [activeSubtestQuestions, answers]
+  );
+
+  const flaggedInSubtest = useMemo(
+    () => activeSubtestQuestions.filter((q) => Boolean(answers[q.id]?.flagged)).length,
+    [activeSubtestQuestions, answers]
+  );
+
+  const unansweredInSubtest = activeSubtestQuestions.length - answeredInSubtest;
+
+  const filteredNavItems = useMemo(
+    () =>
+      activeSubtestQuestions
+        .map((q, idx) => {
+          const rec = answers[q.id];
+          const isAns = Boolean(rec?.selectedLabel);
+          const isFlag = Boolean(rec?.flagged);
+          return { q, idx, isAns, isFlag };
+        })
+        .filter((item) => {
+          if (navFilter === 'unanswered') return !item.isAns;
+          if (navFilter === 'flagged') return item.isFlag;
+          return true;
+        }),
+    [activeSubtestQuestions, answers, navFilter]
   );
 
   // Filtered review items for Result view
@@ -746,17 +864,17 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           <article className="iq-mode-card">
             <div className="iq-mode-card-top">
               {isVip ? (
-                <span className="iq-pill-badge iq-pill-blue">TERBUKA · AKUN VIP</span>
+                <span className="iq-pill-badge iq-pill-blue">Terbuka · Akun VIP</span>
               ) : (
                 <span className="iq-pill-badge iq-pill-amber">
-                  <LockIcon size={12} /> LOGIN GOOGLE GRATIS
+                  <LockIcon size={12} /> Login Google Gratis
                 </span>
               )}
-              <span className="iq-mode-tag mono">MODE 2 · 4 SUBTES</span>
+              <span className="iq-mode-tag mono">Mode 2 · 4 Subtes</span>
             </div>
             <h2 className="iq-mode-title">Baterai Kognitif Lengkap (CFIT + IST)</h2>
             <p className="iq-mode-desc">
-              Asesmen multi-dimensi dengan 4 subtes berbatas waktu terpisah yang mengunci otomatis saat waktu habis — menghasilkan <strong>IQ Komposit</strong> sekaligus <strong>Radar 4 Dimensi Kognitif</strong>.
+              Asesmen multi-dimensi dengan 4 subtes berbatas waktu terpisah yang mengunci otomatis saat waktu habis, menghasilkan <strong>IQ Komposit</strong>, <strong>Radar 4 Dimensi</strong>, dan <strong>Kartu Profil PNG</strong>.
             </p>
             <ul className="iq-subtest-preview-list">
               {CFIT_IST_SUBTESTS.map((sub) => (
@@ -921,7 +1039,9 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
                   Saat waktu subtes ini habis atau Anda menekan <strong>Selesaikan Subtes</strong>, sistem otomatis mengunci subtes ini dan melanjutkan ke subtes berikutnya.
                 </li>
               )}
-              <li>Anda dapat memakai tombol keyboard <code>A–{activeMode === 'raven_mensa' ? 'F' : 'E'}</code> dan panah <code>← →</code> untuk navigasi cepat.</li>
+              <li>
+                Anda dapat memakai tombol keyboard <code>A–{activeMode === 'raven_mensa' ? 'F' : 'E'}</code>, panah <code>← →</code>, <code>{activeMode === 'raven_mensa' ? 'R' : 'F'}</code> untuk tandai ragu, dan <code>M</code> untuk peta soal.
+              </li>
             </ul>
           </div>
 
@@ -954,7 +1074,9 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
   // VIEW 3: STRICT TEST RUNNER
   // ==========================================================================
   if (stage === 'running' && currentQuestion) {
-    const selectedLabel = answers[currentQuestion.id]?.selectedLabel;
+    const currentRec = answers[currentQuestion.id];
+    const selectedLabel = currentRec?.selectedLabel;
+    const isCurrentFlagged = Boolean(currentRec?.flagged);
     const isLastInSubtest = questionIndex === activeSubtestQuestions.length - 1;
     const isLastOverall =
       activeMode === 'raven_mensa' || subtestIndex === CFIT_IST_SUBTESTS.length - 1;
@@ -962,6 +1084,150 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     const timerWarn = !timerDanger && remainingSec <= 180;
     const isVisualOptions = currentQuestion.options.every((o) => Boolean(o.svgFigure));
     const isSixOptions = currentQuestion.options.length === 6;
+    const flagShortcutKey = isSixOptions ? 'R' : 'F';
+
+    const renderIqNavigatorPanel = (mode: 'pinned' | 'popup') => (
+      <div className="exam-nav-inner">
+        {mode === 'popup' && <div className="exam-sheet-handle" aria-hidden="true" />}
+
+        <div className="exam-nav-header">
+          <div>
+            <div className="section-kicker" style={{ marginBottom: '2px' }}>
+              Navigasi Tes IQ · {activeSubtestMeta.code}
+            </div>
+            <h2 className="exam-nav-title">
+              Peta Soal{' '}
+              <span className="mono" style={{ fontSize: '14px', color: 'var(--ink-muted)' }}>
+                ({answeredInSubtest}/{activeSubtestQuestions.length})
+              </span>
+            </h2>
+          </div>
+
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm exam-pin-btn"
+              onClick={() => {
+                if (navPinned) {
+                  setNavPinned(false);
+                  setNavOpen(false);
+                } else {
+                  setNavPinned(true);
+                  setNavOpen(false);
+                }
+              }}
+            >
+              {navPinned ? 'Jadikan Popup' : 'Sematkan'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                if (mode === 'pinned') {
+                  setNavPinned(false);
+                } else {
+                  closeOverlayNavigator();
+                }
+              }}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+
+        {/* Status Filter Tabs (Semua / Belum / Ragu) — identical to Tryout */}
+        <div className="exam-nav-filters" role="group" aria-label="Filter status nomor soal">
+          <button
+            type="button"
+            className={`exam-filter-pill ${navFilter === 'all' ? 'active' : ''}`}
+            aria-pressed={navFilter === 'all'}
+            onClick={() => setNavFilter('all')}
+          >
+            Semua ({activeSubtestQuestions.length})
+          </button>
+          <button
+            type="button"
+            className={`exam-filter-pill ${navFilter === 'unanswered' ? 'active' : ''}`}
+            aria-pressed={navFilter === 'unanswered'}
+            onClick={() => setNavFilter('unanswered')}
+          >
+            Belum ({unansweredInSubtest})
+          </button>
+          <button
+            type="button"
+            className={`exam-filter-pill ${navFilter === 'flagged' ? 'active' : ''}`}
+            aria-pressed={navFilter === 'flagged'}
+            onClick={() => setNavFilter('flagged')}
+          >
+            Ragu ({flaggedInSubtest})
+          </button>
+        </div>
+
+        <div className="exam-nav-scroll">
+          {filteredNavItems.length === 0 ? (
+            <div className="state-box" style={{ padding: '16px', margin: '12px 0' }}>
+              <p style={{ fontSize: '13px', fontWeight: 600 }}>
+                {navFilter === 'unanswered'
+                  ? 'Semua soal sudah terjawab'
+                  : 'Belum ada soal yang ditandai ragu'}
+              </p>
+            </div>
+          ) : (
+            <div className="nav-matrix">
+              {filteredNavItems.map(({ q, idx, isAns, isFlag }) => {
+                const isCurr = idx === questionIndex;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    className={`matrix-cell ${isCurr ? 'active' : ''} ${
+                      isFlag ? 'flagged' : isAns ? 'answered' : ''
+                    }`}
+                    title={`Soal ${q.number}`}
+                    aria-label={`Soal ${q.number}${
+                      isFlag ? ', ditandai ragu' : isAns ? ', sudah dijawab' : ', belum dijawab'
+                    }`}
+                    aria-current={isCurr ? 'step' : undefined}
+                    onClick={() => handleJumpToQuestion(idx)}
+                  >
+                    {q.number}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="exam-nav-footer">
+          <div className="legend-row">
+            <span>
+              <span className="legend-dot" style={{ background: 'var(--brand-blue)' }} />
+              Dijawab ({answeredInSubtest})
+            </span>
+            <span>
+              <span
+                className="legend-dot"
+                style={{ background: 'var(--brand-lime)', border: '1px solid var(--border-strong)' }}
+              />
+              Ragu ({flaggedInSubtest})
+            </span>
+            <span>
+              <span
+                className="legend-dot"
+                style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-hairline)' }}
+              />
+              Belum ({unansweredInSubtest})
+            </span>
+          </div>
+
+          <p className="exam-nav-tip">
+            <strong>Tips Tes IQ:</strong> Tidak ada pengurangan poin untuk jawaban salah. Tandai
+            soal sulit dengan <strong>Ragu</strong> lalu pastikan semua nomor terisi sebelum waktu
+            habis.
+          </p>
+        </div>
+      </div>
+    );
 
     return (
       <section className="iq-runner-shell" aria-label="Ruang pengerjaan Tes IQ">
@@ -1008,135 +1274,194 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           />
         </div>
 
-        {/* Main Question Stage */}
-        <div className="iq-stage-card">
-          <div className="iq-stage-header">
-            <span className="iq-q-number-badge mono">
-              NO. {String(currentQuestion.number).padStart(2, '0')}
-            </span>
-            {currentQuestion.subtestId !== 'ist_numeric' && (
-              <p className="iq-q-prompt">{currentQuestion.prompt}</p>
-            )}
-          </div>
-
-          {/* Stimulus Area */}
-          {currentQuestion.subtestId === 'ist_numeric' ? (
-            <NumericPromptDisplay prompt={currentQuestion.prompt} />
-          ) : currentQuestion.stimulusSvg ? (
-            <div
-              className={`iq-stimulus-wrap ${
-                currentQuestion.subtestId === 'cfit_series'
-                  ? 'iq-stimulus-strip'
-                  : currentQuestion.subtestId === 'cfit_topology'
-                    ? 'iq-stimulus-topology'
-                    : 'iq-stimulus-matrix'
-              }`}
-            >
-              {currentQuestion.subtestId === 'cfit_topology' && (
-                <div className="iq-topology-caption">
-                  <strong>Gambar Contoh (Target Kondisi)</strong>
-                  <span>Perhatikan posisi titik merah terhadap Persegi (Hitam), Lingkaran (Biru), &amp; Segitiga (Ungu).</span>
-                </div>
+        {/* Focus-First Workspace (Centered by default, or split when Pinned on >= 1200px) */}
+        <div className={`exam-workspace ${navPinned ? 'exam-workspace-pinned' : ''}`}>
+          {/* Main Question Stage */}
+          <div className="iq-stage-card">
+            <div className="iq-stage-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="iq-q-number-badge mono">
+                  NO. {String(currentQuestion.number).padStart(2, '0')}
+                </span>
+                {isCurrentFlagged && <span className="tag tag-lime">Ditandai Ragu</span>}
+              </div>
+              {currentQuestion.subtestId !== 'ist_numeric' && (
+                <p className="iq-q-prompt">{currentQuestion.prompt}</p>
               )}
-              <div
-                className="iq-svg-host"
-                dangerouslySetInnerHTML={{ __html: currentQuestion.stimulusSvg }}
-              />
             </div>
-          ) : null}
 
-          {/* Options Grid */}
-          <div
-            className={`iq-options-grid ${
-              isVisualOptions
-                ? isSixOptions
-                  ? 'iq-options-visual-6'
-                  : 'iq-options-visual-5'
-                : 'iq-options-text-5'
-            }`}
-            role="radiogroup"
-            aria-label="Pilihan jawaban"
-          >
-            {currentQuestion.options.map((opt) => {
-              const isSelected = selectedLabel === opt.label;
-              return (
-                <button
-                  key={opt.label}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  className={`iq-option-btn ${isSelected ? 'selected' : ''} ${
-                    opt.svgFigure ? 'iq-option-visual' : 'iq-option-numeric'
-                  }`}
-                  onClick={() => handleSelectOption(opt.label)}
-                >
-                  <span className="iq-option-letter mono">{opt.label}</span>
-                  {opt.svgFigure ? (
-                    <span
-                      className="iq-option-svg-box"
-                      dangerouslySetInnerHTML={{ __html: opt.svgFigure }}
-                    />
-                  ) : (
-                    <span className="iq-option-text mono">{opt.text}</span>
-                  )}
-                </button>
-              );
-            })}
+            {/* Stimulus Area */}
+            {currentQuestion.subtestId === 'ist_numeric' ? (
+              <NumericPromptDisplay prompt={currentQuestion.prompt} />
+            ) : currentQuestion.stimulusSvg ? (
+              <div
+                className={`iq-stimulus-wrap ${
+                  currentQuestion.subtestId === 'cfit_series'
+                    ? 'iq-stimulus-strip'
+                    : currentQuestion.subtestId === 'cfit_topology'
+                      ? 'iq-stimulus-topology'
+                      : 'iq-stimulus-matrix'
+                }`}
+              >
+                {currentQuestion.subtestId === 'cfit_topology' && (
+                  <div className="iq-topology-caption">
+                    <strong>Gambar Contoh (Target Kondisi)</strong>
+                    <span>Perhatikan posisi titik merah terhadap Persegi (Hitam), Lingkaran (Biru), &amp; Segitiga (Ungu).</span>
+                  </div>
+                )}
+                <div
+                  className="iq-svg-host"
+                  dangerouslySetInnerHTML={{ __html: currentQuestion.stimulusSvg }}
+                />
+              </div>
+            ) : null}
+
+            {/* Options Grid */}
+            <div
+              className={`iq-options-grid ${
+                isVisualOptions
+                  ? isSixOptions
+                    ? 'iq-options-visual-6'
+                    : 'iq-options-visual-5'
+                  : 'iq-options-text-5'
+              }`}
+              role="radiogroup"
+              aria-label="Pilihan jawaban"
+            >
+              {currentQuestion.options.map((opt) => {
+                const isSelected = selectedLabel === opt.label;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    className={`iq-option-btn ${isSelected ? 'selected' : ''} ${
+                      opt.svgFigure ? 'iq-option-visual' : 'iq-option-numeric'
+                    }`}
+                    onClick={() => handleSelectOption(opt.label)}
+                  >
+                    <span className="iq-option-letter mono">{opt.label}</span>
+                    {opt.svgFigure ? (
+                      <span
+                        className="iq-option-svg-box"
+                        dangerouslySetInnerHTML={{ __html: opt.svgFigure }}
+                      />
+                    ) : (
+                      <span className="iq-option-text mono">{opt.text}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Prev / Next Controls */}
-          <div className="iq-runner-footer">
+          {/* Optional Pinned Right Sidebar on Wide Desktop (>= 1200px) */}
+          {navPinned && (
+            <aside className="ledger-panel exam-pinned-aside" aria-label="Navigator nomor soal tes IQ tersemat">
+              {renderIqNavigatorPanel('pinned')}
+            </aside>
+          )}
+        </div>
+
+        {/* Popup Navigasi Soal (Slide-over Right Drawer on Desktop/Tablet, Bottom Sheet on Mobile) */}
+        {navOpen && !navPinned && (
+          <div
+            className="exam-nav-backdrop"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeOverlayNavigator();
+            }}
+          >
+            <aside
+              id="iq-navigator-popup"
+              className="exam-nav-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Peta nomor soal Tes IQ"
+            >
+              {renderIqNavigatorPanel('popup')}
+            </aside>
+          </div>
+        )}
+
+        {/* Sticky Bottom Exam Action Dock (Kembali · Ragu · Peta Soal · Lanjut / Selesai) — Identical to Tryout */}
+        <div className="exam-bottom-dock-wrap">
+          <nav className="exam-bottom-dock" aria-label="Kontrol navigasi soal Tes IQ">
             <button
               type="button"
-              className="btn btn-ghost"
+              className="exam-dock-btn"
               disabled={questionIndex === 0}
               onClick={() => handleGoQuestion(questionIndex - 1)}
+              aria-label="Soal sebelumnya"
             >
-              ← Sebelumnya
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+              <span>Kembali</span>
             </button>
 
-            <span className="iq-kbd-hint">
-              Shortcut: <code>A–{isSixOptions ? 'F' : 'E'}</code> · <code>← →</code>
-            </span>
+            <button
+              type="button"
+              className={`exam-dock-btn ${isCurrentFlagged ? 'is-flagged' : ''}`}
+              aria-pressed={isCurrentFlagged}
+              onClick={handleToggleFlag}
+              aria-label={isCurrentFlagged ? 'Hapus tanda ragu' : 'Tandai ragu'}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                <line x1="4" y1="22" x2="4" y2="15" />
+              </svg>
+              <span>Ragu</span>
+            </button>
+
+            <button
+              ref={navTriggerRef}
+              type="button"
+              className={`exam-dock-btn exam-dock-map-btn ${navOpen || navPinned ? 'is-open' : ''}`}
+              aria-expanded={navOpen || navPinned}
+              aria-controls="iq-navigator-popup"
+              onClick={toggleNavigator}
+              aria-label="Buka atau sembunyikan peta nomor soal"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+              <span>Peta</span>
+              <span className="exam-dock-count mono">
+                {answeredInSubtest}/{activeSubtestQuestions.length}
+              </span>
+            </button>
 
             {!isLastInSubtest ? (
               <button
                 type="button"
-                className="btn btn-primary"
+                className="exam-dock-btn exam-dock-primary"
                 onClick={() => handleGoQuestion(questionIndex + 1)}
+                aria-label="Soal berikutnya"
               >
-                Selanjutnya →
+                <span>Lanjut</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
               </button>
             ) : (
               <button
                 type="button"
-                className="btn btn-primary"
+                className="exam-dock-btn exam-dock-primary"
                 onClick={advanceSubtestOrFinish}
               >
-                {isLastOverall ? 'Selesaikan & Lihat Skor IQ →' : `Kunci & Lanjut Subtes ${subtestIndex + 2} →`}
+                <span>{isLastOverall ? 'Selesai' : `Subtes ${subtestIndex + 2}/4`}</span>
               </button>
             )}
+          </nav>
+          <div className="exam-dock-shortcuts mono" aria-hidden="true">
+            Pintasan: A-{isSixOptions ? 'F' : 'E'} pilih · ←/→ pindah · {flagShortcutKey} ragu · M peta soal
           </div>
         </div>
-
-        {/* Question Navigator Palette */}
-        <nav className="iq-nav-palette" aria-label="Navigasi nomor soal">
-          {activeSubtestQuestions.map((q, idx) => {
-            const isAns = Boolean(answers[q.id]?.selectedLabel);
-            const isCur = idx === questionIndex;
-            return (
-              <button
-                key={q.id}
-                type="button"
-                className={`iq-nav-pill mono ${isCur ? 'current' : ''} ${isAns ? 'answered' : ''}`}
-                onClick={() => handleGoQuestion(idx)}
-                aria-label={`Soal ${q.number}${isAns ? ', sudah dijawab' : ''}`}
-              >
-                {q.number}
-              </button>
-            );
-          })}
-        </nav>
       </section>
     );
   }
@@ -1161,27 +1486,33 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
                 }`}
               >
                 {activeResult.isBaseline
-                  ? 'PERCOBAAN #1 · BASELINE MURNI'
-                  : `PERCOBAAN #${activeResult.attemptNumber} · PENGULANGAN`}
+                  ? 'Percobaan #1 · Baseline'
+                  : `Percobaan #${activeResult.attemptNumber}`}
               </span>
               <span className="iq-pill-badge iq-pill-slate">
-                NORMA USIA {summary.ageGroup} TH · SD = 15
+                Norma usia {summary.ageGroup} th · SD 15
               </span>
               {summary.mensaEligible && (
-                <span className="iq-pill-badge iq-pill-emerald">★ AMBANG MENSA (≥130)</span>
+                <span className="iq-pill-badge iq-pill-emerald">Ambang Mensa (≥130)</span>
               )}
             </div>
 
             <div className="iq-score-display-row">
-              <div className="iq-score-big-box">
-                <span className="iq-score-caption">DEVIATION IQ</span>
+              <div
+                className={`iq-score-ring-box ${
+                  summary.mensaEligible ? 'is-mensa' : ''
+                }`}
+              >
                 <strong className={`iq-score-number mono tone-${summary.classificationColor}`}>
                   {summary.iqScore}
                 </strong>
+                <span className="iq-score-caption">Skor IQ</span>
               </div>
               <div className="iq-score-verdict">
                 <h1 className="iq-verdict-title">{summary.classification}</h1>
-                <p className="iq-verdict-en">{summary.classificationEn}</p>
+                <p className="iq-verdict-ci mono">
+                  Persentil ke-{summary.percentile.toFixed(1).replace('.', ',')} · ±5 (IK 95%)
+                </p>
                 <p className="iq-verdict-rarity">{summary.rarityText}</p>
               </div>
             </div>
@@ -1192,7 +1523,7 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
                 className="btn btn-primary"
                 onClick={handleDownloadPng}
               >
-                Unduh Kartu Hasil IQ (PNG)
+                Unduh Kartu Hasil (PNG)
               </button>
               <button
                 type="button"
@@ -1215,8 +1546,10 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           <div className="iq-result-hero-right">
             <div className="iq-bell-card">
               <div className="iq-bell-card-head">
-                <strong>Kurva Distribusi Normal Populasi (SD = 15)</strong>
-                <span className="mono">Persentil ke-{summary.percentile}%</span>
+                <strong>Kurva distribusi normal populasi (SD 15)</strong>
+                <span className="mono">
+                  Persentil ke-{summary.percentile.toFixed(1).replace('.', ',')}
+                </span>
               </div>
               <IqBellCurveSvg
                 iqScore={summary.iqScore}
@@ -1264,24 +1597,51 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
                 <IqCognitiveRadarSvg domains={summary.domainBreakdown} />
               </div>
               <div className="iq-panel-card">
-                <h3>Skor Indeks per Subtes (CFIT + IST)</h3>
-                <div className="iq-domain-bars">
-                  {summary.domainBreakdown.map((d) => (
-                    <div key={d.subtestId} className="iq-bar-row">
-                      <div className="iq-bar-row-head">
-                        <div>
-                          <strong>{d.shortLabel}</strong>
-                          <span className="iq-bar-sub">{d.cognitiveDomain}</span>
+                <div className="iq-domain-panel-head">
+                  <h3>Profil Kognitif 4 Subtes (CFIT + IST)</h3>
+                  <span className="iq-norm-sub">Indeks · Benar · Predikat</span>
+                </div>
+                <div className="iq-domain-rows">
+                  {summary.domainBreakdown.map((d) => {
+                    const badge = getPerformanceBadge(d.accuracyPct);
+                    return (
+                      <div key={d.subtestId} className="iq-domain-row-card">
+                        <div className="iq-domain-row-top">
+                          <div className="iq-domain-row-left">
+                            <span
+                              className="iq-domain-dot"
+                              style={{ backgroundColor: badge.dot }}
+                              aria-hidden="true"
+                            />
+                            <div>
+                              <strong className="iq-domain-name">{d.shortLabel}</strong>
+                              <span className="iq-bar-sub">{d.cognitiveDomain}</span>
+                            </div>
+                          </div>
+                          <div className="iq-domain-row-right">
+                            <span className="iq-domain-iq-chip mono">IQ {d.domainIq}</span>
+                            <strong className="iq-domain-frac mono">
+                              {d.correct}/{d.total}
+                            </strong>
+                            <span className={`iq-perf-pill tone-${badge.tone}`}>
+                              {badge.label}
+                            </span>
+                          </div>
                         </div>
-                        <div className="iq-bar-nums mono">
-                          <strong>IQ {d.domainIq}</strong> · {d.correct}/{d.total} ({d.accuracyPct}%) · {d.avgTimeSec}s
+                        <div className="iq-domain-row-foot">
+                          <div className="iq-bar-track">
+                            <div
+                              className={`iq-bar-fill iq-bar-tone-${badge.tone}`}
+                              style={{ width: `${d.accuracyPct}%` }}
+                            />
+                          </div>
+                          <span className="iq-domain-time mono">
+                            {d.accuracyPct}% · {d.avgTimeSec} dtk/soal
+                          </span>
                         </div>
                       </div>
-                      <div className="iq-bar-track">
-                        <div className="iq-bar-fill" style={{ width: `${d.accuracyPct}%` }} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </>

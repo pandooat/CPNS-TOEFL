@@ -402,8 +402,8 @@ export function evaluateIqAttempt(
     };
   } else if (avgTimePerQuestionSec <= 20 && accuracyOverall < 0.5) {
     speedProfile = {
-      label: 'Terlalu Impulsif / Tergesa',
-      detail: 'Waktu per soal sangat singkat namun akurasi rendah — luangkan 10–15 detik ekstra untuk verifikasi baris & kolom.',
+      label: 'Terlalu Cepat / Tergesa',
+      detail: 'Waktu per soal sangat singkat namun akurasi rendah. Luangkan 10-15 detik ekstra untuk verifikasi baris dan kolom.',
     };
   } else if (avgTimePerQuestionSec > 40 && accuracyOverall >= 0.65) {
     speedProfile = {
@@ -470,164 +470,291 @@ export function formatDurationCompact(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number
+): number {
+  const words = text.split(/\s+/);
+  let line = '';
+  let curY = y;
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      ctx.fillText(line, x, curY);
+      line = word;
+      curY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, curY);
+  }
+  return curY;
+}
+
+function getShortClassificationHeading(iqScore: number): string {
+  if (iqScore >= 140) return 'Sangat Superior';
+  if (iqScore >= 130) return 'Ambang Mensa';
+  if (iqScore >= 120) return 'Superior';
+  if (iqScore >= 110) return 'Di Atas Rata-Rata';
+  if (iqScore >= 90) return 'Rata-Rata Populasi';
+  if (iqScore >= 80) return 'Rata-Rata Bawah';
+  return 'Di Bawah Rata-Rata';
+}
+
+export function getPerformanceBadge(accuracyPct: number): {
+  label: string;
+  bg: string;
+  fg: string;
+  dot: string;
+  tone: 'superior' | 'kuat' | 'baik' | 'berkembang';
+} {
+  if (accuracyPct >= 85) {
+    return { label: 'Superior', bg: '#1E1B4B', fg: '#C7D2FE', dot: '#818CF8', tone: 'superior' };
+  }
+  if (accuracyPct >= 65) {
+    return { label: 'Kuat', bg: '#064E3B', fg: '#A7F3D0', dot: '#34D399', tone: 'kuat' };
+  }
+  if (accuracyPct >= 45) {
+    return { label: 'Baik', bg: '#1E293B', fg: '#E2E8F0', dot: '#60A5FA', tone: 'baik' };
+  }
+  return { label: 'Berkembang', bg: '#3B2506', fg: '#FDE68A', dot: '#FBBF24', tone: 'berkembang' };
+}
+
+function formatIdDecimal(num: number, decimals = 1): string {
+  return num.toFixed(decimals).replace('.', ',');
+}
+
 /**
- * Generates a crisp 1200x675 PNG certificate / shareable result card on an offscreen canvas
- * and triggers browser download.
+ * Renders a share-ready 1080x1440 (3:4 portrait) psychometric IQ result card
+ * onto an HTMLCanvasElement. Designed for crisp social sharing (IG/WA/LinkedIn/X),
+ * WCAG AA contrast, zero clipped text, and clean editorial hierarchy.
  */
-export function downloadIqResultCardPng(
+export function renderIqResultCardCanvas(
   attempt: IqAttemptResult,
   participantName?: string
-): boolean {
-  if (typeof document === 'undefined') return false;
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const W = 1080;
+  const H = 1440;
+  const PAD = 64;
+  const INNER_W = W - PAD * 2; // 952
+
   const canvas = document.createElement('canvas');
-  canvas.width = 1200;
-  canvas.height = 675;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
+  if (!ctx) return null;
 
   const { summary } = attempt;
-  const name = (participantName?.trim() || 'Peserta LokaUji').slice(0, 42);
-  const dateStr = new Date(attempt.completedAt).toLocaleDateString('id-ID', {
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const cleanName = participantName?.trim();
+  const hasRealName = Boolean(cleanName && cleanName.toLowerCase() !== 'peserta lokauji');
+  const dateShort = new Date(attempt.completedAt).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const dateLong = new Date(attempt.completedAt).toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
   });
 
-  // 1. Background rich slate-navy gradient
-  const bg = ctx.createLinearGradient(0, 0, 1200, 675);
-  bg.addColorStop(0, '#091120');
-  bg.addColorStop(0.55, '#0f1b33');
-  bg.addColorStop(1, '#091426');
+  const accentPrimary = summary.mensaEligible ? '#10B981' : '#6366F1';
+  const accentLight = summary.mensaEligible ? '#34D399' : '#818CF8';
+  const accentBadgeBg = summary.mensaEligible ? '#047857' : '#4F46E5';
+  const accentFillCurve = summary.mensaEligible
+    ? 'rgba(16, 185, 129, 0.20)'
+    : 'rgba(99, 102, 241, 0.22)';
+  const accentFillCol = summary.mensaEligible
+    ? 'rgba(16, 185, 129, 0.36)'
+    : 'rgba(99, 102, 241, 0.40)';
+
+  // 1. Calm midnight-indigo surface ramp (single tonal shift, zero rainbow/glow slop)
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0D1428');
+  bg.addColorStop(1, '#0A101E');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1200, 675);
+  ctx.fillRect(0, 0, W, H);
 
-  // Subtle decorative glow behind score
-  const glow = ctx.createRadialGradient(260, 290, 20, 260, 290, 280);
-  glow.addColorStop(0, summary.mensaEligible ? 'rgba(16,185,129,0.22)' : 'rgba(59,130,246,0.22)');
-  glow.addColorStop(1, 'rgba(9,17,32,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 1200, 675);
-
-  // Outer fine frame
-  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, 1152, 627);
-
-  // Header brand
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = '700 18px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText('LOKAUJI 2026 · LAPORAN ESTIMASI PSIKOMETRI IQ (SD = 15)', 56, 74);
-
-  // Baseline / Attempt badge
-  const badgeText = attempt.isBaseline
-    ? 'PERCOBAAN #1 · BASELINE MURNI'
-    : `PERCOBAAN #${attempt.attemptNumber} · PENGULANGAN`;
-  ctx.font = '700 13px system-ui, -apple-system, Segoe UI, sans-serif';
-  const badgeW = ctx.measureText(badgeText).width + 28;
-  ctx.fillStyle = attempt.isBaseline ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.18)';
-  ctx.fillRect(1144 - badgeW, 50, badgeW, 30);
-  ctx.strokeStyle = attempt.isBaseline ? 'rgba(16,185,129,0.5)' : 'rgba(245,158,11,0.5)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(1144 - badgeW, 50, badgeW, 30);
-  ctx.fillStyle = attempt.isBaseline ? '#6ee7b7' : '#fcd34d';
-  ctx.fillText(badgeText, 1144 - badgeW + 14, 70);
-
-  // Participant name & mode
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '800 34px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(name, 56, 134);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '500 17px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(
-    `${attempt.modeTitle}  ·  Norma Usia ${attempt.ageGroup} th  ·  ${dateStr}`,
-    56,
-    166
-  );
-
-  // Divider
-  ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-  ctx.beginPath();
-  ctx.moveTo(56, 192);
-  ctx.lineTo(1144, 192);
+  // Subtle quiet outer inset border
+  drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 28);
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.08)';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Left: Big Deviation IQ Score Panel
-  ctx.fillStyle = 'rgba(15,23,42,0.72)';
-  ctx.fillRect(56, 220, 400, 324);
-  ctx.strokeStyle = summary.mensaEligible ? 'rgba(16,185,129,0.45)' : 'rgba(56,189,248,0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(56, 220, 400, 324);
+  // 2. Top Brand & Context Header (y = 64..116)
+  const modeShort =
+    attempt.mode === 'raven_mensa' ? 'Raven APM (35 Soal)' : 'Baterai CFIT + IST (48 Soal)';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = `700 22px ${FONT}`;
+  ctx.fillText('LokaUji', PAD, 84);
+  const brandW = ctx.measureText('LokaUji').width;
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '700 14px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText('ESTIMASI DEVIATION IQ (MEAN 100 · SD 15)', 84, 258);
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 18px ${FONT}`;
+  ctx.fillText(`  ·  ${modeShort}`, PAD + brandW, 84);
 
-  ctx.fillStyle = summary.mensaEligible ? '#34d399' : '#38bdf8';
-  ctx.font = '900 112px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(String(summary.iqScore), 80, 378);
+  // Right status pill (Participant name or date + Baseline/Attempt label)
+  const statusLabel = attempt.isBaseline ? 'Baseline #1' : `Percobaan #${attempt.attemptNumber}`;
+  const rightPillText = hasRealName
+    ? `${cleanName!.slice(0, 22)}  ·  ${statusLabel}`
+    : `${dateShort}  ·  ${statusLabel}`;
+  ctx.font = `600 16px ${FONT}`;
+  const rightPillW = Math.min(420, ctx.measureText(rightPillText).width + 36);
+  const rightPillX = W - PAD - rightPillW;
+  drawRoundedRect(ctx, rightPillX, 58, rightPillW, 38, 12);
+  ctx.fillStyle = '#151E32';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#CBD5E1';
+  ctx.textAlign = 'center';
+  ctx.fillText(rightPillText, rightPillX + rightPillW / 2, 83);
 
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 22px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(summary.classification, 84, 424);
+  // Hairline header divider
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.09)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD, 118);
+  ctx.lineTo(W - PAD, 118);
+  ctx.stroke();
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '500 16px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(`Persentil ke-${summary.percentile}% · ${summary.rarityText}`, 84, 458);
+  // 3. Hero Centered Focal Block (adapted from Reference Image #2)
+  const heading = getShortClassificationHeading(summary.iqScore);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = `700 48px ${FONT}`;
+  ctx.fillText(heading, W / 2, 196);
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '500 15px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(
-    `Benar: ${summary.rawCorrect}/${summary.totalQuestions} soal  ·  Rata-rata ${summary.avgTimePerQuestionSec} dtk/soal`,
-    84,
-    492
-  );
+  // Subhead: clean, human, zero em dash
+  const topTailPct = Math.max(0.1, Number((100 - summary.percentile).toFixed(1)));
+  const topPctLabel = topTailPct <= 1 ? '1%' : `${formatIdDecimal(topTailPct, topTailPct < 10 ? 1 : 0)}%`;
+  const subheadText =
+    summary.iqScore >= 100
+      ? `IQ ${summary.iqScore}  ·  ${topPctLabel} teratas populasi`
+      : `IQ ${summary.iqScore}  ·  Persentil ke-${formatIdDecimal(summary.percentile, 1)}`;
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `500 24px ${FONT}`;
+  ctx.fillText(subheadText, W / 2, 240);
 
-  if (summary.mensaEligible) {
-    ctx.fillStyle = '#10b981';
-    ctx.font = '700 14px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText('★ Memenuhi Indikator Ambang Mensa (IQ ≥ 130 / Top 2%)', 84, 524);
-  }
+  // Hero Score Circle Ring (center 540, 384, r = 114)
+  const ringCx = W / 2;
+  const ringCy = 384;
+  const ringR = 114;
 
-  // Right: Bell Curve Visualization
-  const bx = 486;
-  const by = 220;
-  const bw = 658;
-  const bh = 324;
-  ctx.fillStyle = 'rgba(15,23,42,0.68)';
-  ctx.fillRect(bx, by, bw, bh);
-  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-  ctx.strokeRect(bx, by, bw, bh);
+  ctx.beginPath();
+  ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
+  ctx.fillStyle = '#131C31';
+  ctx.fill();
 
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '700 15px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText('POSISI PADA KURVA DISTRIBUSI NORMAL POPULASI (SD = 15)', bx + 24, by + 36);
+  // Subtle outer track
+  ctx.beginPath();
+  ctx.arc(ringCx, ringCy, ringR + 5, 0, Math.PI * 2);
+  ctx.strokeStyle = summary.mensaEligible
+    ? 'rgba(16, 185, 129, 0.16)'
+    : 'rgba(99, 102, 241, 0.16)';
+  ctx.lineWidth = 10;
+  ctx.stroke();
 
-  const plotX = bx + 36;
-  const plotY = by + 72;
-  const plotW = bw - 72;
-  const plotH = 186;
+  // Crisp primary ring stroke
+  ctx.beginPath();
+  ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
+  ctx.strokeStyle = accentPrimary;
+  ctx.lineWidth = 6.5;
+  ctx.stroke();
+
+  // Big IQ figure inside ring
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = `700 84px ${FONT}`;
+  ctx.fillText(String(summary.iqScore), ringCx, ringCy + 16);
+
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `600 20px ${FONT}`;
+  ctx.fillText('Skor IQ', ringCx, ringCy + 54);
+
+  // Confidence Interval Pill below ring (persentil + IK 95% + norma usia)
+  const ciText = `Persentil ke-${formatIdDecimal(summary.percentile, 1)}  ·  ±5 (IK 95%)  ·  Usia ${summary.ageGroup} th`;
+  ctx.font = `500 20px ${FONT}`;
+  const ciPillW = Math.min(INNER_W, ctx.measureText(ciText).width + 56);
+  const ciPillX = (W - ciPillW) / 2;
+  const ciPillY = 528;
+  drawRoundedRect(ctx, ciPillX, ciPillY, ciPillW, 52, 14);
+  ctx.fillStyle = '#151E32';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.14)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillText(ciText, W / 2, ciPillY + 33);
+
+  // 4. Precision Bell Curve Chart with Typical Range (85-115) & CI Highlight Column
+  const plotX = 88;
+  const plotW = W - plotX * 2; // 904
+  const plotTop = 640;
+  const plotBottom = 836;
+  const plotH = plotBottom - plotTop; // 196
   const minIq = 55;
-  const maxIq = 145;
+  const maxIq = 152;
   const mapX = (iq: number) => plotX + ((iq - minIq) / (maxIq - minIq)) * plotW;
   const bellY = (iq: number) => {
     const z = (iq - 100) / 15;
     const pdf = Math.exp(-0.5 * z * z);
-    return plotY + plotH - pdf * (plotH - 18);
+    return plotBottom - pdf * (plotH - 12);
   };
 
-  // Shaded area up to user's IQ
+  // Typical range (85-115) reference band
+  const typX1 = mapX(85);
+  const typX2 = mapX(115);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+  ctx.fillRect(typX1, plotTop + 4, typX2 - typX1, plotH - 4);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(typX1, plotTop + 4, typX2 - typX1, plotH - 4);
+
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 16px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('Rentang umum (85-115)', (typX1 + typX2) / 2, plotTop - 10);
+
+  // Filled Bell Curve body
   ctx.beginPath();
-  ctx.moveTo(mapX(minIq), plotY + plotH);
-  for (let iq = minIq; iq <= summary.iqScore; iq += 0.5) {
+  ctx.moveTo(mapX(minIq), plotBottom);
+  for (let iq = minIq; iq <= maxIq; iq += 0.5) {
     ctx.lineTo(mapX(iq), bellY(iq));
   }
-  ctx.lineTo(mapX(summary.iqScore), plotY + plotH);
+  ctx.lineTo(mapX(maxIq), plotBottom);
   ctx.closePath();
-  ctx.fillStyle = summary.mensaEligible ? 'rgba(16,185,129,0.28)' : 'rgba(56,189,248,0.26)';
+  ctx.fillStyle = accentFillCurve;
   ctx.fill();
 
-  // Full Bell Curve stroke
+  // Bell Curve crisp stroke
   ctx.beginPath();
   for (let iq = minIq; iq <= maxIq; iq += 0.5) {
     const px = mapX(iq);
@@ -635,63 +762,241 @@ export function downloadIqResultCardPng(
     if (iq === minIq) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
-  ctx.strokeStyle = '#94a3b8';
+  ctx.strokeStyle = accentLight;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // User ±5 CI highlight column + crisp white center line + floating score tag
+  const ux = mapX(summary.iqScore);
+  const colHalfW = Math.max(24, (5 / (maxIq - minIq)) * plotW);
+  const colX = Math.max(plotX, Math.min(plotX + plotW - colHalfW * 2, ux - colHalfW));
+  const colTop = plotTop + 14;
+  ctx.fillStyle = accentFillCol;
+  ctx.fillRect(colX, colTop, colHalfW * 2, plotBottom - colTop);
+  ctx.strokeStyle = accentLight;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(colX, colTop, colHalfW * 2, plotBottom - colTop);
+
+  // White vertical center indicator
+  ctx.strokeStyle = '#F8FAFC';
   ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  // Axis baseline + ticks
-  ctx.strokeStyle = 'rgba(148,163,184,0.35)';
-  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(plotX, plotY + plotH);
-  ctx.lineTo(plotX + plotW, plotY + plotH);
+  ctx.moveTo(ux, colTop);
+  ctx.lineTo(ux, plotBottom);
   ctx.stroke();
 
-  const ticks = [70, 85, 100, 115, 130, 145];
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 13px system-ui, -apple-system, Segoe UI, sans-serif';
+  // Floating score pill above column (never collides with curve!)
+  const tagW = 76;
+  const tagH = 34;
+  const tagX = Math.max(plotX, Math.min(plotX + plotW - tagW, ux - tagW / 2));
+  const tagY = colTop - tagH - 8;
+  drawRoundedRect(ctx, tagX, tagY, tagW, tagH, 8);
+  ctx.fillStyle = accentBadgeBg;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 18px ${FONT}`;
   ctx.textAlign = 'center';
+  ctx.fillText(String(summary.iqScore), tagX + tagW / 2, tagY + 23);
+
+  // Axis baseline & SD ticks
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(plotX, plotBottom);
+  ctx.lineTo(plotX + plotW, plotBottom);
+  ctx.stroke();
+
+  const ticks = [55, 70, 85, 100, 115, 130, 145];
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 16px ${FONT}`;
   for (const t of ticks) {
     const tx = mapX(t);
-    ctx.fillText(String(t), tx, plotY + plotH + 22);
+    ctx.beginPath();
+    ctx.moveTo(tx, plotBottom);
+    ctx.lineTo(tx, plotBottom + 6);
+    ctx.stroke();
+    ctx.fillText(String(t), tx, plotBottom + 28);
   }
-  ctx.textAlign = 'left';
 
-  // User vertical marker
-  const ux = mapX(summary.iqScore);
-  const uy = bellY(summary.iqScore);
-  ctx.strokeStyle = summary.mensaEligible ? '#34d399' : '#38bdf8';
-  ctx.lineWidth = 2.5;
+  // 5. Natural Human Indonesian Interpretation Summary (2 centered lines, zero em dash)
+  const pctRounded = Math.round(summary.percentile);
+  const oneInPeople =
+    summary.iqScore >= 100
+      ? Math.max(2, Math.round(1 / Math.max(1 - normalCdf((summary.iqScore - 100) / 15), 0.0005)))
+      : null;
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = `600 22px ${FONT}`;
+  ctx.fillText(
+    `Skor IQ ${summary.iqScore} (±5) berada di persentil ke-${formatIdDecimal(summary.percentile, 1)},`,
+    W / 2,
+    920
+  );
+
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `400 21px ${FONT}`;
+  const line2 =
+    summary.iqScore >= 100 && oneInPeople
+      ? `lebih tinggi dari sekitar ${pctRounded}% populasi dewasa (sekitar 1 dari ${oneInPeople.toLocaleString('id-ID')} orang).`
+      : `terkalibrasi pada kelompok norma usia ${summary.ageGroup} tahun (Mean 100, SD 15).`;
+  ctx.fillText(line2, W / 2, 954);
+
+  // 6. Structured Breakdown Rows (adapted cleanly for Raven tiers vs CFIT+IST 4 cognitive domains)
+  const isBatteryMode = attempt.mode === 'cfit_ist' && summary.domainBreakdown.length >= 4;
+  const breakdownRows: {
+    label: string;
+    subtitle?: string;
+    domainIqText?: string;
+    scoreText: string;
+    accuracyPct: number;
+  }[] = isBatteryMode
+    ? summary.domainBreakdown.slice(0, 4).map((d) => ({
+        label: d.shortLabel,
+        subtitle: d.cognitiveDomain,
+        domainIqText: `IQ ${d.domainIq}`,
+        scoreText: `${d.correct}/${d.total}`,
+        accuracyPct: d.accuracyPct,
+      }))
+    : summary.tierBreakdown.slice(0, 4).map((t) => ({
+        label: `Penalaran ${t.label.replace(/\s*\(Mudah\)/i, '')}`,
+        scoreText: `${t.correct}/${t.total}`,
+        accuracyPct: t.accuracyPct,
+      }));
+
+  // Quiet section micro-header for CFIT+IST 4-Subtest Cognitive Profile
+  if (isBatteryMode) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `600 14.5px ${FONT}`;
+    ctx.fillText('Profil Kognitif 4 Subtes (CFIT + IST)', PAD + 4, 988);
+    ctx.textAlign = 'right';
+    ctx.fillText('Indeks  ·  Skor  ·  Predikat', W - PAD - 4, 988);
+  }
+
+  const rowStartY = isBatteryMode ? 1002 : 1000;
+  const rowH = isBatteryMode ? 64 : 60;
+  const rowGap = isBatteryMode ? 10 : 12;
+
+  breakdownRows.forEach((row, idx) => {
+    const ry = rowStartY + idx * (rowH + rowGap);
+    const badge = getPerformanceBadge(row.accuracyPct);
+
+    drawRoundedRect(ctx, PAD, ry, INNER_W, rowH, 14);
+    ctx.fillStyle = '#151E32';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.10)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Status dot
+    ctx.beginPath();
+    ctx.arc(PAD + 28, ry + rowH / 2, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = badge.dot;
+    ctx.fill();
+
+    // Row label (2-line domain info for CFIT+IST, clean 1-line for Raven)
+    ctx.textAlign = 'left';
+    if (row.subtitle) {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = `600 19px ${FONT}`;
+      ctx.fillText(row.label, PAD + 48, ry + 28);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = `400 14px ${FONT}`;
+      ctx.fillText(row.subtitle, PAD + 48, ry + 49);
+    } else {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = `500 20px ${FONT}`;
+      ctx.fillText(row.label, PAD + 48, ry + 37);
+    }
+
+    // Performance pill (right edge)
+    const pillW = 136;
+    const pillH = 34;
+    const pillX = W - PAD - 16 - pillW;
+    const pillY = ry + (rowH - pillH) / 2;
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 8);
+    ctx.fillStyle = badge.bg;
+    ctx.fill();
+    ctx.fillStyle = badge.fg;
+    ctx.font = `600 15px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(badge.label, pillX + pillW / 2, pillY + 22);
+
+    // Tabular fraction right before pill
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText(row.scoreText, pillX - 20, ry + rowH / 2 + 7);
+
+    // Domain IQ index pill for CFIT+IST mode
+    if (row.domainIqText) {
+      const iqChipW = 86;
+      const iqChipH = 32;
+      const iqChipX = pillX - 20 - 76 - iqChipW;
+      const iqChipY = ry + (rowH - iqChipH) / 2;
+      drawRoundedRect(ctx, iqChipX, iqChipY, iqChipW, iqChipH, 8);
+      ctx.fillStyle = '#0F172A';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = `600 15px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(row.domainIqText, iqChipX + iqChipW / 2, iqChipY + 21);
+    }
+  });
+
+  // Compact summary metadata line under breakdown rows
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 16px ${FONT}`;
+  ctx.fillText(
+    `Akurasi ${summary.rawCorrect}/${summary.totalQuestions} soal  ·  Kecepatan rata-rata ${summary.avgTimePerQuestionSec} dtk/soal  ·  ${dateLong}`,
+    W / 2,
+    isBatteryMode ? 1318 : 1308
+  );
+
+  // 7. Clean Wrapped Footer (zero clipping, WCAG AA #94A3B8)
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.09)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(ux, plotY + plotH);
-  ctx.lineTo(ux, uy);
+  ctx.moveTo(PAD, 1336);
+  ctx.lineTo(W - PAD, 1336);
   ctx.stroke();
 
-  ctx.fillStyle = summary.mensaEligible ? '#34d399' : '#38bdf8';
-  ctx.beginPath();
-  ctx.arc(ux, uy, 7, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 14px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`Anda: ${summary.iqScore}`, Math.min(plotX + plotW - 44, Math.max(plotX + 44, ux)), Math.max(plotY + 10, uy - 14));
   ctx.textAlign = 'left';
-
-  // Footer disclaimer
-  ctx.fillStyle = '#64748b';
-  ctx.font = '500 13px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(
-    'Catatan Psikometri: Hasil ini adalah estimasi psikometrik terkalibrasi berbasis norma deviasi SD = 15 (Raven/CFIT/IST) untuk evaluasi mandiri & latihan, bukan sertifikat asesmen klinis psikolog HIMPSI.',
-    56,
-    604
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `400 14.5px ${FONT}`;
+  drawWrappedText(
+    ctx,
+    'Estimasi psikometrik mandiri berbasis norma deviasi SD 15 (Raven/CFIT/IST), bukan sertifikat pemeriksaan klinis psikolog HIMPSI.',
+    PAD,
+    1364,
+    660,
+    20
   );
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 13px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText('cpnstoefl.pages.dev/tes-iq', 56, 628);
 
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `600 16px ${FONT}`;
+  ctx.fillText('cpnstoefl.pages.dev/tes-iq', W - PAD, 1372);
+
+  return canvas;
+}
+
+/**
+ * Triggers PNG download of the 1080x1440 share-ready psychometric IQ result card.
+ */
+export function downloadIqResultCardPng(
+  attempt: IqAttemptResult,
+  participantName?: string
+): boolean {
+  const canvas = renderIqResultCardCanvas(attempt, participantName);
+  if (!canvas) return false;
   const link = document.createElement('a');
-  link.download = `LokaUji-IQ-${summary.iqScore}-${attempt.mode}.png`;
+  link.download = `LokaUji-IQ-${attempt.summary.iqScore}-${attempt.mode}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
   return true;

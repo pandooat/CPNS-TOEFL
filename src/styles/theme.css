@@ -7569,7 +7569,8 @@ p {
     height: 44px;
   }
 
-  .exam-shell {
+  .exam-shell,
+  .iq-runner-shell {
     padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
@@ -19382,6 +19383,15 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
    ============================================================================ */
 
 .iq-shell,
+.iq-runner-shell {
+  padding-bottom: 112px;
+}
+
+.iq-runner-shell .exam-workspace .iq-stage-card {
+  width: 100%;
+  min-width: 0;
+}
+
 .iq-runner-shell,
 .iq-report-shell {
   display: flex;
@@ -20943,4 +20953,218 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   .iq-sol-arrow {
     transform: rotate(90deg);
   }
+}
+
+/* Redesigned Circular Score Ring & Confidence Interval Pill on Result Hero */
+.iq-score-ring-box {
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  border: 4px solid #6366f1;
+  background-color: var(--bg-subtle);
+  box-shadow: 0 0 0 6px color-mix(in srgb, #6366f1 14%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.iq-score-ring-box.is-mensa {
+  border-color: #10b981;
+  box-shadow: 0 0 0 6px color-mix(in srgb, #10b981 15%, transparent);
+}
+
+.iq-score-ring-box .iq-score-number {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.iq-score-ring-box .iq-score-caption {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ink-muted);
+}
+
+.iq-verdict-ci {
+  display: inline-flex;
+  align-items: center;
+  margin: 4px 0 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+/* Adapted Mode 2 (CFIT + IST) 4-Subtest Cognitive Profile Rows */
+.iq-domain-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.iq-domain-panel-head h3 {
+  margin: 0;
+}
+
+.iq-domain-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.iq-domain-row-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.iq-domain-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.iq-domain-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iq-domain-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.iq-domain-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.iq-domain-row-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.iq-domain-iq-chip {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.iq-domain-frac {
+  min-width: 44px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.iq-perf-pill {
+  min-width: 92px;
+  text-align: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.iq-perf-pill.tone-superior {
+  background-color: color-mix(in srgb, #6366f1 14%, var(--bg-surface));
+  color: #4338ca;
+}
+
+.iq-perf-pill.tone-kuat {
+  background-color: var(--status-pass-soft);
+  color: var(--status-pass);
+}
+
+.iq-perf-pill.tone-baik {
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue-ink);
+}
+
+.iq-perf-pill.tone-berkembang {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--bg-surface));
+  color: #b45309;
+}
+
+[data-theme='dark'] .iq-perf-pill.tone-superior {
+  background-color: #1e1b4b;
+  color: #c7d2fe;
+}
+
+[data-theme='dark'] .iq-perf-pill.tone-kuat {
+  background-color: #064e3b;
+  color: #a7f3d0;
+}
+
+[data-theme='dark'] .iq-perf-pill.tone-baik {
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .iq-perf-pill.tone-berkembang {
+  background-color: #3b2506;
+  color: #fde68a;
+}
+
+.iq-domain-row-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.iq-domain-row-foot .iq-bar-track {
+  flex: 1;
+  height: 6px;
+}
+
+.iq-bar-tone-superior {
+  background-color: #6366f1;
+}
+
+.iq-bar-tone-kuat {
+  background-color: #10b981;
+}
+
+.iq-bar-tone-baik {
+  background-color: #3b82f6;
+}
+
+.iq-bar-tone-berkembang {
+  background-color: #f59e0b;
+}
+
+.iq-domain-time {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
 }
