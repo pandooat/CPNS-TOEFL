@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CPNS_2026_FORMATIONS } from '../data/cpnsFormations';
 import { SSCASN_2026_STAGES, getStageStatus } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
@@ -113,8 +113,33 @@ export function KartasnLandingView({
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [revealExplain, setRevealExplain] = useState(false);
 
-  // 5-Step scrollytelling active step
+  // 5-Step scrollytelling active step + scroll sync refs
   const [activeFeatureIdx, setActiveFeatureIdx] = useState(0);
+  const featureStepRefs = useRef<(HTMLElement | null)[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    const els = featureStepRefs.current.filter((el): el is HTMLElement => Boolean(el));
+    if (els.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        const idxAttr = visible.target.getAttribute('data-step-idx');
+        if (idxAttr !== null) {
+          const parsed = Number(idxAttr);
+          if (!Number.isNaN(parsed)) setActiveFeatureIdx(parsed);
+        }
+      },
+      { rootMargin: '-32% 0px -38% 0px', threshold: [0.15, 0.4, 0.7] }
+    );
+
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   // Dark Interlude CAT vs Result tab + Passing Grade / TOEFL Simulator
   const [tryoutPreviewTab, setTryoutPreviewTab] = useState<'CAT' | 'HASIL'>('CAT');
@@ -251,6 +276,207 @@ export function KartasnLandingView({
   }, [currentQuestion]);
 
   const showSampleResult = Boolean(selectedLabel || revealExplain);
+
+  const renderFeatureVisual = (idx: number) => {
+    if (idx === 0) {
+      return (
+        <div className="klp-stage-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.12)', color: 'var(--brand-blue-ink)' }}>
+              TWK · Empat Konsensus
+            </span>
+            <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>FR 2024–2026</span>
+          </div>
+          <h4 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+            Perumusan Pancasila &amp; UUD 1945
+          </h4>
+          <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)', marginBottom: 14 }}>
+            <span className="klp-highlight" style={{ fontSize: 13, fontWeight: 700, padding: '1px 8px' }}>
+              Disahkan sehari setelah proklamasi (18 Agustus 1945).
+            </span>
+          </p>
+          <div className="klp-mastery-row">
+            <strong>1 Juni 1945</strong>
+            <span style={{ color: 'var(--ink-muted)', textAlign: 'right' }}>Pidato Soekarno di BPUPKI</span>
+          </div>
+          <div className="klp-mastery-row">
+            <strong>22 Juni 1945</strong>
+            <span style={{ color: 'var(--ink-muted)', textAlign: 'right' }}>Piagam Jakarta · Panitia Sembilan</span>
+          </div>
+          <div className="klp-mastery-row">
+            <strong>18 Agustus 1945</strong>
+            <span style={{ color: 'var(--ink-muted)', textAlign: 'right' }}>Pengesahan UUD oleh PPKI</span>
+          </div>
+          <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {['Pancasila', 'BPUPKI', 'PPKI', 'Jembatan Keledai'].map((t) => (
+              <span key={t} className="klp-pill-tag" style={{ background: 'var(--bg-paper)', color: 'var(--ink-secondary)' }}>
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (idx === 1) {
+      return (
+        <div className="klp-stage-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <div>
+              <strong style={{ fontSize: 15.5, display: 'block' }}>Peta Penguasaan Subtopik</strong>
+              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>10 jawaban terakhir per materi</span>
+            </div>
+            <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>Adaptif</span>
+          </div>
+          {[
+            { cat: 'TKP', name: 'Pelayanan Publik & Etika Digital', score: '9/10', ok: true },
+            { cat: 'TIU', name: 'Silogisme & Penalaran Analitis', score: '8/10', ok: true },
+            { cat: 'TOEFL', name: 'Inversion & Parallel Structure', score: '7/10', ok: true },
+            { cat: 'TIU', name: 'Berhitung Cepat & Perbandingan', score: 'Ulangi', ok: false },
+            { cat: 'TWK', name: 'Pasal UUD 1945 & Otonomi Daerah', score: 'Ulangi', ok: false },
+          ].map((r) => (
+            <div key={r.name} className="klp-mastery-row">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.1)', color: 'var(--brand-blue-ink)', flex: 'none' }}>
+                  {r.cat}
+                </span>
+                <span style={{ fontWeight: 600, fontSize: 13 }}>{r.name}</span>
+              </div>
+              <span
+                className="klp-pill-tag mono"
+                style={{
+                  flex: 'none',
+                  background: r.ok ? 'var(--status-pass-soft)' : 'var(--status-flag-soft)',
+                  color: r.ok ? 'var(--status-pass)' : 'var(--status-flag)',
+                }}
+              >
+                {r.score}
+              </span>
+            </div>
+          ))}
+          <div style={{ marginTop: 12, padding: '9px 12px', borderRadius: 12, background: 'rgba(0, 145, 255, 0.08)', color: 'var(--brand-blue-ink)', fontSize: 12.5, fontWeight: 700 }}>
+            Latihan berikutnya otomatis memprioritaskan subtopik yang masih lemah.
+          </div>
+        </div>
+      );
+    }
+
+    if (idx === 2) {
+      return (
+        <div className="klp-stage-card">
+          <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.1)', color: 'var(--brand-blue-ink)', marginBottom: 10 }}>
+            TKP · Profesionalisme &amp; TIK
+          </span>
+          <h4 style={{ fontSize: 17, fontWeight: 800, marginBottom: 8 }}>
+            Transparansi Bobot Opsi 1 sampai 5
+          </h4>
+          <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)', marginBottom: 12 }}>
+            Setiap opsi TKP dibedah urutan bobotnya, bukan sekadar menampilkan satu huruf kunci jawaban.
+          </p>
+          {[
+            { l: 'B', pts: 5, desc: 'Solutif, patuh prosedur SPBE, & melindungi data warga' },
+            { l: 'D', pts: 4, desc: 'Responsif namun masih perlu koordinasi lintas unit' },
+            { l: 'A', pts: 3, desc: 'Cukup baik tetapi cenderung pasif menunggu arahan' },
+          ].map((item) => (
+            <div key={item.l} className="klp-mastery-row">
+              <span style={{ fontSize: 13 }}>
+                <strong>Opsi {item.l}</strong> — {item.desc}
+              </span>
+              <span
+                className="klp-pill-tag mono"
+                style={{
+                  flex: 'none',
+                  background: item.pts === 5 ? 'var(--status-pass-soft)' : 'var(--bg-paper)',
+                  color: item.pts === 5 ? 'var(--status-pass)' : 'var(--ink-secondary)',
+                }}
+              >
+                +{item.pts}
+              </span>
+            </div>
+          ))}
+          <div style={{ marginTop: 12, padding: '9px 12px', borderRadius: 12, background: 'rgba(230, 240, 0, 0.28)', color: '#0f172a', fontSize: 12.5, fontWeight: 700 }}>
+            Trik Cepat: Prioritaskan opsi paling proaktif, sistematis, dan berorientasi layanan publik.
+          </div>
+        </div>
+      );
+    }
+
+    if (idx === 3) {
+      return (
+        <div className="klp-stage-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>
+              TOEFL ITP · Skala ETS
+            </span>
+            <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--brand-blue-ink)' }}>
+              563 · CEFR B2
+            </span>
+          </div>
+          <div style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--brand-blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span className="klp-wave" aria-hidden="true">
+                <i style={{ height: 8 }} />
+                <i style={{ height: 16 }} />
+                <i style={{ height: 12 }} />
+                <i style={{ height: 18 }} />
+                <i style={{ height: 10 }} />
+              </span>
+              <strong style={{ fontSize: 13 }}>Listening Part B · Dialogue</strong>
+            </div>
+            <span className="mono" style={{ fontSize: 11.5 }}>00:42 / 01:15</span>
+          </div>
+          {[
+            { name: 'Listening Comprehension', val: '56 / 68' },
+            { name: 'Structure & Written Expression', val: '58 / 68' },
+            { name: 'Reading Comprehension', val: '55 / 67' },
+          ].map((s) => (
+            <div key={s.name} className="klp-mastery-row">
+              <span style={{ fontWeight: 600, fontSize: 13 }}>{s.name}</span>
+              <span className="mono" style={{ fontWeight: 700, color: 'var(--brand-blue-ink)', flex: 'none' }}>{s.val}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="klp-stage-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <strong style={{ fontSize: 15.5 }}>Target Formasi vs Skor</strong>
+          <span className="klp-pill-tag" style={{ background: 'var(--status-pass-soft)', color: 'var(--status-pass)' }}>
+            Zona Aman SKB
+          </span>
+        </div>
+        <p style={{ fontSize: 13, color: 'var(--ink-secondary)', marginBottom: 12 }}>
+          Pemeriksa Paten Ahli Pertama (Kemenkum) · Kuota 38 · Batas 3× SKB = 114 kursi · TOEFL ≥ 450.
+        </p>
+        <div className="klp-mastery-row">
+          <span>Proyeksi Skor SKD Kamu</span>
+          <strong className="mono" style={{ color: 'var(--brand-blue-ink)' }}>442 / 550</strong>
+        </div>
+        <div className="klp-mastery-row">
+          <span>Rekomendasi Aman Instansi</span>
+          <strong className="mono">425 / 550</strong>
+        </div>
+        <div className="klp-mastery-row">
+          <span>Skor TOEFL ITP Terakhir</span>
+          <strong className="mono" style={{ color: 'var(--status-pass)' }}>520 (Lulus)</strong>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
+            Konsistensi Latihan 20 Hari Terakhir
+          </div>
+          <div className="klp-mini-heatmap" aria-hidden="true">
+            {['l1', 'l2', 'l3', '', 'l2', 'l3', 'l4', 'l2', 'l1', 'l3', 'l2', 'l4', 'l3', 'l2', '', 'l1', 'l3', 'l4', 'l3', 'l4'].map(
+              (lv, i) => (
+                <span key={i} className={lv} />
+              )
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="klp-root">
@@ -711,7 +937,7 @@ export function KartasnLandingView({
         </div>
       </section>
 
-      {/* ==================== 4. 5-Step Sticky Scrollytelling (#fitur) ==================== */}
+      {/* ==================== 4. KartASN-Style 5-Step Scrollytelling (#fitur) ==================== */}
       <section id="fitur" className="klp-section klp-section-rule">
         <div className="klp-container">
           <div className="klp-eyebrow">
@@ -720,200 +946,63 @@ export function KartasnLandingView({
           </div>
           <h2 className="klp-h2">Dari bab pertama sampai hari ujian.</h2>
 
-          <div className="klp-fitur-grid">
-            <div className="klp-fitur-steps">
-              {FEATURE_STEPS.map((step, idx) => {
-                const isActive = activeFeatureIdx === idx;
-                return (
-                  <button
-                    key={step.num}
-                    type="button"
-                    className={`klp-step-card ${isActive ? 'active' : ''}`}
-                    onClick={() => setActiveFeatureIdx(idx)}
-                  >
-                    <div className="klp-step-top">
-                      <span className="klp-step-num">{step.num}</span>
-                      <span>{step.tag}</span>
-                    </div>
-                    <h3 className="klp-step-title">{step.title}</h3>
-                    <p className="klp-step-desc">{step.desc}</p>
-                    <span
-                      className="klp-step-link"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onNavigateView(step.view);
-                      }}
-                    >
-                      {step.cta} →
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="klp-bab">
+            <div className="klp-bab-rail" aria-hidden="true">
+              <span
+                className="klp-bab-rail-fill"
+                style={{
+                  transform: `scaleY(${(activeFeatureIdx + 1) / FEATURE_STEPS.length})`,
+                }}
+              />
             </div>
 
-            {/* Sticky Interactive Preview Stage */}
-            <div className="klp-fitur-stage" aria-live="polite">
-              {activeFeatureIdx === 0 && (
-                <div className="klp-stage-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.12)', color: 'var(--brand-blue-ink)' }}>
-                      TWK · Empat Konsensus
-                    </span>
-                    <span className="mono" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Wajib Kuasai · FR 2024–2026</span>
+            {FEATURE_STEPS.map((step, idx) => {
+              const isActive = activeFeatureIdx === idx;
+              return (
+                <article
+                  key={step.num}
+                  ref={(el) => {
+                    featureStepRefs.current[idx] = el;
+                  }}
+                  data-step-idx={idx}
+                  className={`klp-bab-step ${isActive ? 'is-active' : ''}`}
+                  onClick={() => setActiveFeatureIdx(idx)}
+                >
+                  <div className="klp-bab-head-meta">
+                    <span className="klp-bab-num">{step.num}</span>
+                    <span className="klp-bab-tag">{step.tag}</span>
                   </div>
-                  <h4 style={{ fontSize: 19, fontWeight: 800, marginBottom: 8 }}>
-                    Perumusan Pancasila &amp; UUD 1945
-                  </h4>
-                  <p style={{ fontSize: 14, color: 'var(--ink-secondary)', marginBottom: 14 }}>
-                    <span className="klp-highlight" style={{ fontSize: 13.5, fontWeight: 700, padding: '1px 8px' }}>
-                      Disahkan sehari setelah proklamasi (18 Agustus 1945).
-                    </span>
-                  </p>
-                  <div className="klp-mastery-row">
-                    <strong>1 Juni 1945</strong>
-                    <span style={{ color: 'var(--ink-muted)' }}>Pidato Soekarno di BPUPKI</span>
-                  </div>
-                  <div className="klp-mastery-row">
-                    <strong>22 Juni 1945</strong>
-                    <span style={{ color: 'var(--ink-muted)' }}>Piagam Jakarta · Panitia Sembilan</span>
-                  </div>
-                  <div className="klp-mastery-row">
-                    <strong>18 Agustus 1945</strong>
-                    <span style={{ color: 'var(--ink-muted)' }}>Pengesahan UUD &amp; Pancasila oleh PPKI</span>
-                  </div>
-                  <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {['Pancasila', 'BPUPKI', 'PPKI', 'Jembatan Keledai'].map((t) => (
-                      <span key={t} className="klp-pill-tag" style={{ background: 'var(--bg-paper)', color: 'var(--ink-secondary)' }}>
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+                  <h3 className="klp-bab-title">{step.title}</h3>
+                  <p className="klp-bab-desc">{step.desc}</p>
+                  <button
+                    type="button"
+                    className="klp-bab-cta"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigateView(step.view);
+                    }}
+                  >
+                    <span>{step.cta}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
 
-              {activeFeatureIdx === 1 && (
-                <div className="klp-stage-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                    <div>
-                      <strong style={{ fontSize: 16, display: 'block' }}>Peta Penguasaan Subtopik</strong>
-                      <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>10 jawaban terakhir per materi</span>
-                    </div>
-                    <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>Adaptif</span>
-                  </div>
-                  {[
-                    { cat: 'TKP', name: 'Pelayanan Publik & Etika Digital', score: '9/10', ok: true },
-                    { cat: 'TIU', name: 'Silogisme & Penalaran Analitis', score: '8/10', ok: true },
-                    { cat: 'TOEFL', name: 'Inversion & Parallel Structure', score: '7/10', ok: true },
-                    { cat: 'TIU', name: 'Berhitung Cepat & Perbandingan', score: 'Ulangi', ok: false },
-                    { cat: 'TWK', name: 'Pasal UUD 1945 & Otonomi Daerah', score: 'Ulangi', ok: false },
-                  ].map((r) => (
-                    <div key={r.name} className="klp-mastery-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.1)', color: 'var(--brand-blue-ink)' }}>
-                          {r.cat}
-                        </span>
-                        <span style={{ fontWeight: 600 }}>{r.name}</span>
-                      </div>
-                      <span
-                        className="klp-pill-tag mono"
-                        style={{
-                          background: r.ok ? 'var(--status-pass-soft)' : 'var(--status-flag-soft)',
-                          color: r.ok ? 'var(--status-pass)' : 'var(--status-flag)',
-                        }}
-                      >
-                        {r.score}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+                  {/* Mobile & Tablet: Per-point visualization directly below each item */}
+                  <div className="klp-bab-visual-inline">{renderFeatureVisual(idx)}</div>
+                </article>
+              );
+            })}
 
-              {activeFeatureIdx === 2 && (
-                <div className="klp-stage-card">
-                  <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.1)', color: 'var(--brand-blue-ink)', marginBottom: 10 }}>
-                    TKP · Profesionalisme &amp; TIK
-                  </span>
-                  <h4 style={{ fontSize: 17, fontWeight: 800, marginBottom: 8 }}>
-                    Transparansi Bobot Opsi 1 sampai 5
-                  </h4>
-                  <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)', marginBottom: 14 }}>
-                    Setiap opsi TKP di LokaUji dibedah urutan bobotnya agar kamu mengenali pola jawaban ASN ideal, bukan sekadar menghafal kunci.
-                  </p>
-                  {[
-                    { l: 'B', pts: 5, desc: 'Solutif, patuh prosedur SPBE, & melindungi data warga' },
-                    { l: 'D', pts: 4, desc: 'Responsif namun masih perlu koordinasi lintas unit' },
-                    { l: 'A', pts: 3, desc: 'Cukup baik tetapi cenderung pasif menunggu arahan' },
-                  ].map((item) => (
-                    <div key={item.l} className="klp-mastery-row">
-                      <span>
-                        <strong>Opsi {item.l}</strong> — {item.desc}
-                      </span>
-                      <span
-                        className="klp-pill-tag mono"
-                        style={{
-                          background: item.pts === 5 ? 'var(--status-pass-soft)' : 'var(--bg-paper)',
-                          color: item.pts === 5 ? 'var(--status-pass)' : 'var(--ink-secondary)',
-                        }}
-                      >
-                        +{item.pts}
-                      </span>
-                    </div>
-                  ))}
+            {/* Desktop: Sticky cross-fading stage synced to scroll + rail */}
+            <div className="klp-bab-sticky-stage" aria-live="polite">
+              {FEATURE_STEPS.map((step, idx) => (
+                <div
+                  key={step.num}
+                  className={`klp-bab-scene ${activeFeatureIdx === idx ? 'is-front' : ''}`}
+                  aria-hidden={activeFeatureIdx !== idx}
+                >
+                  {renderFeatureVisual(idx)}
                 </div>
-              )}
-
-              {activeFeatureIdx === 3 && (
-                <div className="klp-stage-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>
-                      TOEFL ITP · Skala ETS
-                    </span>
-                    <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--brand-blue-ink)' }}>
-                      563 · CEFR B2
-                    </span>
-                  </div>
-                  <div style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--brand-blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                    <strong style={{ fontSize: 13.5 }}>▶ Listening Part B · Academic Dialogue</strong>
-                    <span className="mono" style={{ fontSize: 12 }}>00:42 / 01:15</span>
-                  </div>
-                  {[
-                    { name: 'Listening Comprehension', val: '56 / 68' },
-                    { name: 'Structure & Written Expression', val: '58 / 68' },
-                    { name: 'Reading Comprehension', val: '55 / 67' },
-                  ].map((s) => (
-                    <div key={s.name} className="klp-mastery-row">
-                      <span style={{ fontWeight: 600 }}>{s.name}</span>
-                      <span className="mono" style={{ fontWeight: 700, color: 'var(--brand-blue-ink)' }}>{s.val}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {activeFeatureIdx === 4 && (
-                <div className="klp-stage-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <strong style={{ fontSize: 16 }}>Target Formasi vs Skor Saat Ini</strong>
-                    <span className="klp-pill-tag" style={{ background: 'var(--status-pass-soft)', color: 'var(--status-pass)' }}>
-                      Zona Aman SKB
-                    </span>
-                  </div>
-                  <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)', marginBottom: 14 }}>
-                    Pemeriksa Paten Ahli Pertama (Kemenkum) · Kuota 38 · Batas 3× SKB = 114 kursi · Syarat TOEFL ≥ 450.
-                  </p>
-                  <div className="klp-mastery-row">
-                    <span>Proyeksi Skor SKD Kamu</span>
-                    <strong className="mono" style={{ color: 'var(--brand-blue-ink)' }}>442 / 550</strong>
-                  </div>
-                  <div className="klp-mastery-row">
-                    <span>Rekomendasi Aman Instansi</span>
-                    <strong className="mono">425 / 550</strong>
-                  </div>
-                  <div className="klp-mastery-row">
-                    <span>Skor TOEFL ITP Terakhir</span>
-                    <strong className="mono" style={{ color: 'var(--status-pass)' }}>520 (Lulus Syarat)</strong>
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
           </div>
         </div>
