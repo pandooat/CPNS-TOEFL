@@ -90,6 +90,9 @@ const IqTestView = lazy(() =>
 const KartasnLandingView = lazy(() =>
   import('./components/KartasnLandingView').then((m) => ({ default: m.KartasnLandingView }))
 );
+const SalaryCalculatorView = lazy(() =>
+  import('./components/SalaryCalculatorView').then((m) => ({ default: m.SalaryCalculatorView }))
+);
 
 import type {
   AppView,
@@ -115,6 +118,15 @@ const ALL_STARTER_QUESTIONS: UniversalQuestion[] = [
 
 const MASTERED_STORAGE_KEY = 'lokauji_mastered_materials_v1';
 const SSCASN_CHECKLIST_KEY = 'lokauji_sscasn2026_flow_checklist_v1';
+const VIP_SIDEBAR_RAIL_KEY = 'lokauji_vip_sidebar_rail_v1';
+
+function readInitialSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(VIP_SIDEBAR_RAIL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 const VIEW_TO_FEATURE_GATE: Partial<Record<AppView, GatedFeatureKey>> = {
   progress: 'participant_dashboard',
@@ -153,6 +165,12 @@ export function App() {
 
   const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(initialRoute.blogSlug);
   const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    readInitialSidebarCollapsed()
+  );
+  const [sidebarRailInstant, setSidebarRailInstant] = useState<boolean>(() =>
+    readInitialSidebarCollapsed()
+  );
   const [activeTrack, setActiveTrack] = useState<ExamTrack>('CPNS');
   const [materialGroup, setMaterialGroup] = useState<MaterialGroupPreset>('ALL');
   const [tryoutTabPreset, setTryoutTabPreset] = useState<TryoutTabType>(
@@ -758,10 +776,56 @@ export function App() {
   const useDesktopSidebar =
     isVipMember(user) && activeView !== 'exam' && activeView !== 'onboarding' && !isDedicatedLanding;
 
+  useEffect(() => {
+    if (!sidebarRailInstant) return;
+    const raf = window.requestAnimationFrame(() => setSidebarRailInstant(false));
+    return () => window.cancelAnimationFrame(raf);
+  }, [sidebarRailInstant]);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(VIP_SIDEBAR_RAIL_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!useDesktopSidebar) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebarCollapsed();
+        return;
+      }
+
+      if (!isEditable && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '[') {
+        e.preventDefault();
+        toggleSidebarCollapsed();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [useDesktopSidebar]);
+
   return (
     <div
       className={`app-shell ${activeView === 'exam' ? 'app-shell-exam' : ''} ${
         useDesktopSidebar ? 'app-shell-sidebar' : ''
+      } ${useDesktopSidebar && sidebarCollapsed ? 'is-rail' : ''} ${
+        useDesktopSidebar && sidebarRailInstant ? 'is-rail-instant' : ''
       } ${isDedicatedLanding ? 'app-shell-landing' : ''}`}
     >
       {bootSplashPhase !== 'hidden' && (
@@ -788,6 +852,8 @@ export function App() {
           (activeView === 'iqtest' && isIqRunning)
         }
         useDesktopSidebar={useDesktopSidebar}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebar={toggleSidebarCollapsed}
         user={user}
         syncState={syncState}
         onOpenLogin={() => {
@@ -888,6 +954,36 @@ export function App() {
                 navigateToView('timeline');
               }}
               onGoBlog={() => navigateToView('blog', { blogSlug: null })}
+            />
+          )}
+
+          {activeView === 'salary' && (
+            <SalaryCalculatorView
+              user={user}
+              onOpenLogin={() => {
+                setAuthGateContext({
+                  title: 'Masuk untuk membuka Kalkulator Gaji Penuh',
+                  description:
+                    'Masuk dengan akun Google (Gratis) untuk menghitung seluruh 17 golongan CPNS/PNS & PPPK, 30 instansi pusat, TPP pemda, dan bandingkan 2 instansi.',
+                  returnTo: '/kalkulator-gaji',
+                });
+                setAuthModalOpen(true);
+              }}
+              onNavigateView={(view) => {
+                if (
+                  view === 'materials' ||
+                  view === 'mnemonics' ||
+                  view === 'tryout' ||
+                  view === 'practice' ||
+                  view === 'analytics' ||
+                  view === 'leaderboard' ||
+                  view === 'progress'
+                ) {
+                  handleNavigateTarget({ view, track: 'CPNS' });
+                } else {
+                  navigateToView(view);
+                }
+              }}
             />
           )}
 
@@ -1218,6 +1314,9 @@ export function App() {
               </a>
               <a href={buildPathForView('formations')} onClick={(e) => handleFooterLink(e, 'formations')}>
                 Formasi 2026
+              </a>
+              <a href={buildPathForView('salary')} onClick={(e) => handleFooterLink(e, 'salary')}>
+                Kalkulator Gaji
               </a>
               <a href={buildPathForView('timeline')} onClick={(e) => handleFooterLink(e, 'timeline')}>
                 Jadwal CPNS

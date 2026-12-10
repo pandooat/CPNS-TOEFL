@@ -15,6 +15,7 @@ const VIEW_TO_PATH: Record<AppView, string> = {
   analytics: '/analisis',
   leaderboard: '/leaderboard',
   formations: '/formasi',
+  salary: '/kalkulator-gaji',
   materials: '/materi',
   timeline: '/jadwal-cpns',
   blog: '/blog',
@@ -42,6 +43,9 @@ const PATH_TO_VIEW: Record<string, AppView> = {
   '/ujian': 'exam',
   '/formasi': 'formations',
   '/cari-formasi': 'formations',
+  '/kalkulator-gaji': 'salary',
+  '/gaji': 'salary',
+  '/gaji/kalkulator': 'salary',
   '/materi': 'materials',
   '/jadwal-cpns': 'timeline',
   '/jadwal': 'timeline',
@@ -153,6 +157,8 @@ export function getDocumentTitleForRoute(view: AppView): string {
       return 'Leaderboard Nasional Tryout Akbar | LokaUji 2026';
     case 'formations':
       return 'Katalog & Analisis Formasi CPNS 2026 | LokaUji';
+    case 'salary':
+      return 'Kalkulator Gaji CPNS, PNS & PPPK 2026 (PP 5/2024 + Tukin 30 Instansi) | LokaUji';
     case 'materials':
       return 'Materi CPNS & TOEFL Sering Keluar | LokaUji 2026';
     case 'timeline':

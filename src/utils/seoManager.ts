@@ -16,6 +16,7 @@ const INDEXABLE_VIEWS: ReadonlySet<AppView> = new Set([
   'landingpage',
   'iqtest',
   'formations',
+  'salary',
   'timeline',
   'blog',
   'privacy',
@@ -187,6 +188,38 @@ export function buildRouteSeoPayload(view: AppView, blogSlug: string | null): Ro
           buildBreadcrumbSchema([
             { name: 'Beranda', path: '/' },
             { name: 'Formasi CPNS 2026', path: '/formasi' },
+          ]),
+        ],
+      },
+    };
+  }
+
+  // Kalkulator Gaji ASN (/kalkulator-gaji)
+  if (view === 'salary') {
+    return {
+      title: getDocumentTitleForRoute('salary'),
+      description:
+        'Hitung estimasi take-home pay CPNS, PNS (PP 5/2024), dan PPPK (Perpres 11/2024) lengkap dengan Tukin 30 instansi pusat, TPP pemda, potongan pensiun/THT & JKN 1%, proyeksi THR & Gaji ke-13, serta fitur bandingkan 2 instansi.',
+      canonicalUrl,
+      robots,
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          {
+            '@type': 'WebApplication',
+            '@id': `${canonicalUrl}#calculator`,
+            name: 'Kalkulator Gaji CPNS, PNS & PPPK 2026 LokaUji',
+            url: canonicalUrl,
+            applicationCategory: 'FinanceApplication',
+            operatingSystem: 'Web',
+            inLanguage: 'id-ID',
+            provider: { '@id': `${SITE_URL}/#organization` },
+          },
+          buildBreadcrumbSchema([
+            { name: 'Beranda', path: '/' },
+            { name: 'Kalkulator Gaji ASN', path: '/kalkulator-gaji' },
           ]),
         ],
       },

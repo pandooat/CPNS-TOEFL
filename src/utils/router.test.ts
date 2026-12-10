@@ -7,6 +7,9 @@ describe('clean URL router', () => {
     expect(parseAppLocation('/landingpage')).toEqual({ view: 'landingpage', blogSlug: null });
     expect(parseAppLocation('/landingpage/')).toEqual({ view: 'landingpage', blogSlug: null });
     expect(parseAppLocation('/formasi')).toEqual({ view: 'formations', blogSlug: null });
+    expect(parseAppLocation('/kalkulator-gaji')).toEqual({ view: 'salary', blogSlug: null });
+    expect(parseAppLocation('/gaji')).toEqual({ view: 'salary', blogSlug: null });
+    expect(parseAppLocation('/gaji/kalkulator/')).toEqual({ view: 'salary', blogSlug: null });
     expect(parseAppLocation('/materi')).toEqual({ view: 'materials', blogSlug: null });
     expect(parseAppLocation('/jadwal-cpns/')).toEqual({ view: 'timeline', blogSlug: null });
     expect(parseAppLocation('/dashboard')).toEqual({ view: 'progress', blogSlug: null });
@@ -38,6 +41,7 @@ describe('clean URL router', () => {
     expect(buildPathForView('dashboard')).toBe('/');
     expect(buildPathForView('landingpage')).toBe('/landingpage');
     expect(buildPathForView('formations')).toBe('/formasi');
+    expect(buildPathForView('salary')).toBe('/kalkulator-gaji');
     expect(buildPathForView('onboarding')).toBe('/lengkapi-profil');
     expect(buildPathForView('timeline')).toBe('/jadwal-cpns');
     expect(buildPathForView('blog', 'playbook-lulus-cpns-2026-1x-tes')).toBe(

@@ -244,6 +244,7 @@ export type AppView =
   | 'analytics'
   | 'leaderboard'
   | 'formations'
+  | 'salary'
   | 'materials'
   | 'timeline'
   | 'blog'

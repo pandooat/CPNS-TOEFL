@@ -1345,6 +1345,26 @@ export function KartasnLandingView({
                 <button
                   type="button"
                   className="klp-link-row"
+                  onClick={() => onNavigateView('salary')}
+                >
+                  <span className="klp-row-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="4" y="2" width="16" height="20" rx="2" />
+                      <line x1="8" y1="6" x2="16" y2="6" />
+                      <line x1="8" y1="11" x2="10" y2="11" />
+                      <line x1="14" y1="11" x2="16" y2="11" />
+                      <line x1="8" y1="15" x2="16" y2="15" />
+                    </svg>
+                  </span>
+                  <span className="klp-row-text">
+                    <strong>Kalkulator Gaji CPNS, PNS &amp; PPPK</strong>
+                    <span>Hitung take-home pay, tukin 30 instansi, THR &amp; bandingkan 2 instansi</span>
+                  </span>
+                  <span className="klp-row-chevron">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="klp-link-row"
                   onClick={() => onNavigateView('blog')}
                 >
                   <span className="klp-row-icon" aria-hidden="true">
@@ -1672,6 +1692,7 @@ export function KartasnLandingView({
               <h3>Formasi &amp; Data</h3>
               <ul>
                 <li><button type="button" onClick={() => onNavigateView('formations')}>Katalog Formasi 2026</button></li>
+                <li><button type="button" onClick={() => onNavigateView('salary')}>Kalkulator Gaji ASN</button></li>
                 <li><button type="button" onClick={() => onNavigateView('timeline')}>Jadwal Resmi BKN</button></li>
                 <li><a href="/api/jadwal/kalender.ics">Unduh Kalender .ics</a></li>
                 <li><button type="button" onClick={() => onNavigateView('blog')}>Blog &amp; Playbook</button></li>
