@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CPNS_2026_FORMATIONS } from '../data/cpnsFormations';
 import { SSCASN_2026_STAGES, getStageStatus } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
 import type { AppView, ExamLaunchConfig, UniversalQuestion } from '../types/question';
 import { isVipMember } from '../utils/accessControl';
-import { analyzeFormationTightness } from '../utils/formationAdvisor';
+import { resolveExplanationVisual } from '../utils/explanationVisualInfer';
 import { convertToeflSectionScore } from '../utils/scoring';
+import { ExplanationVisualCard } from './ExplanationVisualCard';
+import {
+  AccessComparisonPlayground,
+  AnimatedCounter,
+  FeatureVisualCard,
+  FormationsVisualHub,
+  IqAndToeflInteractiveLab,
+} from './LandingInteractiveWidgets';
 import '../styles/kartasnLanding.css';
 
 interface KartasnLandingViewProps {
@@ -91,6 +98,90 @@ const LANDING_FAQS = [
 
 const TIMELINE_STEPS = [1, 2, 3, 7, 10, 12];
 
+const HERO_DEMO = {
+  SKD: {
+    meta: 'TIU · Soal 12 dari 110',
+    question: 'Nilai (379 × 17) / 19 paling mendekati ...',
+    correct: 'A',
+    options: [
+      { k: 'A', t: '340' },
+      { k: 'B', t: '360' },
+      { k: 'C', t: '380' },
+      { k: 'D', t: '400' },
+    ],
+    okBadge: '✓ Benar, +5',
+    errBadge: '✕ Coba cek triknya',
+    explain:
+      'Taksiran pintar: 379 ≈ 380 = 20 × 19, sehingga 379/19 ≈ 20. Maka 20 × 17 = 340 (selesai dalam 8 detik).',
+  },
+  TOEFL: {
+    meta: 'Structure · Soal 18 dari 40',
+    question:
+      'Not only _____ the fiscal report on time, but the audit team also verified every ledger.',
+    correct: 'B',
+    options: [
+      { k: 'A', t: 'the agency submitted' },
+      { k: 'B', t: 'did the agency submit' },
+      { k: 'C', t: 'submitted the agency' },
+      { k: 'D', t: 'was the agency submit' },
+    ],
+    okBadge: '✓ Inversi · B2',
+    errBadge: '✕ Kunci B (Inversi)',
+    explain:
+      'Negative adverbial "Not only" di awal kalimat mewajibkan pola inversi: Auxiliary (did) + Subject + V1.',
+  },
+} as const;
+
+const CAT_MINI_QUESTIONS = [
+  {
+    num: 14,
+    cat: 'TWK',
+    prompt:
+      'Ketika menerima tawaran hadiah dari rekanan proyek setelah audit selesai, sikap ASN yang sesuai nilai Integritas adalah ...',
+    correct: 'C',
+    options: [
+      { k: 'A', t: 'Menerima lalu membagikannya kepada staf unit' },
+      { k: 'B', t: 'Menyimpan sementara menunggu izin atasan' },
+      { k: 'C', t: 'Menolak secara tegas & melaporkan potensi gratifikasi' },
+      { k: 'D', t: 'Menerima asalkan nilainya di bawah Rp1 juta' },
+    ],
+  },
+  {
+    num: 22,
+    cat: 'TIU',
+    prompt:
+      'Premis 1: Listrik padam atau genset dinyalakan. Premis 2: Listrik tidak padam. Simpulan yang sah adalah ...',
+    correct: 'D',
+    options: [
+      { k: 'A', t: 'Genset tidak dinyalakan' },
+      { k: 'B', t: 'Jika genset dinyalakan, listrik padam' },
+      { k: 'C', t: 'Listrik padam' },
+      { k: 'D', t: 'Genset dinyalakan' },
+    ],
+  },
+  {
+    num: 31,
+    cat: 'TKP',
+    prompt:
+      'Sistem antrean layanan publik tiba-tiba lambat saat warga membludak. Tindakan paling solutif yang kamu lakukan pertama kali adalah ...',
+    correct: 'B',
+    options: [
+      { k: 'A', t: 'Menutup loket hingga jaringan kembali normal' },
+      { k: 'B', t: 'Beralih ke antrean manual sementara & lapor tim IT' },
+      { k: 'C', t: 'Meminta warga datang kembali esok hari' },
+      { k: 'D', t: 'Menunggu arahan tertulis kepala dinas' },
+    ],
+  },
+] as const;
+
+function formatClockHms(totalSec: number): string {
+  const safe = Math.max(0, totalSec);
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 export function KartasnLandingView({
   user,
   questions,
@@ -104,8 +195,25 @@ export function KartasnLandingView({
   // Header mobile drawer
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Hero device preview tab
+  // Hero device preview tab + live interactive pick & ticking timer
   const [heroMode, setHeroMode] = useState<'SKD' | 'TOEFL'>('SKD');
+  const [heroPick, setHeroPick] = useState<{ SKD: string; TOEFL: string }>({
+    SKD: 'A',
+    TOEFL: 'B',
+  });
+  const [heroClockSec, setHeroClockSec] = useState(5992);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHeroClockSec((s) => (s > 60 ? s - 1 : 5992));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Interactive Dark CAT 3-question mini state
+  const [catQIdx, setCatQIdx] = useState(1); // default No. 22 TIU
+  const [catAnswers, setCatAnswers] = useState<Record<number, string>>({ 22: 'D' });
+  const [catFlags, setCatFlags] = useState<Record<number, boolean>>({ 9: true, 17: true });
 
   // Interactive #coba sandbox state
   const [sampleTab, setSampleTab] = useState<SampleTab>('TIU');
@@ -150,9 +258,6 @@ export function KartasnLandingView({
   const [simListen, setSimListen] = useState(34);
   const [simStruct, setSimStruct] = useState(28);
   const [simRead, setSimRead] = useState(35);
-
-  // Mini formation filter
-  const [formasiFilter, setFormasiFilter] = useState<'ALL' | 'TOEFL' | 'PELUANG'>('ALL');
 
   // FAQ open index
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -231,21 +336,6 @@ export function KartasnLandingView({
     return { l, s, r, total, cefr };
   }, [simListen, simStruct, simRead]);
 
-  // Enriched formations preview
-  const previewFormations = useMemo(() => {
-    const all = CPNS_2026_FORMATIONS.map((f) => ({
-      f,
-      report: analyzeFormationTightness(f, CPNS_2026_FORMATIONS),
-    }));
-    const filtered =
-      formasiFilter === 'TOEFL'
-        ? all.filter((x) => Boolean(x.f.toeflMinScore))
-        : formasiFilter === 'PELUANG'
-          ? all.filter((x) => x.report.level === 'PELUANG_BESAR' || x.report.level === 'SEDANG')
-          : all;
-    return filtered.slice(0, 4);
-  }, [formasiFilter]);
-
   const timelineMilestones = useMemo(() => {
     const now = new Date();
     return TIMELINE_STEPS.map((stepNum) =>
@@ -276,207 +366,18 @@ export function KartasnLandingView({
   }, [currentQuestion]);
 
   const showSampleResult = Boolean(selectedLabel || revealExplain);
+  const sampleVisualSpec = useMemo(
+    () => (showSampleResult && currentQuestion ? resolveExplanationVisual(currentQuestion) : null),
+    [showSampleResult, currentQuestion]
+  );
 
-  const renderFeatureVisual = (idx: number) => {
-    if (idx === 0) {
-      return (
-        <div className="klp-stage-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.12)', color: 'var(--brand-blue-ink)' }}>
-              TWK · Empat Konsensus
-            </span>
-            <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>FR 2024–2026</span>
-          </div>
-          <h4 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
-            Perumusan Pancasila &amp; UUD 1945
-          </h4>
-          <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)', marginBottom: 14 }}>
-            <span className="klp-highlight" style={{ fontSize: 13, fontWeight: 700, padding: '1px 8px' }}>
-              Disahkan sehari setelah proklamasi (18 Agustus 1945).
-            </span>
-          </p>
-          <div className="klp-mastery-row">
-            <strong>1 Juni 1945</strong>
-            <span style={{ color: 'var(--ink-muted)', textAlign: 'right' }}>Pidato Soekarno di BPUPKI</span>
-          </div>
-          <div className="klp-mastery-row">
-            <strong>22 Juni 1945</strong>
-            <span style={{ color: 'var(--ink-muted)', textAlign: 'right' }}>Piagam Jakarta · Panitia Sembilan</span>
-          </div>
-          <div className="klp-mastery-row">
-            <strong>18 Agustus 1945</strong>
-            <span style={{ color: 'var(--ink-muted)', textAlign: 'right' }}>Pengesahan UUD oleh PPKI</span>
-          </div>
-          <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {['Pancasila', 'BPUPKI', 'PPKI', 'Jembatan Keledai'].map((t) => (
-              <span key={t} className="klp-pill-tag" style={{ background: 'var(--bg-paper)', color: 'var(--ink-secondary)' }}>
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-      );
-    }
+  const heroData = HERO_DEMO[heroMode];
+  const heroSelected = heroPick[heroMode];
+  const heroIsCorrect = heroSelected === heroData.correct;
 
-    if (idx === 1) {
-      return (
-        <div className="klp-stage-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <div>
-              <strong style={{ fontSize: 15.5, display: 'block' }}>Peta Penguasaan Subtopik</strong>
-              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>10 jawaban terakhir per materi</span>
-            </div>
-            <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>Adaptif</span>
-          </div>
-          {[
-            { cat: 'TKP', name: 'Pelayanan Publik & Etika Digital', score: '9/10', ok: true },
-            { cat: 'TIU', name: 'Silogisme & Penalaran Analitis', score: '8/10', ok: true },
-            { cat: 'TOEFL', name: 'Inversion & Parallel Structure', score: '7/10', ok: true },
-            { cat: 'TIU', name: 'Berhitung Cepat & Perbandingan', score: 'Ulangi', ok: false },
-            { cat: 'TWK', name: 'Pasal UUD 1945 & Otonomi Daerah', score: 'Ulangi', ok: false },
-          ].map((r) => (
-            <div key={r.name} className="klp-mastery-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.1)', color: 'var(--brand-blue-ink)', flex: 'none' }}>
-                  {r.cat}
-                </span>
-                <span style={{ fontWeight: 600, fontSize: 13 }}>{r.name}</span>
-              </div>
-              <span
-                className="klp-pill-tag mono"
-                style={{
-                  flex: 'none',
-                  background: r.ok ? 'var(--status-pass-soft)' : 'var(--status-flag-soft)',
-                  color: r.ok ? 'var(--status-pass)' : 'var(--status-flag)',
-                }}
-              >
-                {r.score}
-              </span>
-            </div>
-          ))}
-          <div style={{ marginTop: 12, padding: '9px 12px', borderRadius: 12, background: 'rgba(0, 145, 255, 0.08)', color: 'var(--brand-blue-ink)', fontSize: 12.5, fontWeight: 700 }}>
-            Latihan berikutnya otomatis memprioritaskan subtopik yang masih lemah.
-          </div>
-        </div>
-      );
-    }
-
-    if (idx === 2) {
-      return (
-        <div className="klp-stage-card">
-          <span className="klp-pill-tag" style={{ background: 'rgba(0, 145, 255, 0.1)', color: 'var(--brand-blue-ink)', marginBottom: 10 }}>
-            TKP · Profesionalisme &amp; TIK
-          </span>
-          <h4 style={{ fontSize: 17, fontWeight: 800, marginBottom: 8 }}>
-            Transparansi Bobot Opsi 1 sampai 5
-          </h4>
-          <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)', marginBottom: 12 }}>
-            Setiap opsi TKP dibedah urutan bobotnya, bukan sekadar menampilkan satu huruf kunci jawaban.
-          </p>
-          {[
-            { l: 'B', pts: 5, desc: 'Solutif, patuh prosedur SPBE, & melindungi data warga' },
-            { l: 'D', pts: 4, desc: 'Responsif namun masih perlu koordinasi lintas unit' },
-            { l: 'A', pts: 3, desc: 'Cukup baik tetapi cenderung pasif menunggu arahan' },
-          ].map((item) => (
-            <div key={item.l} className="klp-mastery-row">
-              <span style={{ fontSize: 13 }}>
-                <strong>Opsi {item.l}</strong> — {item.desc}
-              </span>
-              <span
-                className="klp-pill-tag mono"
-                style={{
-                  flex: 'none',
-                  background: item.pts === 5 ? 'var(--status-pass-soft)' : 'var(--bg-paper)',
-                  color: item.pts === 5 ? 'var(--status-pass)' : 'var(--ink-secondary)',
-                }}
-              >
-                +{item.pts}
-              </span>
-            </div>
-          ))}
-          <div style={{ marginTop: 12, padding: '9px 12px', borderRadius: 12, background: 'rgba(230, 240, 0, 0.28)', color: '#0f172a', fontSize: 12.5, fontWeight: 700 }}>
-            Trik Cepat: Prioritaskan opsi paling proaktif, sistematis, dan berorientasi layanan publik.
-          </div>
-        </div>
-      );
-    }
-
-    if (idx === 3) {
-      return (
-        <div className="klp-stage-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>
-              TOEFL ITP · Skala ETS
-            </span>
-            <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--brand-blue-ink)' }}>
-              563 · CEFR B2
-            </span>
-          </div>
-          <div style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--brand-blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="klp-wave" aria-hidden="true">
-                <i style={{ height: 8 }} />
-                <i style={{ height: 16 }} />
-                <i style={{ height: 12 }} />
-                <i style={{ height: 18 }} />
-                <i style={{ height: 10 }} />
-              </span>
-              <strong style={{ fontSize: 13 }}>Listening Part B · Dialogue</strong>
-            </div>
-            <span className="mono" style={{ fontSize: 11.5 }}>00:42 / 01:15</span>
-          </div>
-          {[
-            { name: 'Listening Comprehension', val: '56 / 68' },
-            { name: 'Structure & Written Expression', val: '58 / 68' },
-            { name: 'Reading Comprehension', val: '55 / 67' },
-          ].map((s) => (
-            <div key={s.name} className="klp-mastery-row">
-              <span style={{ fontWeight: 600, fontSize: 13 }}>{s.name}</span>
-              <span className="mono" style={{ fontWeight: 700, color: 'var(--brand-blue-ink)', flex: 'none' }}>{s.val}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-
-    return (
-      <div className="klp-stage-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <strong style={{ fontSize: 15.5 }}>Target Formasi vs Skor</strong>
-          <span className="klp-pill-tag" style={{ background: 'var(--status-pass-soft)', color: 'var(--status-pass)' }}>
-            Zona Aman SKB
-          </span>
-        </div>
-        <p style={{ fontSize: 13, color: 'var(--ink-secondary)', marginBottom: 12 }}>
-          Pemeriksa Paten Ahli Pertama (Kemenkum) · Kuota 38 · Batas 3× SKB = 114 kursi · TOEFL ≥ 450.
-        </p>
-        <div className="klp-mastery-row">
-          <span>Proyeksi Skor SKD Kamu</span>
-          <strong className="mono" style={{ color: 'var(--brand-blue-ink)' }}>442 / 550</strong>
-        </div>
-        <div className="klp-mastery-row">
-          <span>Rekomendasi Aman Instansi</span>
-          <strong className="mono">425 / 550</strong>
-        </div>
-        <div className="klp-mastery-row">
-          <span>Skor TOEFL ITP Terakhir</span>
-          <strong className="mono" style={{ color: 'var(--status-pass)' }}>520 (Lulus)</strong>
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
-            Konsistensi Latihan 20 Hari Terakhir
-          </div>
-          <div className="klp-mini-heatmap" aria-hidden="true">
-            {['l1', 'l2', 'l3', '', 'l2', 'l3', 'l4', 'l2', 'l1', 'l3', 'l2', 'l4', 'l3', 'l2', '', 'l1', 'l3', 'l4', 'l3', 'l4'].map(
-              (lv, i) => (
-                <span key={i} className={lv} />
-              )
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const activeCatQ = CAT_MINI_QUESTIONS[catQIdx];
+  const activeCatSelected = catAnswers[activeCatQ.num];
+  const activeCatFlagged = Boolean(catFlags[activeCatQ.num]);
 
   return (
     <div className="klp-root">
@@ -664,58 +565,35 @@ export function KartasnLandingView({
                       </button>
                     </div>
                     <span className="klp-phone-timer">
-                      {heroMode === 'SKD' ? '01:39:52' : '00:48:15'}
+                      {formatClockHms(heroMode === 'SKD' ? heroClockSec : heroClockSec - 3097)}
                     </span>
                   </div>
 
                   <div className="klp-phone-meta">
-                    <span>
-                      {heroMode === 'SKD'
-                        ? 'TIU · Soal 12 dari 110'
-                        : 'Structure · Soal 18 dari 40'}
-                    </span>
-                    <span className="klp-phone-saved">✓ Tersimpan</span>
+                    <span>{heroData.meta}</span>
+                    <span className="klp-phone-saved">✓ Tersimpan · Klik opsi</span>
                   </div>
 
-                  {heroMode === 'SKD' ? (
-                    <>
-                      <p className="klp-phone-question">
-                        Nilai (379 × 17) / 19 paling mendekati ...
-                      </p>
-                      <div className="klp-phone-options">
-                        {[
-                          { k: 'A', t: '340', sel: true },
-                          { k: 'B', t: '360', sel: false },
-                          { k: 'C', t: '380', sel: false },
-                          { k: 'D', t: '400', sel: false },
-                        ].map((o) => (
-                          <div key={o.k} className={`klp-phone-opt ${o.sel ? 'selected' : ''}`}>
-                            <span className="klp-phone-opt-key">{o.k}</span>
-                            <span>{o.t}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <p className="klp-phone-question">
-                        Not only _____ the fiscal report on time, but the audit team also verified every ledger.
-                      </p>
-                      <div className="klp-phone-options">
-                        {[
-                          { k: 'A', t: 'the agency submitted', sel: false },
-                          { k: 'B', t: 'did the agency submit', sel: true },
-                          { k: 'C', t: 'submitted the agency', sel: false },
-                          { k: 'D', t: 'was the agency submit', sel: false },
-                        ].map((o) => (
-                          <div key={o.k} className={`klp-phone-opt ${o.sel ? 'selected' : ''}`}>
-                            <span className="klp-phone-opt-key">{o.k}</span>
-                            <span>{o.t}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
+                  <p className="klp-phone-question">{heroData.question}</p>
+                  <div className="klp-phone-options">
+                    {heroData.options.map((o) => {
+                      const isSel = heroSelected === o.k;
+                      const isWrong = isSel && o.k !== heroData.correct;
+                      return (
+                        <button
+                          key={o.k}
+                          type="button"
+                          className={`klp-phone-opt ${isSel ? (isWrong ? 'is-wrong' : 'selected') : ''}`}
+                          onClick={() =>
+                            setHeroPick((prev) => ({ ...prev, [heroMode]: o.k }))
+                          }
+                        >
+                          <span className="klp-phone-opt-key">{o.k}</span>
+                          <span>{o.t}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -724,41 +602,52 @@ export function KartasnLandingView({
                   <span className="klp-floating-label">
                     {heroMode === 'SKD' ? 'Pembahasan Cepat' : 'Bedah Grammar ETS'}
                   </span>
-                  <span className="klp-floating-badge">
-                    {heroMode === 'SKD' ? '✓ Benar, +5' : '✓ Inversi · B2'}
+                  <span
+                    className="klp-floating-badge"
+                    style={
+                      heroIsCorrect
+                        ? undefined
+                        : { background: 'var(--status-err-soft)', color: 'var(--status-err)' }
+                    }
+                  >
+                    {heroIsCorrect ? heroData.okBadge : heroData.errBadge}
                   </span>
                 </div>
-                <p className="klp-floating-body">
-                  {heroMode === 'SKD'
-                    ? 'Taksiran pintar: 379 ≈ 380 = 20 × 19, sehingga 379/19 ≈ 20. Maka 20 × 17 = 340 (selesai dalam 8 detik).'
-                    : 'Negative adverbial "Not only" di awal kalimat mewajibkan pola inversi: Auxiliary (did) + Subject + V1.'}
-                </p>
+                <p className="klp-floating-body">{heroData.explain}</p>
               </div>
               <span className="klp-device-caption">
-                Peragaan layar CAT &amp; TOEFL ITP dari bank soal LokaUji.
+                Coba klik opsi A–D langsung di layar mockup di atas.
               </span>
             </div>
           </div>
 
-          {/* 4-Column Editorial KPI Strip */}
+          {/* 4-Column Editorial KPI Strip with Animated Count-Up */}
           <dl className="klp-kpi-strip">
             <div className="klp-kpi-item">
-              <dd className="klp-kpi-num">{questions.length.toLocaleString('id-ID')}+</dd>
+              <dd className="klp-kpi-num">
+                <AnimatedCounter target={questions.length} suffix="+" />
+              </dd>
               <dt className="klp-kpi-label">Bank soal, semua dibahas</dt>
               <span className="klp-kpi-sub">CPNS SKD, SKB &amp; TOEFL ITP</span>
             </div>
             <div className="klp-kpi-item">
-              <dd className="klp-kpi-num">12</dd>
+              <dd className="klp-kpi-num">
+                <AnimatedCounter target={12} />
+              </dd>
               <dt className="klp-kpi-label">Paket Tryout Akbar</dt>
               <span className="klp-kpi-sub">SKD Sesi 1–5 · SKB · TOEFL Sesi 1–4</span>
             </div>
             <div className="klp-kpi-item">
-              <dd className="klp-kpi-num">48</dd>
+              <dd className="klp-kpi-num">
+                <AnimatedCounter target={48} />
+              </dd>
               <dt className="klp-kpi-label">Topik materi &amp; rumus cepat</dt>
               <span className="klp-kpi-sub">36 topik CPNS + 12 topik TOEFL</span>
             </div>
             <div className="klp-kpi-item">
-              <dd className="klp-kpi-num">154.052</dd>
+              <dd className="klp-kpi-num">
+                <AnimatedCounter target={154052} />
+              </dd>
               <dt className="klp-kpi-label">Formasi CPNS 2026</dt>
               <span className="klp-kpi-sub">Dengan analisis rasio &amp; syarat TOEFL</span>
             </div>
@@ -911,6 +800,14 @@ export function KartasnLandingView({
                           <strong>Trik Cepat:</strong> {currentQuestion.fastTrick || currentQuestion.mnemonic}
                         </div>
                       )}
+                      {sampleVisualSpec && (
+                        <div style={{ marginTop: 12 }}>
+                          <ExplanationVisualCard
+                            spec={sampleVisualSpec}
+                            isAutoInferred={!currentQuestion.explanationVisual}
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -987,7 +884,9 @@ export function KartasnLandingView({
                   </button>
 
                   {/* Mobile & Tablet: Per-point visualization directly below each item */}
-                  <div className="klp-bab-visual-inline">{renderFeatureVisual(idx)}</div>
+                  <div className="klp-bab-visual-inline">
+                    <FeatureVisualCard stepIndex={idx} />
+                  </div>
                 </article>
               );
             })}
@@ -1000,7 +899,7 @@ export function KartasnLandingView({
                   className={`klp-bab-scene ${activeFeatureIdx === idx ? 'is-front' : ''}`}
                   aria-hidden={activeFeatureIdx !== idx}
                 >
-                  {renderFeatureVisual(idx)}
+                  <FeatureVisualCard stepIndex={idx} />
                 </div>
               ))}
             </div>
@@ -1067,59 +966,104 @@ export function KartasnLandingView({
               {tryoutPreviewTab === 'CAT' ? (
                 <div className="klp-cat-mock-grid">
                   <div>
-                    <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 700, marginBottom: 8 }}>
-                      TIU · Soal nomor 41 dari 110
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                      <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 700 }}>
+                        {activeCatQ.cat} · Soal nomor {activeCatQ.num} dari 110
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCatFlags((prev) => ({
+                            ...prev,
+                            [activeCatQ.num]: !prev[activeCatQ.num],
+                          }))
+                        }
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: 9999,
+                          border: activeCatFlagged ? '1px solid #e6f000' : '1px solid rgba(255,255,255,0.2)',
+                          background: activeCatFlagged ? '#e6f000' : 'transparent',
+                          color: activeCatFlagged ? '#0f172a' : '#cbd5e1',
+                          fontSize: 11,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {activeCatFlagged ? '★ Ragu-ragu' : '☆ Tandai Ragu'}
+                      </button>
                     </div>
                     <p style={{ fontSize: 14, lineHeight: 1.6, color: '#f1f5f9', marginBottom: 14 }}>
-                      Premis 1: Listrik padam atau genset dinyalakan. Premis 2: Listrik tidak padam. Simpulan yang sah adalah ...
+                      {activeCatQ.prompt}
                     </p>
                     <div style={{ display: 'grid', gap: 7 }}>
-                      {[
-                        { k: 'A', t: 'Genset tidak dinyalakan', active: false },
-                        { k: 'B', t: 'Jika genset dinyalakan, listrik padam', active: false },
-                        { k: 'C', t: 'Listrik padam', active: false },
-                        { k: 'D', t: 'Genset dinyalakan', active: true },
-                      ].map((o) => (
-                        <div
-                          key={o.k}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            padding: '8px 11px',
-                            borderRadius: 10,
-                            fontSize: 13,
-                            background: o.active ? 'rgba(0, 145, 255, 0.24)' : 'rgba(255, 255, 255, 0.05)',
-                            border: o.active ? '1px solid #0091ff' : '1px solid rgba(255, 255, 255, 0.08)',
-                            color: '#f8fafc',
-                          }}
-                        >
-                          <strong className="mono" style={{ color: o.active ? '#e6f000' : '#94a3b8' }}>{o.k}</strong>
-                          <span>{o.t}</span>
-                        </div>
-                      ))}
+                      {activeCatQ.options.map((o) => {
+                        const isPicked = activeCatSelected === o.k;
+                        return (
+                          <button
+                            key={o.k}
+                            type="button"
+                            className="klp-cat-opt-btn"
+                            onClick={() =>
+                              setCatAnswers((prev) => ({ ...prev, [activeCatQ.num]: o.k }))
+                            }
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 10,
+                              padding: '8px 11px',
+                              borderRadius: 10,
+                              fontSize: 13,
+                              background: isPicked ? 'rgba(0, 145, 255, 0.28)' : 'rgba(255, 255, 255, 0.05)',
+                              border: isPicked ? '1px solid #0091ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                              color: '#f8fafc',
+                            }}
+                          >
+                            <strong className="mono" style={{ color: isPicked ? '#e6f000' : '#94a3b8' }}>{o.k}</strong>
+                            <span>{o.t}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: '#94a3b8' }}>
+                      <span>Klik no. 14, 22, atau 31 di panel kanan untuk pindah soal</span>
+                      <button
+                        type="button"
+                        onClick={() => setCatQIdx((i) => (i + 1) % CAT_MINI_QUESTIONS.length)}
+                        style={{ background: 'none', border: 0, color: '#e6f000', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        Soal berikut →
+                      </button>
                     </div>
                   </div>
 
                   <div>
                     <div style={{ fontSize: 11.5, color: '#94a3b8', fontWeight: 700, marginBottom: 8 }}>
-                      Navigasi Soal (1–35)
+                      Navigasi Soal (Interaktif)
                     </div>
-                    <div className="klp-num-matrix" aria-hidden="true">
+                    <div className="klp-num-matrix">
                       {Array.from({ length: 35 }, (_, i) => {
                         const n = i + 1;
-                        const cls =
-                          n === 22
-                            ? 'curr'
-                            : n === 9 || n === 17
-                              ? 'flag'
-                              : n < 22
-                                ? 'done'
-                                : '';
+                        const liveIdx = CAT_MINI_QUESTIONS.findIndex((q) => q.num === n);
+                        const isCurr = activeCatQ.num === n;
+                        const isFlag = Boolean(catFlags[n]);
+                        const isDone = Boolean(catAnswers[n]) || (liveIdx === -1 && n < 22 && !isFlag);
+                        const cls = isCurr ? 'curr' : isFlag ? 'flag' : isDone ? 'done' : '';
                         return (
-                          <span key={n} className={`klp-num-cell ${cls}`}>
+                          <button
+                            key={n}
+                            type="button"
+                            className={`klp-num-cell klp-num-cell-btn ${cls}`}
+                            onClick={() => {
+                              if (liveIdx !== -1) {
+                                setCatQIdx(liveIdx);
+                              } else {
+                                setCatFlags((prev) => ({ ...prev, [n]: !prev[n] }));
+                              }
+                            }}
+                            title={liveIdx !== -1 ? `Buka soal simulasi no. ${n}` : `Toggle tanda ragu no. ${n}`}
+                          >
                             {n}
-                          </span>
+                          </button>
                         );
                       })}
                     </div>
@@ -1418,64 +1362,7 @@ export function KartasnLandingView({
               </div>
             </div>
 
-            <div className="klp-formation-preview">
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <strong style={{ fontSize: 14.5 }}>Cuplikan Katalog Formasi 2026</strong>
-                <div className="klp-segmented">
-                  {(
-                    [
-                      { id: 'ALL', label: 'Populer' },
-                      { id: 'PELUANG', label: 'Peluang Besar' },
-                      { id: 'TOEFL', label: 'Syarat TOEFL' },
-                    ] as const
-                  ).map((chip) => (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      className={`klp-segmented-btn ${formasiFilter === chip.id ? 'active' : ''}`}
-                      style={{ minHeight: 30, padding: '0 11px', fontSize: 12 }}
-                      onClick={() => setFormasiFilter(chip.id)}
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="klp-formation-list">
-                {previewFormations.map(({ f, report }) => {
-                  const badgeStyle =
-                    report.level === 'PELUANG_BESAR'
-                      ? { bg: 'var(--status-pass-soft)', fg: 'var(--status-pass)' }
-                      : report.level === 'SEDANG'
-                        ? { bg: 'rgba(0,145,255,0.12)', fg: 'var(--brand-blue-ink)' }
-                        : report.level === 'KETAT'
-                          ? { bg: 'var(--status-flag-soft)', fg: 'var(--status-flag)' }
-                          : { bg: 'var(--status-err-soft)', fg: 'var(--status-err)' };
-                  return (
-                    <div key={f.id} className="klp-formation-item">
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink-primary)' }}>
-                          {f.roleTitle}
-                        </div>
-                        <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginTop: 2 }}>
-                          {f.agencyShort} · {f.educationLevel} · {f.salaryRange}
-                          {f.toeflMinScore ? ` · TOEFL ≥${f.toeflMinScore}` : ''}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right', flex: 'none' }}>
-                        <span className="klp-pill-tag" style={{ background: badgeStyle.bg, color: badgeStyle.fg }}>
-                          {report.label}
-                        </span>
-                        <div className="mono" style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-                          Target ±{report.recommendedSkdTotal}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <FormationsVisualHub onGoFormations={() => onNavigateView('formations')} />
           </div>
         </div>
       </section>
@@ -1548,29 +1435,7 @@ export function KartasnLandingView({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gap: 16 }}>
-                <div className="klp-stage-card" style={{ borderColor: 'rgba(0, 145, 255, 0.2)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <strong style={{ fontSize: 15 }}>Laporan Psikometri &amp; TOEFL Terpadu</strong>
-                    <span className="klp-pill-tag" style={{ background: 'var(--brand-lime)', color: '#0f172a' }}>Live Analytics</span>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <div style={{ padding: 16, borderRadius: 16, background: 'var(--bg-page)' }}>
-                      <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 700 }}>TOEFL ITP Prediction</div>
-                      <div className="mono" style={{ fontSize: 30, fontWeight: 800, color: 'var(--brand-blue-ink)', marginTop: 4 }}>547</div>
-                      <div style={{ fontSize: 12, color: 'var(--status-pass)', fontWeight: 700, marginTop: 2 }}>CEFR B2 · Lolos Kemenkeu</div>
-                    </div>
-                    <div style={{ padding: 16, borderRadius: 16, background: 'var(--bg-page)' }}>
-                      <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 700 }}>Skor IQ (SD=15)</div>
-                      <div className="mono" style={{ fontSize: 30, fontWeight: 800, color: 'var(--ink-primary)', marginTop: 4 }}>124</div>
-                      <div style={{ fontSize: 12, color: 'var(--brand-blue-ink)', fontWeight: 700, marginTop: 2 }}>Superior · Persentil 94%</div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 14, padding: '10px 14px', borderRadius: 12, background: 'var(--status-pass-soft)', color: 'var(--status-pass)', fontSize: 13, fontWeight: 700 }}>
-                    ✓ Kartu hasil skor &amp; pembahasan visual bisa diekspor langsung setelah selesai tes.
-                  </div>
-                </div>
-              </div>
+              <IqAndToeflInteractiveLab />
             </div>
           </div>
         </div>
@@ -1625,6 +1490,8 @@ export function KartasnLandingView({
               Tanpa langganan tersembunyi. Masuk dengan Google untuk menyimpan progres dan membuka semua sesi CPNS &amp; TOEFL.
             </p>
           </div>
+
+          <AccessComparisonPlayground />
 
           <div className="klp-pricing-grid">
             <article className="klp-tier-card">
