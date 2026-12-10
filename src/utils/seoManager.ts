@@ -13,6 +13,7 @@ import { buildPathForView, getDocumentTitleForRoute } from './router';
 
 const INDEXABLE_VIEWS: ReadonlySet<AppView> = new Set([
   'dashboard',
+  'iqtest',
   'formations',
   'timeline',
   'blog',
@@ -219,6 +220,28 @@ export function buildRouteSeoPayload(view: AppView, blogSlug: string | null): Ro
           buildBreadcrumbSchema([
             { name: 'Beranda', path: '/' },
             { name: 'Jadwal CPNS 2026', path: '/jadwal-cpns' },
+          ]),
+        ],
+      },
+    };
+  }
+
+  // Tes IQ Psikometri Real (/tes-iq)
+  if (view === 'iqtest') {
+    return {
+      title: getDocumentTitleForRoute('iqtest'),
+      description:
+        'Tes IQ psikometri real berstandar SD = 15: Mode 1 Matriks Progresif 3×3 (Raven/Mensa 35 soal, 25 menit) & Mode 2 Baterai Lengkap CFIT + IST (4 subtes, 48 soal) lengkap dengan Kurva Bel, Radar Kognitif, Kartu Hasil PNG, dan pembahasan pola visual.',
+      canonicalUrl,
+      robots,
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          buildBreadcrumbSchema([
+            { name: 'Beranda', path: '/' },
+            { name: 'Tes IQ Psikometri Real', path: '/tes-iq' },
           ]),
         ],
       },

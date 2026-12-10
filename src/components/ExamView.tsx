@@ -42,6 +42,7 @@ import {
   formatPerQuestionClock,
   getQuestionTargetSec,
   getQuestionTimerStatus,
+  loadPerQuestionTimerPrefs,
   shouldTickQuestionTimer,
 } from '../utils/perQuestionTimer';
 import { FormattedFormulaText } from './FormattedFormulaText';
@@ -550,6 +551,11 @@ export function ExamView({
     }
   }, [activeConfig, completedResult, finalizeExam, questions.length, secondsLeft]);
 
+  const effectivePerQuestionTimer = useMemo(
+    () => activeConfig?.perQuestionTimer ?? loadPerQuestionTimerPrefs(),
+    [activeConfig?.perQuestionTimer]
+  );
+
   const currentQuestion = questions[currentIndex];
   const isCurrentQuestionRevealed = Boolean(
     activeConfig &&
@@ -960,7 +966,7 @@ export function ExamView({
         shuffleOptions: activeConfig.shuffleOptions,
         durationMin: Math.max(8, Math.ceil(wrongQuestions.length * 1.2)),
         questionIds: wrongQuestions.map((q) => q.id),
-        perQuestionTimer: activeConfig.perQuestionTimer,
+        perQuestionTimer: effectivePerQuestionTimer,
       });
     };
 
@@ -1328,7 +1334,7 @@ export function ExamView({
                         {(() => {
                           const spent = rec?.timeSpentSec ?? 0;
                           const target = getQuestionTargetSec(
-                            activeConfig.perQuestionTimer,
+                            effectivePerQuestionTimer,
                             q.category
                           );
                           if (spent <= 0 && target === null) return null;
@@ -1567,9 +1573,9 @@ export function ExamView({
 
   // Live Exam Workspace
   const isRevealed = isCurrentQuestionRevealed;
-  const isPerQuestionTimerEnabled = Boolean(activeConfig.perQuestionTimer?.enabled);
+  const isPerQuestionTimerEnabled = Boolean(effectivePerQuestionTimer?.enabled);
   const currentQuestionTargetSec = getQuestionTargetSec(
-    activeConfig.perQuestionTimer,
+    effectivePerQuestionTimer,
     currentQuestion.category
   );
   const currentQuestionTimerStatus = getQuestionTimerStatus(
@@ -1587,7 +1593,7 @@ export function ExamView({
     const isAns = scoreSingleQuestion(q, rec).isAnswered;
     const isFlag = Boolean(rec?.flagged);
     const qSpent = rec?.timeSpentSec ?? 0;
-    const qTarget = getQuestionTargetSec(activeConfig.perQuestionTimer, q.category);
+    const qTarget = getQuestionTargetSec(effectivePerQuestionTimer, q.category);
     const isOvertime = qTarget !== null && qSpent > qTarget;
     return { q, idx, isAns, isFlag, qSpent, qTarget, isOvertime };
   });

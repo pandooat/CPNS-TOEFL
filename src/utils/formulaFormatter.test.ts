@@ -91,10 +91,20 @@ describe('formulaFormatter — structured math & non-fraction guards', () => {
       'DERET 3-CEK = (1) Selisih, (2) Loncat 1/2, (3) Fibo/Kuadrat',
       'Prinsip Pareto 80/20 untuk fokus belajar',
       'Pasal 28A-28J Bab XA dan S1 Teknologi Pangan',
+      'Sudut 90 derajat (arah kanan / pukul 03.00) searah jarum jam',
     ];
     for (const sample of nonFractions) {
       const tokens = tokenizeInlineMath(sample);
       expect(collectTokens(tokens, 'fraction'), `False fraction in: ${sample}`).toHaveLength(0);
+    }
+    // Verify multi-word Title-Case denominator captures full phrase ("Total Baru")
+    const titleDenFracs = collectTokens(
+      tokenizeInlineMath('Sisa Hari Baru = (Awal x Sisa Hari) / Total Baru'),
+      'fraction'
+    );
+    expect(titleDenFracs).toHaveLength(1);
+    if (titleDenFracs[0].type === 'fraction') {
+      expect(titleDenFracs[0].rawDen).toBe('Total Baru');
     }
     // Also verify S1 and C2 are never subscripted
     expect(collectTokens(tokenizeInlineMath('S1 dan C2 serta 3T'), 'sub')).toHaveLength(0);

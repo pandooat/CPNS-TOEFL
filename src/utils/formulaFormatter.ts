@@ -104,6 +104,14 @@ function isValidMathFractionParts(
   if (isYearNumber(den)) return false;
   if (NON_FRACTION_PREFIX_RE.test(prefixBefore)) return false;
 
+  // Guard: clock/time alternatives like "(arah kanan / pukul 03.00)" or "08.00 / 09.00 WIB"
+  if (/\b(?:pukul|jam|wib|wita|wit)\b/i.test(num) || /\b(?:pukul|jam|wib|wita|wit)\b/i.test(den)) {
+    return false;
+  }
+  if (/^\d{1,2}[.:]\d{2}$/.test(num) || /^\d{1,2}[.:]\d{2}$/.test(den)) {
+    return false;
+  }
+
   // Guard: pure numeric fractions
   if (isPureNumber(num) && isPureNumber(den)) {
     if (!hasSpacesAroundSlash) {
@@ -130,8 +138,11 @@ function isValidMathFractionParts(
   if (!hasMathSignal) return false;
   if (!numHasParen && !denHasParen && !hasSpacesAroundSlash) return false;
 
-  // Guard: avoid turning prose clauses with punctuation into fractions
+  // Guard: avoid turning prose clauses with punctuation or plain lowercase words without operators into fractions
   if (/[.!?:;,]/.test(num.replace(/\d[.,]\d/g, '')) || /[.!?:;,]/.test(den.replace(/\d[.,]\d/g, ''))) {
+    return false;
+  }
+  if (/^[a-z]{2,}\s+[a-z]{2,}/.test(num) && !MATH_OP_RE.test(num) && !/\d/.test(num)) {
     return false;
   }
 
@@ -189,12 +200,16 @@ function findNextFraction(text: string, fromIdx: number): FractionMatch | null {
               denRaw = text.slice(denStart, denEnd);
             }
           } else {
-            // Match either a numeric/variable token or uppercase formula phrase (e.g., SISA HARI EFEKTIF)
+            // Match numeric/variable token, ALL-CAPS formula phrase (SISA HARI EFEKTIF), or Title-Case label (Total Baru)
             const rest = text.slice(denStart);
             const upperPhrase = rest.match(/^[A-Z][A-Z0-9]+(?:\s+[A-Z][A-Z0-9]+){1,3}/);
+            const titlePhrase = rest.match(/^[A-Z][a-zA-Z0-9]+(?:\s+[A-Z][a-zA-Z0-9]+){1,2}(?=$|[\s.,;)|→⇒\-=])/);
             const simpleTok = rest.match(/^(?:\d+(?:[.,]\d+)*%?|[A-Za-z]\w*)/);
             if (upperPhrase) {
               denRaw = upperPhrase[0];
+              denEnd = denStart + denRaw.length;
+            } else if (titlePhrase) {
+              denRaw = titlePhrase[0];
               denEnd = denStart + denRaw.length;
             } else if (simpleTok) {
               denRaw = simpleTok[0];

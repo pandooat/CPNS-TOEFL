@@ -239,6 +239,7 @@ export type AppView =
   | 'progress'
   | 'tryout'
   | 'practice'
+  | 'iqtest'
   | 'analytics'
   | 'leaderboard'
   | 'formations'

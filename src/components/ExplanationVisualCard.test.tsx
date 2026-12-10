@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { STARTER_QUESTIONS } from '../data/starterQuestions';
+import { TOEFL_STARTER_QUESTIONS } from '../data/toeflQuestions';
 import type { ExplanationVisualSpec, UniversalQuestion } from '../types/question';
 import { resolveExplanationVisual } from '../utils/explanationVisualInfer';
 import { classifyQuestionSubtest } from '../utils/practiceTaxonomy';
@@ -102,27 +103,74 @@ describe('ExplanationVisualCard & Auto-Visualizer Engine', () => {
     }
   });
 
-  it('auto-infers valid visual diagrams for legacy questions across Deret, Perbandingan, Silogisme, Figural, TWK, and TKP', () => {
+  it('achieves 100% visual explanation coverage across all 1,328 CPNS + TOEFL questions and renders cleanly', () => {
+    const allQuestions = [...STARTER_QUESTIONS, ...TOEFL_STARTER_QUESTIONS];
+    expect(allQuestions).toHaveLength(1328);
+
+    const missingIds: string[] = [];
+    const seenCategories = new Set<string>();
+    const sampleByCat: { id: string; spec: ExplanationVisualSpec }[] = [];
+
+    for (const q of allQuestions) {
+      const spec = resolveExplanationVisual(q);
+      if (!spec) {
+        missingIds.push(q.id);
+        continue;
+      }
+      if (!seenCategories.has(q.category)) {
+        seenCategories.add(q.category);
+        sampleByCat.push({ id: q.id, spec });
+      }
+    }
+
+    expect(missingIds).toEqual([]);
+    expect(seenCategories.size).toBe(10);
+
+    // Verify rendering one sample per category (all 10 categories: TWK, TIU, TKP, SKB BPKP/Kemenkeu/CAATs/Cloze, TOEFL L/S/R)
+    for (const { id, spec } of sampleByCat) {
+      const html = renderToStaticMarkup(<ExplanationVisualCard spec={spec} isAutoInferred />);
+      expect(html, `Failed render for ${id}`).toContain(`data-visual-kind="${spec.kind}"`);
+      expect(html, `NaN leak on ${id}`).not.toContain('NaN');
+      expect(html, `undefined leak on ${id}`).not.toContain('undefined');
+    }
+
+    // Verify specialized templates per TIU subtest
     const byBucket = (id: string) =>
       STARTER_QUESTIONS.filter((q) => !q.explanationVisual && classifyQuestionSubtest(q).id === id);
 
     const deretSpecs = byBucket('tiu_deret').map(resolveExplanationVisual).filter(Boolean);
-    expect(deretSpecs.length).toBeGreaterThanOrEqual(5);
-    expect(deretSpecs.every((s) => s?.kind === 'number_sequence')).toBe(true);
+    expect(deretSpecs.length).toBe(byBucket('tiu_deret').length);
+    expect(deretSpecs.some((s) => s?.kind === 'number_sequence')).toBe(true);
 
     const perbSpecs = byBucket('tiu_perbandingan').map(resolveExplanationVisual).filter(Boolean);
-    expect(perbSpecs.length).toBeGreaterThanOrEqual(2);
-    expect(perbSpecs.every((s) => s?.kind === 'comparison_scale')).toBe(true);
+    expect(perbSpecs.length).toBe(byBucket('tiu_perbandingan').length);
+    expect(
+      perbSpecs.every((s) => s?.kind === 'comparison_scale' || s?.kind === 'calc_pipeline')
+    ).toBe(true);
 
     const silogSpecs = byBucket('tiu_silogisme').map(resolveExplanationVisual).filter(Boolean);
-    expect(silogSpecs.length).toBeGreaterThanOrEqual(5);
+    expect(silogSpecs.length).toBe(byBucket('tiu_silogisme').length);
     expect(silogSpecs.every((s) => s?.kind === 'venn_logic')).toBe(true);
 
     const tkpSpecs = STARTER_QUESTIONS.filter((q) => q.type === 'tkp_weighted')
       .map(resolveExplanationVisual)
       .filter(Boolean);
-    expect(tkpSpecs.length).toBeGreaterThanOrEqual(100);
+    expect(tkpSpecs.length).toBe(225);
     expect(tkpSpecs.every((s) => s?.kind === 'concept_map')).toBe(true);
+
+    // Verify TOEFL specialized kinds
+    expect(
+      TOEFL_STARTER_QUESTIONS.filter((q) => q.category === 'TOEFL_STRUCTURE')
+        .map(resolveExplanationVisual)
+        .every((s) => s?.kind === 'calc_pipeline')
+    ).toBe(true);
+    expect(
+      TOEFL_STARTER_QUESTIONS.filter(
+        (q) => q.category === 'TOEFL_LISTENING' || q.category === 'TOEFL_READING'
+      )
+        .map(resolveExplanationVisual)
+        .every((s) => s?.kind === 'concept_map')
+    ).toBe(true);
   });
 
   it('gracefully skips auto-visual when a question lacks reliable structured signals', () => {

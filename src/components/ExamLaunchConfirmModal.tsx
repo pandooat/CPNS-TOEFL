@@ -371,7 +371,7 @@ export function ExamLaunchConfirmModal({
           categories={sessionCategories}
           onChange={handleTimerChange}
           compact
-          heading="Timer Target Per Soal (Opsional)"
+          heading="Timer Target Per Soal"
         />
 
         {/* Active Draft Overwrite Warning */}

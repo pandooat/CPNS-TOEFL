@@ -158,6 +158,15 @@ export function MaterialsView({
     masteredSet,
   ]);
 
+  const skdMaterialCount = useMemo(
+    () => CPNS_HIGH_FREQ_MATERIALS.filter((m) => m.group === 'SKD').length,
+    []
+  );
+  const skbMaterialCount = useMemo(
+    () => CPNS_HIGH_FREQ_MATERIALS.filter((m) => m.group === 'SKB').length,
+    []
+  );
+
   const totalMastered = trackScopedMaterials.filter((m) => masteredSet.has(m.id)).length;
   const masteryPct =
     trackScopedMaterials.length > 0
@@ -340,7 +349,7 @@ export function MaterialsView({
               aria-pressed={groupFilter === 'ALL'}
               onClick={() => applyGroupFilter('ALL')}
             >
-              Semua (24)
+              Semua ({CPNS_HIGH_FREQ_MATERIALS.length})
             </button>
             <button
               type="button"
@@ -348,7 +357,7 @@ export function MaterialsView({
               aria-pressed={groupFilter === 'SKD'}
               onClick={() => applyGroupFilter('SKD')}
             >
-              SKD (18)
+              SKD ({skdMaterialCount})
             </button>
             <button
               type="button"
@@ -356,7 +365,7 @@ export function MaterialsView({
               aria-pressed={groupFilter === 'SKB'}
               onClick={() => applyGroupFilter('SKB')}
             >
-              SKB (6)
+              SKB ({skbMaterialCount})
             </button>
           </div>
         )}

@@ -84,6 +84,9 @@ const AnalyticsView = lazy(() =>
 const LeaderboardView = lazy(() =>
   import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView }))
 );
+const IqTestView = lazy(() =>
+  import('./components/IqTestView').then((m) => ({ default: m.IqTestView }))
+);
 
 import type {
   AppView,
@@ -208,6 +211,7 @@ export function App() {
   );
   const [pendingExamConfig, setPendingExamConfig] = useState<ExamLaunchConfig | null>(null);
   const [isExamRunning, setIsExamRunning] = useState(false);
+  const [isIqRunning, setIsIqRunning] = useState(false);
 
   // Google Auth + Neon Cloud Sync state (No biodata popup, no Pro popup)
   const [user, setUser] = useState<CloudUser | null>(null);
@@ -773,7 +777,10 @@ export function App() {
         toeflCount={toeflCount}
         sessionsCount={sessions.length}
         hasActiveExam={Boolean(activeExam && activeDraft)}
-        hideMobileBottomNav={activeView === 'exam' && isExamRunning}
+        hideMobileBottomNav={
+          (activeView === 'exam' && isExamRunning) ||
+          (activeView === 'iqtest' && isIqRunning)
+        }
         useDesktopSidebar={useDesktopSidebar}
         user={user}
         syncState={syncState}
@@ -958,6 +965,17 @@ export function App() {
               bookmarkedQuestionIds={bookmarkedQuestionIds}
               onToggleBookmarkQuestion={handleToggleBookmarkQuestion}
               onStartExam={handleStartExam}
+            />
+          )}
+
+          {activeView === 'iqtest' && (
+            <IqTestView
+              user={user}
+              onRequireLogin={(ctx) => {
+                setAuthGateContext(ctx);
+                setAuthModalOpen(true);
+              }}
+              onRunningChange={setIsIqRunning}
             />
           )}
 
@@ -1157,7 +1175,9 @@ export function App() {
         </Suspense>
       </main>
 
-      {!isVipMember(user) && !(activeView === 'exam' && isExamRunning) && (
+      {!isVipMember(user) &&
+        !(activeView === 'exam' && isExamRunning) &&
+        !(activeView === 'iqtest' && isIqRunning) && (
         <footer className="footer-bar">
           <div className="footer-inner">
             <div className="footer-brand">
@@ -1165,6 +1185,9 @@ export function App() {
               <span className="footer-brand-desc">Latihan CAT CPNS 2026 &amp; Simulasi TOEFL ITP</span>
             </div>
             <nav className="footer-links" aria-label="Tautan bawah">
+              <a href={buildPathForView('iqtest')} onClick={(e) => handleFooterLink(e, 'iqtest')}>
+                Tes IQ Real
+              </a>
               <a href={buildPathForView('formations')} onClick={(e) => handleFooterLink(e, 'formations')}>
                 Formasi 2026
               </a>

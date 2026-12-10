@@ -12,9 +12,12 @@ describe('CPNS High-Frequency Materials', () => {
     expect(OFFICIAL_BLUEPRINT_SUMMARY.map((b) => b.code)).toEqual(['TWK', 'TIU', 'TKP', 'SKB']);
   });
 
-  it('has unique IDs and complete metadata across all 25 high-frequency materials (including TIU 2026 Induktif)', () => {
-    expect(CPNS_HIGH_FREQ_MATERIALS).toHaveLength(25);
+  it('has unique IDs and complete metadata across all 32 high-frequency materials (including 15 TIU 2026 materials)', () => {
+    expect(CPNS_HIGH_FREQ_MATERIALS).toHaveLength(32);
+    expect(CPNS_HIGH_FREQ_MATERIALS.filter((m) => m.category === 'TIU')).toHaveLength(15);
     expect(CPNS_HIGH_FREQ_MATERIALS.some((m) => m.id === 'mat-tiu-induktif')).toBe(true);
+    expect(CPNS_HIGH_FREQ_MATERIALS.some((m) => m.id === 'mat-tiu-perbandingan-3var')).toBe(true);
+    expect(CPNS_HIGH_FREQ_MATERIALS.some((m) => m.id === 'mat-tiu-figural-matriks')).toBe(true);
     const ids = new Set(CPNS_HIGH_FREQ_MATERIALS.map((m) => m.id));
     expect(ids.size).toBe(CPNS_HIGH_FREQ_MATERIALS.length);
 

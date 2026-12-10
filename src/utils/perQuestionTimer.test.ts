@@ -21,18 +21,24 @@ describe('perQuestionTimer utilities', () => {
     expect(clampQuestionTimerSec(49.6)).toBe(50);
   });
 
-  it('resolves category-specific targets when enabled and null when disabled', () => {
-    const disabled = createDefaultPerQuestionTimerPrefs();
+  it('defaults to enabled ON for all categories and respects explicit disable', () => {
+    const defaults = createDefaultPerQuestionTimerPrefs();
+    expect(defaults.enabled).toBe(true);
+    expect(getQuestionTargetSec(defaults, 'TIU')).toBe(50);
+    expect(getQuestionTargetSec(defaults, 'TWK')).toBe(45);
+    expect(getQuestionTargetSec(defaults, 'TKP')).toBe(45);
+
+    const disabled = { ...defaults, enabled: false };
     expect(getQuestionTargetSec(disabled, 'TIU')).toBeNull();
 
-    const enabled = {
+    const custom = {
       enabled: true,
       defaultSec: 45,
       byCategory: { TIU: 50, TWK: 40, TKP: 45 },
     };
-    expect(getQuestionTargetSec(enabled, 'TIU')).toBe(50);
-    expect(getQuestionTargetSec(enabled, 'TWK')).toBe(40);
-    expect(getQuestionTargetSec(enabled, 'SKB_BPKP')).toBe(45);
+    expect(getQuestionTargetSec(custom, 'TIU')).toBe(50);
+    expect(getQuestionTargetSec(custom, 'TWK')).toBe(40);
+    expect(getQuestionTargetSec(custom, 'SKB_BPKP')).toBe(45);
   });
 
   it('transitions status cleanly from normal -> warning -> red overtime', () => {

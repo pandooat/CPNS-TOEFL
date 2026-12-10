@@ -397,6 +397,197 @@ export const CPNS_HIGH_FREQ_MATERIALS: StudyMaterialItem[] = [
       'Isolasi 1 atribut paling mencolok dulu (misal bentuk atau jumlah titik) untuk mengeliminasi 3 opsi dalam 10 detik, lalu verifikasi silang baris × kolom untuk mengunci jawaban pasti.',
     matchKeywords: ['figural', 'gambar', 'rotasi', 'matriks', 'cermin', 'serial', 'analogi figural'],
   },
+  {
+    id: 'mat-tiu-aljabar-pecahan',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Numerik: Aljabar Cepat, Pecahan Istimewa & Trik Digit Satuan',
+    subtopicTag: 'TIU Numerik · Aljabar & Pecahan',
+    frequency: 'WAJIB_KUASAI',
+    frCoverage: 'FR 2021–2026 · Penghemat Waktu Utama',
+    estimatedShare: '4–5 dari 35 soal TIU',
+    summary:
+      'Operasi hitung campuran pecahan–desimal–persen, bentuk aljabar kuadrat (a²−b²), serta teknik estimasi angka dan digit satuan agar soal hitungan besar selesai dalam ≤ 20 detik.',
+    keyPoints: [
+      'Tabel Pecahan Istimewa: 1/8 = 12,5%, 1/6 = 16,67%, 1/3 = 33,33%, 3/8 = 37,5%, 5/8 = 62,5%, 2/3 = 66,67%, 7/8 = 87,5%, 1/7 ≈ 14,28%, 1/9 ≈ 11,11%.',
+      'Identitas Aljabar Wajib: a² − b² = (a + b)(a − b), (a + b)² = a² + 2ab + b², dan sifat distributif a×b + a×c = a(b + c) untuk memfaktorkan angka besar.',
+      'Trik Digit Satuan: Jika opsi jawaban punya angka terakhir berbeda, cukup kalikan/jumlahkan digit paling belakang saja tanpa menghitung penuh.',
+      'Akar & Pangkat Cepat: Kelompokkan 2 digit dari belakang untuk akar kuadrat dan hafalkan kuadrat 1² sampai 25².',
+    ],
+    formulasOrRules: [
+      'a² − b² = (a + b)(a − b) · Contoh: 2026² − 2024² = 4050 × 2 = 8.100',
+      'a×b + a×c = a(b + c) · Ubah 37,5% → 3/8 agar langsung habis dicoret',
+    ],
+    hotsTrap:
+      'Peserta sering menganggap (a − b)² = a² − b² (lupa suku tengah −2ab) atau terjebak mengalikan desimal panjang secara manual hingga kehabisan waktu.',
+    fastStrategy:
+      'Ubah persen aneh ke pecahan istimewa dulu, cek faktor bersama (distributif), lalu eliminasi opsi memakai digit terakhir dan pembulatan cepat.',
+    matchKeywords: ['pecahan', 'desimal', 'kuadrat', 'aljabar', 'berhitung', 'pangkat', 'akar', 'persen'],
+  },
+  {
+    id: 'mat-tiu-perbandingan-3var',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Numerik 2026: Perbandingan 3 Variabel (P–W–O) & 3 Data (P–Q–R)',
+    subtopicTag: 'TIU Numerik · Perbandingan 2026',
+    frequency: 'WAJIB_KUASAI',
+    frCoverage: 'Update KepmenPANRB 674/2026 · 2–3 Data',
+    estimatedShare: '3–5 dari 35 soal TIU 2026',
+    summary:
+      'Variasi perbandingan tingkat lanjut pada kisi-kisi TIU 2026 yang menggabungkan tiga besaran sekaligus (Pekerja–Waktu–Output) serta perbandingan kuantitatif tiga kuantitas P, Q, dan R.',
+    keyPoints: [
+      'Rumus 3 Variabel (Subjek–Waktu–Output): (P1 × W1) / O1 = (P2 × W2) / O2. Subjek (pekerja/mesin) dan Waktu selalu di pembilang (ATAS), sedangkan Hasil/Output/Objek selalu di penyebut (BAWAH).',
+      'Perbandingan 3 Data (P, Q, R): Cek relasi transitif antar kuantitas atau sederhanakan dengan membagi/mengali konstanta positif yang sama pada ketiganya.',
+      'Uji Batas Variabel: Untuk variabel tanpa syarat positif, selalu uji nilai negatif (−2), nol (0), pecahan (1/2), dan positif besar (2) sebelum mengunci relasi.',
+      'Rasio Berantai A:B dan B:C: Samakan angka variabel perantara (B) dengan KPK-nya agar terbentuk rasio tunggal A:B:C.',
+    ],
+    formulasOrRules: [
+      '(P1 × W1) / O1 = (P2 × W2) / O2  (Pekerja × Waktu di ATAS, Hasil/Output di BAWAH)',
+      'Rasio berantai A:B = 2:3 dan B:C = 4:5 → samakan B jadi 12 → A:B:C = 8:12:15',
+    ],
+    hotsTrap:
+      'Kesalahan tersering adalah membalik posisi Output ke pembilang, atau menyimpulkan P > Q > R hanya dari 1 angka uji positif padahal nilai x bisa negatif.',
+    fastStrategy:
+      'Tulis tabel kecil (P, W, O) kondisi 1 vs 2 lalu coret angka yang bisa disederhanakan sebelum mengalikan. Pada P–Q–R, gunakan substitusi angka kecil & batas negatif.',
+    matchKeywords: ['perbandingan', 'kuantitatif', 'rasio', 'pekerja', 'mesin', 'senilai', 'berbalik'],
+  },
+  {
+    id: 'mat-tiu-statistika-rata',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Numerik: Statistika, Rata-Rata Gabungan (Jungkat-Jungkit) & Nilai Susulan',
+    subtopicTag: 'TIU Numerik · Statistika & Rata-Rata',
+    frequency: 'SERING_KELUAR',
+    frCoverage: 'FR 2022–2026 · Soal Cerita Data',
+    estimatedShare: '2–3 dari 35 soal TIU',
+    summary:
+      'Menghitung rata-rata gabungan dua kelompok, mencari perbandingan jumlah peserta (pria vs wanita), serta menentukan nilai siswa susulan/keluar secara instan tanpa mengalikan total besar.',
+    keyPoints: [
+      'Metode Jungkat-Jungkit (Selisih Silang): Rasio jumlah anggota berbanding terbalik dengan jarak rata-ratanya ke rata-rata gabungan → n1 / n2 = |x2 − x_gab| / |x_gab − x1|.',
+      'Mencari Rata-Rata Gabungan Cepat: Bagi selisih (x2 − x1) dengan total rasio (a + b), lalu geser dari nilai terkecil sejauh bagian rasio lawan.',
+      'Nilai Susulan 1 Orang: x_susulan = x_baru + n_lama × (x_baru − x_lama). Jika rata-rata naik Δ, orang baru membawa modal x_baru ditambah subsidi n_lama × Δ.',
+      'Median & Modus: Wajib urutkan data dari terkecil ke terbesar dulu sebelum mengambil nilai tengah (median).',
+    ],
+    formulasOrRules: [
+      'Jungkat-Jungkit: n1 : n2 = (x2 − x_gab) : (x_gab − x1)',
+      'Nilai Susulan 1 Orang: x_susulan = x_baru + n_lama × (x_baru − x_lama)',
+    ],
+    hotsTrap:
+      'Banyak peserta terbalik menaruh rasio jungkat-jungkit (kelompok yang lebih banyak anggotanya PASTI lebih dekat jaraknya ke rata-rata gabungan).',
+    fastStrategy:
+      'Hindari mengalikan 35 × 78 + 25 × 84 secara manual! Sederhanakan rasio 35:25 menjadi 7:5, lalu pakai metode selisih silang dalam 15 detik.',
+    matchKeywords: ['rata-rata', 'statistika', 'gabungan', 'median', 'nilai', 'susulan', 'peserta'],
+  },
+  {
+    id: 'mat-tiu-himpunan-venn',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Numerik: Himpunan & Diagram Venn (2–3 Variabel)',
+    subtopicTag: 'TIU Numerik · Himpunan & Venn',
+    frequency: 'SERING_KELUAR',
+    frCoverage: 'FR 2021–2026 · Soal Cerita Survei',
+    estimatedShare: '1–2 dari 35 soal TIU',
+    summary:
+      'Menyelesaikan soal cerita irisan dua atau tiga kelompok (hobi, keikutsertaan pelatihan, kepemilikan sertifikasi) dengan rumus semesta cepat dan pengisian Diagram Venn dari dalam ke luar.',
+    keyPoints: [
+      'Rumus Cepat 2 Himpunan ("S + I = L" / Semesta + Irisan = Lainnya): S + n(A ∩ B) = n(A) + n(B) + n(Tidak Keduanya).',
+      'Rumus 3 Himpunan: S = (A + B + C) − (irisan 2 kelompok) + (irisan ketiganya) + Tidak Semua.',
+      'Urutan Isi Diagram Venn: SELALU mulai dari angka paling dalam (irisan ketiganya), lalu kurangkan ke irisan 2 kelompok, terakhir baru hitung yang "hanya A saja".',
+      'Perhatikan Kata "Hanya": "Suka A" mencakup irisan, sedangkan "Hanya suka A" = n(A) − Irisan.',
+    ],
+    formulasOrRules: [
+      '2 Himpunan (S + I = L): Semesta + Irisan = A + B + Tidak Keduanya',
+      'Hanya A = A − Irisan · Hanya B = B − Irisan',
+    ],
+    hotsTrap:
+      'Jebakan klasik: soal menanyakan jumlah orang yang "HANYA menyukai A", sementara peserta berhenti pada nilai Irisan atau lupa mengurangi Irisan dari A.',
+    fastStrategy:
+      'Untuk 2 himpunan langsung masukkan ke rumus satu baris S + I = A + B + X. Gambar 2–3 lingkaran hanya jika ditanya rincian "hanya A" atau 3 himpunan.',
+    matchKeywords: ['himpunan', 'venn', 'keduanya', 'suka', 'irisan', 'mengikuti', 'kelompok'],
+  },
+  {
+    id: 'mat-tiu-peluang-kombinatorika',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Numerik: Kaidah Pencacahan, Permutasi, Kombinasi & Peluang',
+    subtopicTag: 'TIU Numerik · Peluang & Kombinatorika',
+    frequency: 'SERING_KELUAR',
+    frCoverage: 'FR 2022–2026 · HOTS Numerik',
+    estimatedShare: '2–3 dari 35 soal TIU',
+    summary:
+      'Menghitung banyaknya cara penyusunan tim, jabatan, kode sandi, duduk melingkar, serta peluang kejadian tunggal maupun komplemen tanpa terjebak tertukar antara Permutasi dan Kombinasi.',
+    keyPoints: [
+      'Aturan Pengisian Tempat (Filling Slots): Kalikan banyak pilihan di tiap posisi (untuk kode PIN, rute perjalanan, kombinasi pakaian).',
+      'Permutasi P(n,r) — URUTAN PENTING: Dipakai untuk jabatan berbeda (Ketua, Sekretaris, Bendahara), juara 1–2–3, atau susunan angka/huruf.',
+      'Kombinasi C(n,r) — URUTAN BEBAS: Dipakai untuk memilih anggota tim, panitia setara, jabat tangan C(n,2), atau mengambil bola sekaligus.',
+      'Permutasi Siklis (Meja Bundar): (n − 1)! cara. Jika ada k orang harus selalu berdampingan, ikat mereka jadi 1 blok lalu kalikan k!.',
+      'Peluang Komplemen: Untuk soal "peluang minimal 1 ...", hitung 1 − P(tidak ada sama sekali) agar jauh lebih cepat.',
+    ],
+    formulasOrRules: [
+      'Kombinasi: C(n,r) = n! / [r!(n−r)!] · Jabat tangan n orang = n(n−1)/2',
+      'Permutasi: P(n,r) = n! / (n−r)! · Duduk melingkar = (n−1)! · P(Aᶜ) = 1 − P(A)',
+    ],
+    hotsTrap:
+      'Peserta paling sering tertukar memakai Permutasi saat memilih tim/panitia tanpa jabatan, atau lupa mengalikan 2! saat 2 orang di meja bundar bisa bertukar posisi kiri–kanan.',
+    fastStrategy:
+      'Tanya satu hal dulu: "Kalau A dan B dibalik urutannya, jadi beda arti tidak?" Jika BEDA → Permutasi; jika SAMA → Kombinasi.',
+    matchKeywords: ['peluang', 'kombinasi', 'permutasi', 'cara', 'panitia', 'tim', 'jabat tangan', 'dadu'],
+  },
+  {
+    id: 'mat-tiu-sosial-bunga',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Numerik: Aritmetika Sosial (Untung–Rugi, Diskon Ganda, Bunga & Bruto–Neto)',
+    subtopicTag: 'TIU Numerik · Aritmetika Sosial',
+    frequency: 'LUMBUNG_POIN',
+    frCoverage: 'FR 2021–2026 · 2–3 Soal Rutin',
+    estimatedShare: '2–3 dari 35 soal TIU',
+    summary:
+      'Soal cerita transaksi sehari-hari meliputi balik modal dari persentase untung/rugi, diskon bertingkat, perhitungan bunga tunggal bulanan, serta berat bersih (neto) pada kemasan.',
+    keyPoints: [
+      'Basis Persentase: Persen Untung/Rugi SELALU dihitung dari Harga Beli (Modal = 100%), bukan dari Harga Jual.',
+      'Balik Harga Beli: HB = Harga Jual × 100 / (100 + %Untung), atau dibagi (100 − %Rugi) jika rugi.',
+      'Diskon Bertingkat (a% + b%): Diskon efektif = a + b − (a × b)/100. Harga bayar = Harga Awal × (1 − a%) × (1 − b%).',
+      'Bunga Tunggal: B = Modal × (%bunga/tahun) × (lama bulan / 12). Total akhir = Modal + Bunga.',
+      'Bruto–Neto–Tara: Bruto (berat kotor) = Neto (berat bersih) + Tara (kemasan). Harga beli bersih dihitung pada Neto.',
+    ],
+    formulasOrRules: [
+      'HB = HJ × 100 / (100 ± %U/R) · Diskon a%+b% = a + b − (a×b)/100',
+      'Bunga Bulanan = M × (p/100) × (b/12) · Neto = Bruto − Tara',
+    ],
+    hotsTrap:
+      'Kesalahan paling sering: mengurangi Harga Jual dengan 15% × Harga Jual saat mencari Harga Beli, atau menjumlahkan diskon 50% + 20% menjadi 70% (seharusnya 60%).',
+    fastStrategy:
+      'Langsung ubah untung u% menjadi (100+u)% = Harga Jual, lalu cari 1% atau bagi faktornya agar ketemu 100% (Harga Beli) dalam 15 detik.',
+    matchKeywords: ['untung', 'rugi', 'diskon', 'bunga', 'harga beli', 'harga jual', 'bruto', 'neto', 'pedagang'],
+  },
+  {
+    id: 'mat-tiu-figural-matriks',
+    category: 'TIU',
+    group: 'SKD',
+    title: 'Figural 2026 (Model Baru): Bedah Khusus Penalaran Matriks 3×3',
+    subtopicTag: 'TIU Figural · Matriks 3×3 (2026)',
+    frequency: 'WAJIB_KUASAI',
+    frCoverage: 'Update KepmenPANRB 674/2026 · Pengganti Ketidaksamaan',
+    estimatedShare: '3–4 dari 35 soal TIU 2026',
+    summary:
+      'Materi khusus subtes baru Penalaran Matriks 3×3 sesuai KepmenPANRB 674/2026. Menguasai 5 arketipe utama Matriks 3×3 membuat soal yang tampak rumit dapat diselesaikan sistematis di bawah 40 detik.',
+    keyPoints: [
+      'Arketipe 1 — Latin Square (Distribusi Unik): Setiap baris & kolom wajib memuat tepat 3 bentuk, 3 jenis arsiran/warna, dan 3 ukuran/posisi tanpa pengulangan.',
+      'Arketipe 2 — Superimpose / XOR Garis: Gabungkan Sel 1 dan Sel 2 menjadi Sel 3; pada aturan XOR, garis/titik yang SAMA akan saling menghilangkan dan yang BEDA tetap bertahan.',
+      'Arketipe 3 — Penjumlahan / Pengurangan Elemen: Hitung jumlah titik, garis, atau sisi pada Sel 1 ± Sel 2 = Sel 3 (cek baris maupun kolom).',
+      'Arketipe 4 — Rotasi & Pencerminan Progresif: Elemen berputar konstan (+45° / +90° / +180°) atau dicerminkan sepanjang baris ke kanan dan kolom ke bawah.',
+      'Arketipe 5 — Dual-Axis (Baris × Kolom Independen): Baris mengatur 1 atribut (mis. bentuk & rotasi), sedangkan Kolom mengatur atribut lain (mis. jumlah titik & warna isi).',
+    ],
+    formulasOrRules: [
+      'Urutan Scan Matriks 3×3: Latin Square → XOR/Gabung → Jumlah (C1+C2=C3) → Rotasi → Verifikasi Kolom 3',
+    ],
+    hotsTrap:
+      'Hanya memeriksa Baris 1–3 tanpa memverifikasi silang lewat Kolom 3 sering membuat peserta memilih opsi pengecoh yang mirip rotasi atau isinya.',
+    fastStrategy:
+      'Cek dulu apakah bentuk di Baris 1–2 berulang tepat 1× tiap jenis (Latin Square). Jika ya, temukan bentuk & isi yang hilang di Baris 3 untuk langsung eliminasi 3–4 opsi!',
+    matchKeywords: ['matriks', '3x3', '3×3', 'xor', 'superimpose', 'latin square', 'figural'],
+  },
 
   // ======================== SKD — TKP (6 ASPEK RESMI BKN) ========================
   {

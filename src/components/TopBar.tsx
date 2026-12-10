@@ -205,6 +205,19 @@ export function TopBar({
                 </a>
 
                 <a
+                  href={buildPathForView('iqtest')}
+                  className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
+                  aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                    <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                  </svg>
+                  <span>Tes IQ</span>
+                </a>
+
+                <a
                   href={buildPathForView('analytics')}
                   className={`lu-sidebar-link ${activeView === 'analytics' ? 'active' : ''}`}
                   aria-current={activeView === 'analytics' ? 'page' : undefined}
@@ -477,6 +490,15 @@ export function TopBar({
                 </a>
 
                 <a
+                  href={buildPathForView('iqtest')}
+                  className={`nav-link-btn ${activeView === 'iqtest' ? 'active' : ''}`}
+                  aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                >
+                  Tes IQ
+                </a>
+
+                <a
                   href={buildPathForView('analytics')}
                   className={`nav-link-btn ${activeView === 'analytics' ? 'active' : ''}`}
                   aria-current={activeView === 'analytics' ? 'page' : undefined}
@@ -619,6 +641,15 @@ export function TopBar({
                   onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
                 >
                   Beranda
+                </a>
+
+                <a
+                  href={buildPathForView('iqtest')}
+                  className={`nav-link-btn ${activeView === 'iqtest' ? 'active' : ''}`}
+                  aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                >
+                  Tes IQ
                 </a>
 
                 <a
@@ -986,6 +1017,19 @@ export function TopBar({
                       </a>
 
                       <a
+                        href={buildPathForView('iqtest')}
+                        className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
+                        aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                        onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                        </svg>
+                        <span>Tes IQ</span>
+                      </a>
+
+                      <a
                         href={buildPathForView('analytics')}
                         className={`lu-sidebar-link ${activeView === 'analytics' ? 'active' : ''}`}
                         aria-current={activeView === 'analytics' ? 'page' : undefined}
@@ -1112,6 +1156,17 @@ export function TopBar({
                           <rect x="3" y="14" width="7" height="7" rx="1.5" />
                         </svg>
                         <span>Beranda</span>
+                      </a>
+                      <a
+                        href={buildPathForView('iqtest')}
+                        className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
+                        onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                        </svg>
+                        <span>Tes IQ Real</span>
                       </a>
                       <a
                         href={buildPathForView('formations')}
@@ -1423,6 +1478,19 @@ export function TopBar({
                   <path d="M8 8h8M8 12h8M8 16h5" />
                 </svg>
                 <span>Beranda</span>
+              </a>
+
+              <a
+                href={buildPathForView('iqtest')}
+                className={`mobile-bottom-item ${activeView === 'iqtest' ? 'active' : ''}`}
+                aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                  <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                </svg>
+                <span>Tes IQ</span>
               </a>
 
               <a

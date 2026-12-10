@@ -436,7 +436,7 @@ export function PracticeBuilderView({
           </div>
 
           <div className="lu-config-block lu-config-block-divided">
-            <div className="lu-config-label">5. Timer Per Soal (Opsional)</div>
+            <div className="lu-config-label">5. Timer Target Per Soal</div>
             <PerQuestionTimerSetup
               value={perQuestionTimer}
               categories={visibleTimerCategories}

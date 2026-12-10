@@ -4,7 +4,8 @@ import type {
   PracticeCategoryFilter,
 } from '../types/question';
 
-export const PER_QUESTION_TIMER_PREFS_KEY = 'lokauji_per_question_timer_prefs_v1';
+export const PER_QUESTION_TIMER_PREFS_KEY = 'lokauji_per_question_timer_prefs_v2';
+const LEGACY_PER_QUESTION_TIMER_PREFS_KEY = 'lokauji_per_question_timer_prefs_v1';
 
 export const MIN_QUESTION_TIMER_SEC = 10;
 export const MAX_QUESTION_TIMER_SEC = 600;
@@ -31,7 +32,7 @@ export function clampQuestionTimerSec(value: number, fallback = 50): number {
 
 export function createDefaultPerQuestionTimerPrefs(): PerQuestionTimerConfig {
   return {
-    enabled: false,
+    enabled: true,
     defaultSec: 50,
     byCategory: { ...DEFAULT_CATEGORY_TIMER_SEC },
   };
@@ -54,7 +55,7 @@ export function sanitizePerQuestionTimerConfig(
   }
 
   return {
-    enabled: Boolean(raw.enabled),
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : base.enabled,
     defaultSec: clampQuestionTimerSec(
       typeof raw.defaultSec === 'number' ? raw.defaultSec : base.defaultSec,
       base.defaultSec
@@ -67,9 +68,20 @@ export function loadPerQuestionTimerPrefs(): PerQuestionTimerConfig {
   try {
     if (typeof localStorage === 'undefined') return createDefaultPerQuestionTimerPrefs();
     const raw = localStorage.getItem(PER_QUESTION_TIMER_PREFS_KEY);
-    if (!raw) return createDefaultPerQuestionTimerPrefs();
-    const parsed = JSON.parse(raw) as Partial<PerQuestionTimerConfig> | null;
-    return sanitizePerQuestionTimerConfig(parsed);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PerQuestionTimerConfig> | null;
+      return sanitizePerQuestionTimerConfig(parsed);
+    }
+    // Migrate custom category seconds from v1 while upgrading default to enabled: true
+    const legacyRaw = localStorage.getItem(LEGACY_PER_QUESTION_TIMER_PREFS_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw) as Partial<PerQuestionTimerConfig> | null;
+      return sanitizePerQuestionTimerConfig({
+        ...legacyParsed,
+        enabled: true,
+      });
+    }
+    return createDefaultPerQuestionTimerPrefs();
   } catch {
     return createDefaultPerQuestionTimerPrefs();
   }
