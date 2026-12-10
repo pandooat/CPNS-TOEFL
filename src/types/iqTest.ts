@@ -65,6 +65,7 @@ export interface IqSubtestMeta {
 export interface IqAnswerRecord {
   questionId: string;
   selectedLabel?: string;
+  flagged?: boolean;
   timeSpentSec: number;
 }
 
