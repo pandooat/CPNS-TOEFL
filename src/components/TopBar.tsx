@@ -24,7 +24,6 @@ export interface DropdownNavTarget {
 const VIP_VIEW_TITLES: Record<AppView, string> = {
   progress: 'Dashboard',
   dashboard: 'Beranda',
-  landingpage: 'LokaUji',
   tryout: 'Try Out',
   practice: 'Latihan',
   iqtest: 'Tes IQ',

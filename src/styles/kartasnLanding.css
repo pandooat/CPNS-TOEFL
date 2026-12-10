@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LokaUji /landingpage — KartASN Editorial Architecture
+   LokaUji / (Home) — KartASN Editorial Architecture
    Adapted 100% to LokaUji Vibrant Modern EdTech Design System (design.md)
    - Brand Primary: Electric Blue #0091FF (--brand-blue / --brand-blue-btn)
    - Brand Accent: Neon Lime-Yellow #E6F000 (--brand-lime)
@@ -353,6 +353,86 @@
   background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, 48px 48px;
   background-position: 0 0, 0 0, -1px -1px, 0 0, 0 0;
   border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.klp-draft-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 12px 16px;
+  margin-bottom: 26px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 145, 255, 0.28);
+  box-shadow: 0 6px 20px rgba(0, 145, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.klp-draft-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.klp-draft-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #0091ff;
+  box-shadow: 0 0 0 4px rgba(0, 145, 255, 0.18);
+  flex: none;
+}
+
+.klp-draft-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.klp-draft-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+
+.klp-draft-title strong {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.klp-draft-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(0, 145, 255, 0.12);
+  color: var(--brand-blue-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.klp-draft-meta {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.klp-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
 .klp-hero-grid {

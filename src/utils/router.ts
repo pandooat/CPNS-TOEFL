@@ -7,7 +7,6 @@ export interface ParsedRoute {
 
 const VIEW_TO_PATH: Record<AppView, string> = {
   dashboard: '/',
-  landingpage: '/landingpage',
   exam: '/ujian',
   tryout: '/tryout',
   practice: '/latihan',
@@ -31,7 +30,7 @@ const VIEW_TO_PATH: Record<AppView, string> = {
 
 const PATH_TO_VIEW: Record<string, AppView> = {
   '/': 'dashboard',
-  '/landingpage': 'landingpage',
+  '/landingpage': 'dashboard',
   '/tryout': 'tryout',
   '/tryout-skd': 'tryout',
   '/tryout-skb': 'tryout',
@@ -183,9 +182,7 @@ export function getDocumentTitleForRoute(view: AppView): string {
       return 'Kelola Bank Soal (Admin) | LokaUji';
     case 'import':
       return 'Import Bank Soal (Admin) | LokaUji';
-    case 'landingpage':
-      return 'Tryout SKD CPNS 2026 & TOEFL ITP Gratis, Langsung Dibahas | LokaUji';
     default:
-      return 'LokaUji 2026 | Latihan Ujian CAT CPNS & Simulasi TOEFL ITP';
+      return 'Tryout SKD CPNS 2026 & TOEFL ITP Gratis, Langsung Dibahas | LokaUji';
   }
 }

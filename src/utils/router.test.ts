@@ -4,8 +4,8 @@ import { buildPathForView, parseAppLocation } from './router';
 describe('clean URL router', () => {
   it('parses all public, VIP, onboarding, and hidden admin paths accurately', () => {
     expect(parseAppLocation('/')).toEqual({ view: 'dashboard', blogSlug: null });
-    expect(parseAppLocation('/landingpage')).toEqual({ view: 'landingpage', blogSlug: null });
-    expect(parseAppLocation('/landingpage/')).toEqual({ view: 'landingpage', blogSlug: null });
+    expect(parseAppLocation('/landingpage')).toEqual({ view: 'dashboard', blogSlug: null });
+    expect(parseAppLocation('/landingpage/')).toEqual({ view: 'dashboard', blogSlug: null });
     expect(parseAppLocation('/formasi')).toEqual({ view: 'formations', blogSlug: null });
     expect(parseAppLocation('/kalkulator-gaji')).toEqual({ view: 'salary', blogSlug: null });
     expect(parseAppLocation('/gaji')).toEqual({ view: 'salary', blogSlug: null });
@@ -39,7 +39,6 @@ describe('clean URL router', () => {
 
   it('builds clean paths for views and blog slugs', () => {
     expect(buildPathForView('dashboard')).toBe('/');
-    expect(buildPathForView('landingpage')).toBe('/landingpage');
     expect(buildPathForView('formations')).toBe('/formasi');
     expect(buildPathForView('salary')).toBe('/kalkulator-gaji');
     expect(buildPathForView('onboarding')).toBe('/lengkapi-profil');

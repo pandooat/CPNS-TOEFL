@@ -3,8 +3,13 @@ import { SSCASN_2026_STAGES, getStageStatus } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
 import type { AppView, ExamLaunchConfig, UniversalQuestion } from '../types/question';
 import { isVipMember } from '../utils/accessControl';
+import {
+  computeLiveDraftTiming,
+  countDraftAnswered,
+  type ActiveExamDraft,
+} from '../utils/examDraft';
 import { resolveExplanationVisual } from '../utils/explanationVisualInfer';
-import { convertToeflSectionScore } from '../utils/scoring';
+import { convertToeflSectionScore, formatDuration } from '../utils/scoring';
 import { ExplanationVisualCard } from './ExplanationVisualCard';
 import {
   AccessComparisonPlayground,
@@ -18,6 +23,9 @@ import '../styles/kartasnLanding.css';
 interface KartasnLandingViewProps {
   user: CloudUser | null;
   questions: UniversalQuestion[];
+  activeDraft?: ActiveExamDraft | null;
+  onResumeExam?: () => void;
+  onDiscardActiveExam?: () => void;
   onStartFreeTryout: () => void;
   onStartExam: (config: ExamLaunchConfig) => void;
   onOpenLogin: () => void;
@@ -185,12 +193,31 @@ function formatClockHms(totalSec: number): string {
 export function KartasnLandingView({
   user,
   questions,
+  activeDraft = null,
+  onResumeExam,
+  onDiscardActiveExam,
   onStartFreeTryout,
   onStartExam,
   onOpenLogin,
   onNavigateView,
 }: KartasnLandingViewProps) {
   const isVip = isVipMember(user);
+  const needsOnboarding = Boolean(user && !isVip);
+
+  const draftSummary = useMemo(() => {
+    if (!activeDraft) return null;
+    const answered = countDraftAnswered(activeDraft);
+    const total = activeDraft.config.questionIds.length;
+    const timing = computeLiveDraftTiming(activeDraft);
+    return {
+      title: activeDraft.config.title,
+      answered,
+      total,
+      isPaused: activeDraft.isPaused,
+      remainingLabel:
+        timing.secondsLeft > 0 ? `Sisa ${formatDuration(timing.secondsLeft)}` : 'Waktu habis',
+    };
+  }, [activeDraft]);
 
   // Header mobile drawer
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -385,7 +412,7 @@ export function KartasnLandingView({
       <header className="klp-header">
         <div className="klp-header-inner">
           <a
-            href="/landingpage"
+            href="/"
             className="klp-brand"
             onClick={(e) => {
               e.preventDefault();
@@ -420,6 +447,14 @@ export function KartasnLandingView({
                 onClick={() => onNavigateView('progress')}
               >
                 Buka Dashboard VIP →
+              </button>
+            ) : needsOnboarding ? (
+              <button
+                type="button"
+                className="klp-btn klp-btn-primary klp-btn-sm"
+                onClick={() => onNavigateView('onboarding')}
+              >
+                Lengkapi Profil VIP →
               </button>
             ) : (
               <>
@@ -466,28 +501,56 @@ export function KartasnLandingView({
           <a href="#toefl-iq" onClick={() => setMobileNavOpen(false)}>TOEFL ITP &amp; Tes IQ</a>
           <a href="#akses" onClick={() => setMobileNavOpen(false)}>Akses Gratis vs VIP</a>
           <div style={{ display: 'flex', gap: 10, paddingTop: 6 }}>
-            <button
-              type="button"
-              className="klp-btn klp-btn-ghost klp-btn-sm"
-              style={{ flex: 1 }}
-              onClick={() => {
-                setMobileNavOpen(false);
-                onOpenLogin();
-              }}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              className="klp-btn klp-btn-primary klp-btn-sm"
-              style={{ flex: 1 }}
-              onClick={() => {
-                setMobileNavOpen(false);
-                primaryAction();
-              }}
-            >
-              Mulai gratis
-            </button>
+            {isVip ? (
+              <button
+                type="button"
+                className="klp-btn klp-btn-primary klp-btn-sm"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  onNavigateView('progress');
+                }}
+              >
+                Buka Dashboard VIP →
+              </button>
+            ) : needsOnboarding ? (
+              <button
+                type="button"
+                className="klp-btn klp-btn-primary klp-btn-sm"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  onNavigateView('onboarding');
+                }}
+              >
+                Lengkapi Profil VIP →
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="klp-btn klp-btn-ghost klp-btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    onOpenLogin();
+                  }}
+                >
+                  Masuk
+                </button>
+                <button
+                  type="button"
+                  className="klp-btn klp-btn-primary klp-btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    primaryAction();
+                  }}
+                >
+                  Mulai gratis
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -495,6 +558,43 @@ export function KartasnLandingView({
       {/* ==================== 2. Hero Section + Live Device Mockup ==================== */}
       <section className="klp-hero-wrap" aria-label="Utama">
         <div className="klp-container">
+          {draftSummary && onResumeExam && (
+            <div className="klp-draft-banner" role="region" aria-label="Sesi ujian aktif">
+              <div className="klp-draft-info">
+                <span className="klp-draft-live-dot" aria-hidden="true" />
+                <div className="klp-draft-copy">
+                  <div className="klp-draft-title">
+                    <span className="klp-draft-badge">
+                      {draftSummary.isPaused ? 'Jeda Ujian' : 'Sesi Aktif'}
+                    </span>
+                    <strong>{draftSummary.title}</strong>
+                  </div>
+                  <div className="klp-draft-meta mono">
+                    {draftSummary.answered}/{draftSummary.total} soal terjawab · {draftSummary.remainingLabel}
+                  </div>
+                </div>
+              </div>
+              <div className="klp-draft-actions">
+                <button
+                  type="button"
+                  className="klp-btn klp-btn-primary klp-btn-sm"
+                  onClick={onResumeExam}
+                >
+                  Lanjutkan Ujian →
+                </button>
+                {onDiscardActiveExam && (
+                  <button
+                    type="button"
+                    className="klp-btn klp-btn-ghost klp-btn-sm"
+                    onClick={onDiscardActiveExam}
+                  >
+                    Hapus draf
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="klp-hero-grid">
             <div>
               <a href="#jadwal" className="klp-schedule-pill">
@@ -932,7 +1032,7 @@ export function KartasnLandingView({
                 <button
                   type="button"
                   className="klp-btn klp-btn-lime"
-                  onClick={() => onNavigateView(isVip ? 'tryout' : 'dashboard')}
+                  onClick={() => (isVip ? onNavigateView('tryout') : onStartFreeTryout())}
                 >
                   <span>Mulai Tryout SKD &amp; TOEFL</span>
                   <span className="klp-btn-lime-circle" aria-hidden="true">→</span>
@@ -1409,7 +1509,7 @@ export function KartasnLandingView({
                 </p>
 
                 <div className="klp-link-stack">
-                  <button type="button" className="klp-link-row" onClick={() => onNavigateView(isVip ? 'tryout' : 'dashboard')}>
+                  <button type="button" className="klp-link-row" onClick={() => onNavigateView('tryout')}>
                     <span className="klp-row-icon" aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
@@ -1437,7 +1537,7 @@ export function KartasnLandingView({
                     </span>
                     <span className="klp-row-chevron">→</span>
                   </button>
-                  <button type="button" className="klp-link-row" onClick={() => onNavigateView(isVip ? 'leaderboard' : 'dashboard')}>
+                  <button type="button" className="klp-link-row" onClick={() => onNavigateView('leaderboard')}>
                     <span className="klp-row-icon" aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
@@ -1681,10 +1781,10 @@ export function KartasnLandingView({
             <div className="klp-footer-col">
               <h3>Belajar</h3>
               <ul>
-                <li><button type="button" onClick={() => onNavigateView(isVip ? 'tryout' : 'dashboard')}>Tryout Akbar SKD &amp; TOEFL</button></li>
-                <li><button type="button" onClick={() => onNavigateView(isVip ? 'practice' : 'dashboard')}>Latihan Adaptif</button></li>
-                <li><button type="button" onClick={() => onNavigateView(isVip ? 'materials' : 'dashboard')}>48 Materi Sering Keluar</button></li>
-                <li><button type="button" onClick={() => onNavigateView(isVip ? 'mnemonics' : 'dashboard')}>Rumus &amp; Jembatan Keledai</button></li>
+                <li><button type="button" onClick={() => (isVip ? onNavigateView('tryout') : onStartFreeTryout())}>Tryout Akbar SKD &amp; TOEFL</button></li>
+                <li><button type="button" onClick={() => onNavigateView('practice')}>Latihan Adaptif</button></li>
+                <li><button type="button" onClick={() => onNavigateView('materials')}>48 Materi Sering Keluar</button></li>
+                <li><button type="button" onClick={() => onNavigateView('mnemonics')}>Rumus &amp; Jembatan Keledai</button></li>
               </ul>
             </div>
 
@@ -1703,15 +1803,30 @@ export function KartasnLandingView({
               <h3>Psikometri &amp; Peringkat</h3>
               <ul>
                 <li><button type="button" onClick={() => onNavigateView('iqtest')}>Tes IQ Psikometri Real</button></li>
-                <li><button type="button" onClick={() => onNavigateView(isVip ? 'leaderboard' : 'dashboard')}>Leaderboard Nasional</button></li>
-                <li><button type="button" onClick={() => onNavigateView(isVip ? 'analytics' : 'dashboard')}>Analisis Skor &amp; Heatmap</button></li>
+                <li><button type="button" onClick={() => onNavigateView('leaderboard')}>Leaderboard Nasional</button></li>
+                <li><button type="button" onClick={() => onNavigateView('analytics')}>Analisis Skor &amp; Heatmap</button></li>
               </ul>
             </div>
 
             <div className="klp-footer-col">
               <h3>LokaUji</h3>
               <ul>
-                <li><button type="button" onClick={() => onNavigateView('dashboard')}>Beranda Klasik (/)</button></li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isVip) {
+                        onNavigateView('progress');
+                      } else if (needsOnboarding) {
+                        onNavigateView('onboarding');
+                      } else {
+                        onOpenLogin();
+                      }
+                    }}
+                  >
+                    {isVip ? 'Dashboard VIP' : needsOnboarding ? 'Lengkapi Profil VIP' : 'Masuk / Daftar VIP'}
+                  </button>
+                </li>
                 <li><button type="button" onClick={() => onNavigateView('privacy')}>Kebijakan Privasi</button></li>
                 <li><button type="button" onClick={() => onNavigateView('terms')}>Syarat &amp; Ketentuan</button></li>
               </ul>

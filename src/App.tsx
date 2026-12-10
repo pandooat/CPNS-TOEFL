@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { AuthModal, type AuthGateContext } from './components/AuthModal';
 import { ExamLaunchConfirmModal } from './components/ExamLaunchConfirmModal';
-import { GuestLandingView } from './components/GuestLandingView';
 import { ThreeLoadingScreen } from './components/ThreeLoadingScreen';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
@@ -28,6 +27,7 @@ import {
 } from './utils/accessControl';
 import {
   buildPathForView,
+  normalizePathname,
   parseAppLocation,
   parseRouteQuery,
   pushAppRoute,
@@ -281,7 +281,17 @@ export function App() {
   }, [activeView, initialBlogSlug]);
 
   useEffect(() => {
+    const syncLegacyLandingPath = () => {
+      if (normalizePathname(window.location.pathname) === '/landingpage') {
+        const hash = window.location.hash || '';
+        const search = window.location.search || '';
+        window.history.replaceState({ view: 'dashboard', blogSlug: null }, '', `/${search}${hash}`);
+      }
+    };
+    syncLegacyLandingPath();
+
     const onPopState = () => {
+      syncLegacyLandingPath();
       const parsed = parseAppLocation(window.location.pathname, window.location.search);
       setActiveView(parsed.view);
       setInitialBlogSlug(parsed.blogSlug);
@@ -343,7 +353,7 @@ export function App() {
       user &&
       !isVipMember(user) &&
       activeView !== 'onboarding' &&
-      activeView !== 'landingpage' &&
+      activeView !== 'dashboard' &&
       activeView !== 'privacy' &&
       activeView !== 'terms'
     ) {
@@ -351,8 +361,8 @@ export function App() {
       return;
     }
 
-    // If user is already VIP and opens / or /lengkapi-profil, send straight to single VIP Command Center (/dashboard)
-    if ((activeView === 'onboarding' || activeView === 'dashboard') && isVipMember(user)) {
+    // If user is already VIP and opens /lengkapi-profil, send straight to VIP Command Center (/dashboard)
+    if (activeView === 'onboarding' && isVipMember(user)) {
       navigateToView('progress', { replace: true });
       return;
     }
@@ -772,7 +782,7 @@ export function App() {
   const cpnsCount = questions.filter((q) => CATEGORY_META[q.category].track === 'CPNS').length;
   const toeflCount = questions.filter((q) => CATEGORY_META[q.category].track === 'TOEFL').length;
   const guestUsedFree = hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed());
-  const isDedicatedLanding = activeView === 'landingpage';
+  const isDedicatedLanding = activeView === 'dashboard';
   const useDesktopSidebar =
     isVipMember(user) && activeView !== 'exam' && activeView !== 'onboarding' && !isDedicatedLanding;
 
@@ -888,10 +898,13 @@ export function App() {
         <Suspense
           fallback={<ThreeLoadingScreen variant="inline" label="Memuat halaman..." />}
         >
-          {activeView === 'landingpage' && (
+          {activeView === 'dashboard' && (
             <KartasnLandingView
               user={user}
               questions={questions}
+              activeDraft={activeDraft}
+              onResumeExam={handleResumeExam}
+              onDiscardActiveExam={handleDiscardActiveExam}
               onStartFreeTryout={launchDefaultFreeTryout}
               onStartExam={handleStartExam}
               onOpenLogin={() => {
@@ -899,39 +912,19 @@ export function App() {
                 setAuthModalOpen(true);
               }}
               onNavigateView={(view) => {
-                if (view === 'materials' || view === 'mnemonics' || view === 'tryout' || view === 'practice' || view === 'analytics' || view === 'leaderboard' || view === 'progress') {
+                if (
+                  view === 'materials' ||
+                  view === 'mnemonics' ||
+                  view === 'tryout' ||
+                  view === 'practice' ||
+                  view === 'analytics' ||
+                  view === 'leaderboard' ||
+                  view === 'progress'
+                ) {
                   handleNavigateTarget({ view, track: 'CPNS' });
                 } else {
                   navigateToView(view);
                 }
-              }}
-            />
-          )}
-
-          {activeView === 'dashboard' && !user && (
-            <GuestLandingView
-              questions={questions}
-              sessions={sessions}
-              activeDraft={activeDraft}
-              onResumeExam={handleResumeExam}
-              onDiscardActiveExam={handleDiscardActiveExam}
-              onStartExam={handleStartExam}
-              onTriggerLockedFeature={(feature) => {
-                const decision = evaluateFeatureAccess(feature, user);
-                if (!decision.allowed) {
-                  handleAccessDenied(decision);
-                }
-              }}
-              onGoFormations={() => navigateToView('formations')}
-              onGoTimeline={() => {
-                setActiveTrack('CPNS');
-                navigateToView('timeline');
-              }}
-              onGoBlog={() => {
-                navigateToView('blog', { blogSlug: null });
-              }}
-              onOpenBlogArticle={(slug) => {
-                navigateToView('blog', { blogSlug: slug });
               }}
             />
           )}

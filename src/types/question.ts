@@ -236,7 +236,6 @@ export interface ImportReport {
 
 export type AppView =
   | 'dashboard'
-  | 'landingpage'
   | 'progress'
   | 'tryout'
   | 'practice'

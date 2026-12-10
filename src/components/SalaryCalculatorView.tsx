@@ -964,7 +964,7 @@ export function SalaryCalculatorView({
                 <button
                   type="button"
                   className="sal-action-btn primary"
-                  onClick={() => onNavigateView(isVip ? 'tryout' : 'landingpage')}
+                  onClick={() => onNavigateView(isVip ? 'tryout' : 'dashboard')}
                 >
                   {isVip ? 'Mulai Tryout SKD →' : 'Coba Soal SKD Gratis →'}
                 </button>
@@ -1450,7 +1450,7 @@ export function SalaryCalculatorView({
           <button
             type="button"
             className="sal-next-card"
-            onClick={() => onNavigateView(isVip ? 'tryout' : 'landingpage')}
+            onClick={() => onNavigateView(isVip ? 'tryout' : 'dashboard')}
           >
             <div>
               <strong>Simulasi CAT SKD &amp; TOEFL ITP</strong>

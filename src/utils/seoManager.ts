@@ -13,7 +13,6 @@ import { buildPathForView, getDocumentTitleForRoute } from './router';
 
 const INDEXABLE_VIEWS: ReadonlySet<AppView> = new Set([
   'dashboard',
-  'landingpage',
   'iqtest',
   'formations',
   'salary',
@@ -308,7 +307,7 @@ export function buildRouteSeoPayload(view: AppView, blogSlug: string | null): Ro
   return {
     title: getDocumentTitleForRoute(view),
     description:
-      'Platform simulasi CAT CPNS 2026 (SKD TWK, TIU, TKP, SKB) dan TOEFL ITP Prediction (Listening audio, Structure, Reading skala ETS) dilengkapi katalog formasi dan jadwal SSCASN.',
+      'Tryout SKD CPNS 2026 (CAT BKN 110 soal) & TOEFL ITP Prediction skala ETS 310-677 dengan audio Listening, analisis formasi, kalkulator gaji ASN, Tes IQ, dan pembahasan visual langsung.',
     canonicalUrl,
     robots,
     ogType: 'website',
