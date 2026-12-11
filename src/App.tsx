@@ -88,6 +88,9 @@ const LeaderboardView = lazy(() =>
 const IqTestView = lazy(() =>
   import('./components/IqTestView').then((m) => ({ default: m.IqTestView }))
 );
+const FlashcardsView = lazy(() =>
+  import('./components/FlashcardsView').then((m) => ({ default: m.FlashcardsView }))
+);
 const KartasnLandingView = lazy(() =>
   import('./components/KartasnLandingView').then((m) => ({ default: m.KartasnLandingView }))
 );
@@ -104,6 +107,9 @@ import type {
   PracticeCategoryFilter,
   UniversalQuestion,
 } from './types/question';
+import type { FlashcardStoreState } from './types/flashcard';
+import { createEmptyFlashcardStore, mergeFlashcardStores } from './utils/fsrsEngine';
+import { DEFAULT_CUSTOM_DECK_ID, questionToFlashcard } from './data/flashcardDecks';
 import { CATEGORY_META, loadSavedBank, loadSavedSessions, saveBank, saveSessions } from './utils/scoring';
 import {
   clearActiveExamDraft,
@@ -165,6 +171,28 @@ function readStringArray(key: string): string[] {
 function writeStringArray(key: string, values: string[]): void {
   try {
     localStorage.setItem(key, JSON.stringify(values));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const FLASHCARD_STORE_KEY = 'lokauji_flashcard_srs_v1';
+
+function loadFlashcardStore(): FlashcardStoreState {
+  try {
+    const raw = localStorage.getItem(FLASHCARD_STORE_KEY);
+    if (!raw) return createEmptyFlashcardStore();
+    const parsed = JSON.parse(raw) as Partial<FlashcardStoreState>;
+    if (!parsed || typeof parsed !== 'object') return createEmptyFlashcardStore();
+    return mergeFlashcardStores(parsed as FlashcardStoreState, createEmptyFlashcardStore(0));
+  } catch {
+    return createEmptyFlashcardStore();
+  }
+}
+
+function saveFlashcardStore(state: FlashcardStoreState): void {
+  try {
+    localStorage.setItem(FLASHCARD_STORE_KEY, JSON.stringify(state));
   } catch {
     // ignore storage quota errors
   }
@@ -232,6 +260,9 @@ export function App() {
   );
   const [bookmarkedQuestionIds, setBookmarkedQuestionIds] = useState<string[]>(() =>
     loadBookmarkedIds(BOOKMARKED_QUESTIONS_KEY)
+  );
+  const [flashcardStore, setFlashcardStore] = useState<FlashcardStoreState>(() =>
+    loadFlashcardStore()
   );
   const [questions, setQuestions] = useState<UniversalQuestion[]>(() =>
     loadSavedBank(ALL_STARTER_QUESTIONS)
@@ -431,11 +462,23 @@ export function App() {
     saveBookmarkedIds(BOOKMARKED_QUESTIONS_KEY, mergedQuestions);
     setBookmarkedQuestionIds(mergedQuestions);
 
+    const localFlashcards = loadFlashcardStore();
+    const cloudFlashcards = cloudData.progress.flashcardState ?? null;
+    const mergedFlashcards = mergeFlashcardStores(cloudFlashcards, localFlashcards);
+    saveFlashcardStore(mergedFlashcards);
+    setFlashcardStore(mergedFlashcards);
+    const flashcardChanged =
+      !cloudFlashcards ||
+      mergedFlashcards.updatedAt > (cloudFlashcards.updatedAt ?? 0) ||
+      Object.keys(mergedFlashcards.cardStates).length !==
+        Object.keys(cloudFlashcards.cardStates ?? {}).length;
+
     const needsProgressUpload =
       mergedMastered.length !== cloudData.progress.masteredMaterialIds.length ||
       mergedChecklist.length !== cloudData.progress.sscasnChecklistIds.length ||
       mergedFormations.length !== cloudFormations.length ||
-      mergedQuestions.length !== cloudQuestions.length;
+      mergedQuestions.length !== cloudQuestions.length ||
+      flashcardChanged;
 
     if (localOnlyToUpload.length > 0 || needsProgressUpload) {
       const ok = await syncCloudBatch({
@@ -444,6 +487,7 @@ export function App() {
         sscasnChecklistIds: mergedChecklist,
         bookmarkedFormationIds: mergedFormations,
         bookmarkedQuestionIds: mergedQuestions,
+        flashcardState: mergedFlashcards,
       });
       setSyncState(ok ? 'saved' : 'error');
     } else {
@@ -1118,6 +1162,34 @@ export function App() {
             />
           )}
 
+          {activeView === 'flashcards' && (
+            <FlashcardsView
+              store={flashcardStore}
+              onUpdateStore={(updater) => {
+                setFlashcardStore((prev) => {
+                  const next = updater(prev);
+                  saveFlashcardStore(next);
+                  if (user && cloudConfigured) {
+                    void syncCloudBatch({ flashcardState: next });
+                  }
+                  return next;
+                });
+              }}
+              questions={questions}
+              sessions={sessions}
+              bookmarkedQuestionIds={bookmarkedQuestionIds}
+              isVip={isVipMember(user)}
+              onRequestLogin={(title, description) => {
+                setAuthGateContext({
+                  title,
+                  description,
+                  returnTo: '/flashcard',
+                });
+                setAuthModalOpen(true);
+              }}
+            />
+          )}
+
           {activeView === 'iqtest' && (
             <IqTestView
               user={user}
@@ -1262,6 +1334,35 @@ export function App() {
               }}
               onRunningChange={setIsExamRunning}
               onDraftChange={setActiveDraft}
+              savedFlashcardQuestionIds={flashcardStore.customCards
+                .map((c) => c.sourceQuestionId)
+                .filter((id): id is string => Boolean(id))}
+              onSaveToFlashcard={(q) => {
+                if (!isVipMember(user)) {
+                  setAuthGateContext({
+                    title: 'Masuk untuk menyimpan soal ke Flashcard SRS',
+                    description:
+                      'Masuk dengan akun Google untuk menyimpan soal & pembahasan ke deck Flashcard FSRS pribadimu.',
+                    returnTo: '/flashcard',
+                  });
+                  setAuthModalOpen(true);
+                  return;
+                }
+                const card = questionToFlashcard(q, DEFAULT_CUSTOM_DECK_ID, ['Dari Pembahasan']);
+                setFlashcardStore((prev) => {
+                  if (prev.customCards.some((c) => c.sourceQuestionId === q.id)) return prev;
+                  const next: FlashcardStoreState = {
+                    ...prev,
+                    customCards: [card, ...prev.customCards],
+                    updatedAt: Date.now(),
+                  };
+                  saveFlashcardStore(next);
+                  if (user && cloudConfigured) {
+                    void syncCloudBatch({ flashcardState: next });
+                  }
+                  return next;
+                });
+              }}
             />
           )}
 
@@ -1336,6 +1437,9 @@ export function App() {
               <span className="footer-brand-desc">Latihan CAT CPNS 2026 &amp; Simulasi TOEFL ITP</span>
             </div>
             <nav className="footer-links" aria-label="Tautan bawah">
+              <a href={buildPathForView('flashcards')} onClick={(e) => handleFooterLink(e, 'flashcards')}>
+                Flashcard SRS
+              </a>
               <a href={buildPathForView('iqtest')} onClick={(e) => handleFooterLink(e, 'iqtest')}>
                 Tes IQ Real
               </a>

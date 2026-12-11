@@ -1,4 +1,5 @@
 import type { ExamSessionResult, ExamSetNumber, LeaderboardResponse } from '../types/question';
+import type { FlashcardStoreState } from '../types/flashcard';
 
 export type UserTier = 'member' | 'pro';
 
@@ -35,6 +36,7 @@ export interface CloudProgress {
   sscasnChecklistIds: string[];
   bookmarkedFormationIds?: string[];
   bookmarkedQuestionIds?: string[];
+  flashcardState?: FlashcardStoreState | null;
 }
 
 export interface CloudHistoryResponse {
@@ -140,6 +142,10 @@ export async function fetchCloudHistory(): Promise<CloudHistoryResponse | null> 
         bookmarkedQuestionIds: Array.isArray(data.progress?.bookmarkedQuestionIds)
           ? data.progress!.bookmarkedQuestionIds
           : [],
+        flashcardState:
+          data.progress?.flashcardState && typeof data.progress.flashcardState === 'object'
+            ? data.progress.flashcardState
+            : null,
       },
     };
   } catch {
@@ -167,6 +173,7 @@ export async function syncCloudBatch(payload: {
   sscasnChecklistIds?: string[];
   bookmarkedFormationIds?: string[];
   bookmarkedQuestionIds?: string[];
+  flashcardState?: FlashcardStoreState;
 }): Promise<boolean> {
   try {
     const res = await fetch('/api/history', {

@@ -61,6 +61,8 @@ interface ExamViewProps {
   onOpenLogin?: () => void;
   onRunningChange?: (running: boolean) => void;
   onDraftChange?: (draft: ActiveExamDraft | null) => void;
+  savedFlashcardQuestionIds?: string[];
+  onSaveToFlashcard?: (question: UniversalQuestion) => void;
 }
 
 function renderClozePrompt(prompt: string, revealed: boolean): string {
@@ -84,6 +86,8 @@ export function ExamView({
   onOpenLogin,
   onRunningChange,
   onDraftChange,
+  savedFlashcardQuestionIds = [],
+  onSaveToFlashcard,
 }: ExamViewProps) {
   const initialDraft = useMemo(() => {
     if (!activeConfig?.sessionId) return null;
@@ -2395,7 +2399,26 @@ export function ExamView({
                         <span className="exp-suite-pattern">{currentQuestion.patternName}</span>
                       )}
                     </div>
-                    {currentQuestion.frYear && <span className="tag">{currentQuestion.frYear}</span>}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      {currentQuestion.frYear && <span className="tag">{currentQuestion.frYear}</span>}
+                      {onSaveToFlashcard && (
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${
+                            savedFlashcardQuestionIds.includes(currentQuestion.id)
+                              ? 'btn-ghost'
+                              : 'btn-ink'
+                          }`}
+                          onClick={() => onSaveToFlashcard(currentQuestion)}
+                          disabled={savedFlashcardQuestionIds.includes(currentQuestion.id)}
+                          title="Simpan soal & pembahasan ini ke deck Flashcard SRS"
+                        >
+                          {savedFlashcardQuestionIds.includes(currentQuestion.id)
+                            ? '✓ Tersimpan di Flashcard'
+                            : '+ Simpan ke Flashcard'}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {currentQuestion.explanation && (

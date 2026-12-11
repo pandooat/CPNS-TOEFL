@@ -39,26 +39,37 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
           sscasn_checklist_ids: string[] | null;
           bookmarked_formation_ids?: string[] | null;
           bookmarked_question_ids?: string[] | null;
+          flashcard_state?: Record<string, unknown> | null;
         }
       | undefined;
 
     try {
       const progressRows = await sql`
-        SELECT mastered_material_ids, sscasn_checklist_ids, bookmarked_formation_ids, bookmarked_question_ids, updated_at
+        SELECT mastered_material_ids, sscasn_checklist_ids, bookmarked_formation_ids, bookmarked_question_ids, flashcard_state, updated_at
         FROM user_progress
         WHERE user_id = ${user.id}
         LIMIT 1
       `;
       progRow = (progressRows as typeof progRow[])[0];
     } catch {
-      // Fallback if migration 003 hasn't been applied yet
-      const progressRows = await sql`
-        SELECT mastered_material_ids, sscasn_checklist_ids, updated_at
-        FROM user_progress
-        WHERE user_id = ${user.id}
-        LIMIT 1
-      `;
-      progRow = (progressRows as typeof progRow[])[0];
+      try {
+        const progressRows = await sql`
+          SELECT mastered_material_ids, sscasn_checklist_ids, bookmarked_formation_ids, bookmarked_question_ids, updated_at
+          FROM user_progress
+          WHERE user_id = ${user.id}
+          LIMIT 1
+        `;
+        progRow = (progressRows as typeof progRow[])[0];
+      } catch {
+        // Fallback if migration 003 hasn't been applied yet
+        const progressRows = await sql`
+          SELECT mastered_material_ids, sscasn_checklist_ids, updated_at
+          FROM user_progress
+          WHERE user_id = ${user.id}
+          LIMIT 1
+        `;
+        progRow = (progressRows as typeof progRow[])[0];
+      }
     }
 
     const sessions = (sessionRows as { payload: Record<string, unknown> }[]).map((r) => r.payload);
@@ -78,6 +89,10 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
         bookmarkedQuestionIds: Array.isArray(progRow?.bookmarked_question_ids)
           ? progRow.bookmarked_question_ids
           : [],
+        flashcardState:
+          progRow?.flashcard_state && typeof progRow.flashcard_state === 'object'
+            ? progRow.flashcard_state
+            : null,
       },
     });
   } catch (err) {
@@ -151,6 +166,22 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
     return jsonResponse({ error: 'INVALID_PROGRESS_PAYLOAD' }, 400);
   }
 
+  let flashcardState: Record<string, unknown> | undefined;
+  if (body.flashcardState !== undefined) {
+    if (
+      !body.flashcardState ||
+      typeof body.flashcardState !== 'object' ||
+      Array.isArray(body.flashcardState)
+    ) {
+      return jsonResponse({ error: 'INVALID_PROGRESS_PAYLOAD' }, 400);
+    }
+    const serialized = JSON.stringify(body.flashcardState);
+    if (serialized.length > 900_000) {
+      return jsonResponse({ error: 'FLASHCARD_PAYLOAD_TOO_LARGE' }, 413);
+    }
+    flashcardState = body.flashcardState as Record<string, unknown>;
+  }
+
   try {
     const sql = getSql(env);
 
@@ -187,11 +218,12 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       masteredMaterialIds !== undefined ||
       sscasnChecklistIds !== undefined ||
       bookmarkedFormationIds !== undefined ||
-      bookmarkedQuestionIds !== undefined
+      bookmarkedQuestionIds !== undefined ||
+      flashcardState !== undefined
     ) {
       try {
         const existingRows = await sql`
-          SELECT mastered_material_ids, sscasn_checklist_ids, bookmarked_formation_ids, bookmarked_question_ids
+          SELECT mastered_material_ids, sscasn_checklist_ids, bookmarked_formation_ids, bookmarked_question_ids, flashcard_state
           FROM user_progress
           WHERE user_id = ${user.id}
           LIMIT 1
@@ -202,6 +234,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
               sscasn_checklist_ids: string[] | null;
               bookmarked_formation_ids: string[] | null;
               bookmarked_question_ids: string[] | null;
+              flashcard_state: Record<string, unknown> | null;
             }
           | undefined;
 
@@ -209,6 +242,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
         const nextChecklist = sscasnChecklistIds ?? existing?.sscasn_checklist_ids ?? [];
         const nextFormations = bookmarkedFormationIds ?? existing?.bookmarked_formation_ids ?? [];
         const nextQuestions = bookmarkedQuestionIds ?? existing?.bookmarked_question_ids ?? [];
+        const nextFlashcards = flashcardState ?? existing?.flashcard_state ?? null;
 
         await sql`
           INSERT INTO user_progress (
@@ -217,6 +251,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
             sscasn_checklist_ids,
             bookmarked_formation_ids,
             bookmarked_question_ids,
+            flashcard_state,
             updated_at
           )
           VALUES (
@@ -225,6 +260,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
             ${JSON.stringify(nextChecklist)}::jsonb,
             ${JSON.stringify(nextFormations)}::jsonb,
             ${JSON.stringify(nextQuestions)}::jsonb,
+            ${nextFlashcards ? JSON.stringify(nextFlashcards) : null}::jsonb,
             NOW()
           )
           ON CONFLICT (user_id) DO UPDATE SET
@@ -232,6 +268,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
             sscasn_checklist_ids = EXCLUDED.sscasn_checklist_ids,
             bookmarked_formation_ids = EXCLUDED.bookmarked_formation_ids,
             bookmarked_question_ids = EXCLUDED.bookmarked_question_ids,
+            flashcard_state = EXCLUDED.flashcard_state,
             updated_at = NOW()
         `;
       } catch {

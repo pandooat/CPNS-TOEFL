@@ -10,6 +10,7 @@ const VIEW_TO_PATH: Record<AppView, string> = {
   exam: '/ujian',
   tryout: '/tryout',
   practice: '/latihan',
+  flashcards: '/flashcard',
   iqtest: '/tes-iq',
   analytics: '/analisis',
   leaderboard: '/leaderboard',
@@ -35,6 +36,10 @@ const PATH_TO_VIEW: Record<string, AppView> = {
   '/tryout-skd': 'tryout',
   '/tryout-skb': 'tryout',
   '/latihan': 'practice',
+  '/flashcard': 'flashcards',
+  '/flashcards': 'flashcards',
+  '/anki': 'flashcards',
+  '/srs': 'flashcards',
   '/tes-iq': 'iqtest',
   '/iq': 'iqtest',
   '/analisis': 'analytics',
@@ -148,6 +153,8 @@ export function getDocumentTitleForRoute(view: AppView): string {
       return 'Katalog Tryout Akbar SKD, SKB & TOEFL ITP | LokaUji 2026';
     case 'practice':
       return 'Latihan Soal Adaptif Per Subtes | LokaUji 2026';
+    case 'flashcards':
+      return 'Flashcard Spaced Repetition (Anki FSRS) SKD, SKB & TOEFL | LokaUji 2026';
     case 'iqtest':
       return 'Tes IQ Psikometri Real (Raven/Mensa & CFIT-IST · SD=15) | LokaUji 2026';
     case 'analytics':

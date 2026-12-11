@@ -13,6 +13,7 @@ import { buildPathForView, getDocumentTitleForRoute } from './router';
 
 const INDEXABLE_VIEWS: ReadonlySet<AppView> = new Set([
   'dashboard',
+  'flashcards',
   'iqtest',
   'formations',
   'salary',
@@ -253,6 +254,28 @@ export function buildRouteSeoPayload(view: AppView, blogSlug: string | null): Ro
           buildBreadcrumbSchema([
             { name: 'Beranda', path: '/' },
             { name: 'Jadwal CPNS 2026', path: '/jadwal-cpns' },
+          ]),
+        ],
+      },
+    };
+  }
+
+  // Flashcard Spaced Repetition FSRS (/flashcard)
+  if (view === 'flashcards') {
+    return {
+      title: getDocumentTitleForRoute('flashcards'),
+      description:
+        'Belajar hafalan SKD (TWK, TIU, TKP), SKB (BPKP, Kemenkeu, CAATS), dan TOEFL ITP dengan Flashcard Spaced Repetition FSRS-5 ala Anki: Cloze Deletion, Audio TOEFL, Mode Cram, Auto-Deck Soal Salah, dan sinkronisasi cloud.',
+      canonicalUrl,
+      robots,
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          buildBreadcrumbSchema([
+            { name: 'Beranda', path: '/' },
+            { name: 'Flashcard SRS (Anki FSRS)', path: '/flashcard' },
           ]),
         ],
       },

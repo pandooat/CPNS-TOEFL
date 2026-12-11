@@ -26,6 +26,7 @@ const VIP_VIEW_TITLES: Record<AppView, string> = {
   dashboard: 'Beranda',
   tryout: 'Try Out',
   practice: 'Latihan',
+  flashcards: 'Flashcard SRS',
   iqtest: 'Tes IQ',
   analytics: 'Analisis',
   leaderboard: 'Leaderboard',
@@ -386,6 +387,21 @@ export function TopBar({
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                     </svg>
                     <span className="lu-sidebar-link-label">Latihan</span>
+                  </a>
+
+                  <a
+                    href={buildPathForView('flashcards')}
+                    className={`lu-sidebar-link ${activeView === 'flashcards' ? 'active' : ''}`}
+                    aria-current={activeView === 'flashcards' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'flashcards', track: safeTrack })}
+                    {...railTipProps('Flashcard SRS')}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="14" height="14" rx="2" />
+                      <path d="M7 9h6M7 13h4" />
+                      <path d="M17 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1" />
+                    </svg>
+                    <span className="lu-sidebar-link-label">Flashcard</span>
                   </a>
 
                   <a
@@ -789,6 +805,15 @@ export function TopBar({
                 </a>
 
                 <a
+                  href={buildPathForView('flashcards')}
+                  className={`nav-link-btn ${activeView === 'flashcards' ? 'active' : ''}`}
+                  aria-current={activeView === 'flashcards' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'flashcards', track: safeTrack })}
+                >
+                  Flashcard
+                </a>
+
+                <a
                   href={buildPathForView('iqtest')}
                   className={`nav-link-btn ${activeView === 'iqtest' ? 'active' : ''}`}
                   aria-current={activeView === 'iqtest' ? 'page' : undefined}
@@ -949,6 +974,15 @@ export function TopBar({
                   onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
                 >
                   Beranda
+                </a>
+
+                <a
+                  href={buildPathForView('flashcards')}
+                  className={`nav-link-btn ${activeView === 'flashcards' ? 'active' : ''}`}
+                  aria-current={activeView === 'flashcards' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'flashcards', track: safeTrack })}
+                >
+                  Flashcard
                 </a>
 
                 <a
@@ -1329,6 +1363,20 @@ export function TopBar({
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                     </svg>
                     <span>Latihan</span>
+                  </a>
+
+                  <a
+                    href={buildPathForView('flashcards')}
+                    className={`lu-sidebar-link ${activeView === 'flashcards' ? 'active' : ''}`}
+                    aria-current={activeView === 'flashcards' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'flashcards', track: safeTrack })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="14" height="14" rx="2" />
+                      <path d="M7 9h6M7 13h4" />
+                      <path d="M17 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1" />
+                    </svg>
+                    <span>Flashcard</span>
                   </a>
 
                   <a

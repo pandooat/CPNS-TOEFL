@@ -311,6 +311,40 @@ export function resolveEdgeRouteSeo(pathname: string, search = ''): EdgeRouteSeo
     };
   }
 
+  if (normalized === '/flashcard' || normalized === '/flashcards' || normalized === '/anki' || normalized === '/srs') {
+    const canonicalUrl = `${SITE_URL}/flashcard`;
+    return {
+      canonicalPath: '/flashcard',
+      canonicalUrl,
+      title: `Flashcard Spaced Repetition (Anki FSRS) SKD, SKB & TOEFL · ${SITE_NAME}`,
+      description:
+        'Kuasai pasal UUD 1945, rumus cepat TIU, audit BPKP/APBN, dan grammar/vocab TOEFL dengan sistem Flashcard Spaced Repetition FSRS-5 ala Anki lengkap dengan Cloze, Audio TTS, Mode Cram, dan Heatmap.',
+      robots: 'index, follow',
+      ogType: 'website',
+      h1: 'Flashcard Spaced Repetition (Anki FSRS)',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          {
+            '@type': 'WebApplication',
+            '@id': `${canonicalUrl}#flashcards`,
+            name: 'Flashcard SRS FSRS-5 LokaUji',
+            url: canonicalUrl,
+            applicationCategory: 'EducationalApplication',
+            operatingSystem: 'Web',
+            inLanguage: 'id-ID',
+            provider: { '@id': `${SITE_URL}/#organization` },
+          },
+          buildBreadcrumbNode([
+            { name: 'Beranda', path: '/' },
+            { name: 'Flashcard SRS', path: '/flashcard' },
+          ]),
+        ],
+      },
+    };
+  }
+
   if (normalized === '/tes-iq' || normalized === '/iq') {
     const canonicalUrl = `${SITE_URL}/tes-iq`;
     return {

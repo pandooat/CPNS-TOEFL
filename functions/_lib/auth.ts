@@ -153,7 +153,8 @@ export async function ensureProfileSchema(env: CloudflareEnv): Promise<boolean> 
       `;
       await sql`
         ALTER TABLE user_progress
-          ADD COLUMN IF NOT EXISTS participant_profile JSONB
+          ADD COLUMN IF NOT EXISTS participant_profile JSONB,
+          ADD COLUMN IF NOT EXISTS flashcard_state JSONB
       `;
       return true;
     })().catch((err) => {
