@@ -341,10 +341,7 @@ export function TopBar({
                 </a>
               )}
 
-              {isVip ? (
-                <>
               <div className="lu-sidebar-group">
-                <div className="lu-sidebar-label">Menu Utama</div>
                 <nav className="lu-sidebar-nav" aria-label="Navigasi utama desktop">
                   <a
                     href={buildPathForView('progress')}
@@ -406,39 +403,6 @@ export function TopBar({
                   </a>
 
                   <a
-                    href={buildPathForView('analytics')}
-                    className={`lu-sidebar-link ${activeView === 'analytics' ? 'active' : ''}`}
-                    aria-current={activeView === 'analytics' ? 'page' : undefined}
-                    onClick={(e) => handleLinkClick(e, { view: 'analytics', track: safeTrack })}
-                    {...railTipProps('Analisis')}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <line x1="18" y1="20" x2="18" y2="10" />
-                      <line x1="12" y1="20" x2="12" y2="4" />
-                      <line x1="6" y1="20" x2="6" y2="14" />
-                    </svg>
-                    <span className="lu-sidebar-link-label">Analisis</span>
-                  </a>
-
-                  <a
-                    href={buildPathForView('leaderboard')}
-                    className={`lu-sidebar-link ${activeView === 'leaderboard' ? 'active' : ''}`}
-                    aria-current={activeView === 'leaderboard' ? 'page' : undefined}
-                    onClick={(e) => handleLinkClick(e, { view: 'leaderboard', track: safeTrack })}
-                    {...railTipProps('Leaderboard')}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                      <path d="M4 22h16" />
-                      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-                      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-                      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                    </svg>
-                    <span className="lu-sidebar-link-label">Leaderboard</span>
-                  </a>
-
-                  <a
                     href={buildPathForView('formations')}
                     className={`lu-sidebar-link ${activeView === 'formations' ? 'active' : ''}`}
                     aria-current={activeView === 'formations' ? 'page' : undefined}
@@ -451,20 +415,15 @@ export function TopBar({
                     </svg>
                     <span className="lu-sidebar-link-label">Formasi</span>
                   </a>
-                </nav>
-              </div>
 
-              <div className="lu-sidebar-group">
-                <div className="lu-sidebar-label">Referensi &amp; Panduan</div>
-                <nav className="lu-sidebar-nav" aria-label="Menu referensi">
                   <a
                     href={buildPathForView('salary')}
-                    className={`lu-sidebar-link lu-sidebar-link-sub ${activeView === 'salary' ? 'active' : ''}`}
+                    className={`lu-sidebar-link ${activeView === 'salary' ? 'active' : ''}`}
                     aria-current={activeView === 'salary' ? 'page' : undefined}
                     onClick={(e) => handleLinkClick(e, { view: 'salary', track: 'CPNS' })}
                     {...railTipProps('Kalkulator Gaji')}
                   >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <rect x="4" y="2" width="16" height="20" rx="2" />
                       <line x1="8" y1="6" x2="16" y2="6" />
                       <line x1="8" y1="11" x2="10" y2="11" />
@@ -475,169 +434,114 @@ export function TopBar({
                     </svg>
                     <span className="lu-sidebar-link-label">Kalkulator Gaji</span>
                   </a>
-
-                  <a
-                    href={buildPathForView('materials')}
-                    className={`lu-sidebar-link lu-sidebar-link-sub ${activeView === 'materials' ? 'active' : ''}`}
-                    aria-current={activeView === 'materials' ? 'page' : undefined}
-                    onClick={(e) =>
-                      handleLinkClick(e, {
-                        view: 'materials',
-                        track: safeTrack,
-                        materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
-                      })
-                    }
-                    {...railTipProps('Materi')}
-                  >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                    </svg>
-                    <span className="lu-sidebar-link-label">Materi</span>
-                  </a>
-
-                  <a
-                    href={buildPathForView('mnemonics')}
-                    className={`lu-sidebar-link lu-sidebar-link-sub ${activeView === 'mnemonics' ? 'active' : ''}`}
-                    aria-current={activeView === 'mnemonics' ? 'page' : undefined}
-                    onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
-                    {...railTipProps('Rumus Cepat')}
-                  >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M9 18h6" />
-                      <path d="M10 22h4" />
-                      <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
-                    </svg>
-                    <span className="lu-sidebar-link-label">Rumus Cepat</span>
-                  </a>
-
-                  <a
-                    href={buildPathForView('timeline')}
-                    className={`lu-sidebar-link lu-sidebar-link-sub ${activeView === 'timeline' ? 'active' : ''}`}
-                    aria-current={activeView === 'timeline' ? 'page' : undefined}
-                    onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
-                    {...railTipProps('Jadwal 2026')}
-                  >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                    <span className="lu-sidebar-link-label">Jadwal 2026</span>
-                  </a>
-
-                  <a
-                    href={buildPathForView('blog')}
-                    className={`lu-sidebar-link lu-sidebar-link-sub ${activeView === 'blog' ? 'active' : ''}`}
-                    aria-current={activeView === 'blog' ? 'page' : undefined}
-                    onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
-                    {...railTipProps('Blog & Playbook')}
-                  >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                    </svg>
-                    <span className="lu-sidebar-link-label">Blog &amp; Playbook</span>
-                  </a>
                 </nav>
               </div>
-                </>
-              ) : (
-                <div className="lu-sidebar-group">
-                  <div className="lu-sidebar-label">Menu</div>
-                  <nav className="lu-sidebar-nav" aria-label="Navigasi publik desktop">
-                    <a
-                      href={buildPathForView('dashboard')}
-                      className={`lu-sidebar-link ${activeView === 'dashboard' ? 'active' : ''}`}
-                      aria-current={activeView === 'dashboard' ? 'page' : undefined}
-                      onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
-                      {...railTipProps('Beranda')}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                        <polyline points="9 22 9 12 15 12 15 22" />
-                      </svg>
-                      <span className="lu-sidebar-link-label">Beranda</span>
-                    </a>
 
-                    <a
-                      href={buildPathForView('iqtest')}
-                      className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
-                      aria-current={activeView === 'iqtest' ? 'page' : undefined}
-                      onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
-                      {...railTipProps('Tes IQ')}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
-                        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
-                      </svg>
-                      <span className="lu-sidebar-link-label">Tes IQ</span>
-                    </a>
+              <div className="lu-sidebar-divider" />
 
-                    <a
-                      href={buildPathForView('formations')}
-                      className={`lu-sidebar-link ${activeView === 'formations' ? 'active' : ''}`}
-                      aria-current={activeView === 'formations' ? 'page' : undefined}
-                      onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
-                      {...railTipProps('Formasi 2026')}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10" />
-                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-                      </svg>
-                      <span className="lu-sidebar-link-label">Formasi</span>
-                    </a>
+              <nav
+                className="lu-sidebar-quickbox"
+                aria-label="Menu cepat LokaUji"
+                data-testid="sidebar-quickbox"
+              >
+                <a
+                  href={buildPathForView('materials')}
+                  className={`lu-quick-tile ${activeView === 'materials' ? 'active' : ''}`}
+                  aria-current={activeView === 'materials' ? 'page' : undefined}
+                  onClick={(e) =>
+                    handleLinkClick(e, {
+                      view: 'materials',
+                      track: safeTrack,
+                      materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                    })
+                  }
+                  {...railTipProps('Materi (48 Topik)')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                  <span className="lu-quick-label">Materi</span>
+                </a>
 
-                    <a
-                      href={buildPathForView('salary')}
-                      className={`lu-sidebar-link ${activeView === 'salary' ? 'active' : ''}`}
-                      aria-current={activeView === 'salary' ? 'page' : undefined}
-                      onClick={(e) => handleLinkClick(e, { view: 'salary', track: 'CPNS' })}
-                      {...railTipProps('Kalkulator Gaji')}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="4" y="2" width="16" height="20" rx="2" />
-                        <line x1="8" y1="6" x2="16" y2="6" />
-                        <line x1="8" y1="11" x2="10" y2="11" />
-                        <line x1="14" y1="11" x2="16" y2="11" />
-                        <line x1="8" y1="15" x2="16" y2="15" />
-                      </svg>
-                      <span className="lu-sidebar-link-label">Kalkulator Gaji</span>
-                    </a>
+                <a
+                  href={buildPathForView('mnemonics')}
+                  className={`lu-quick-tile ${activeView === 'mnemonics' ? 'active' : ''}`}
+                  aria-current={activeView === 'mnemonics' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
+                  {...railTipProps('Rumus Cepat')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 18h6" />
+                    <path d="M10 22h4" />
+                    <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                  </svg>
+                  <span className="lu-quick-label">Rumus</span>
+                </a>
 
-                    <a
-                      href={buildPathForView('timeline')}
-                      className={`lu-sidebar-link ${activeView === 'timeline' ? 'active' : ''}`}
-                      aria-current={activeView === 'timeline' ? 'page' : undefined}
-                      onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
-                      {...railTipProps('Jadwal 2026')}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                      </svg>
-                      <span className="lu-sidebar-link-label">Jadwal 2026</span>
-                    </a>
+                <a
+                  href={buildPathForView('analytics')}
+                  className={`lu-quick-tile ${activeView === 'analytics' ? 'active' : ''}`}
+                  aria-current={activeView === 'analytics' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'analytics', track: safeTrack })}
+                  {...railTipProps('Analisis Skor')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg>
+                  <span className="lu-quick-label">Analisis</span>
+                </a>
 
-                    <a
-                      href={buildPathForView('blog')}
-                      className={`lu-sidebar-link ${activeView === 'blog' ? 'active' : ''}`}
-                      aria-current={activeView === 'blog' ? 'page' : undefined}
-                      onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
-                      {...railTipProps('Blog & Playbook')}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                      </svg>
-                      <span className="lu-sidebar-link-label">Blog &amp; Playbook</span>
-                    </a>
-                  </nav>
-                </div>
-              )}
+                <a
+                  href={buildPathForView('leaderboard')}
+                  className={`lu-quick-tile ${activeView === 'leaderboard' ? 'active' : ''}`}
+                  aria-current={activeView === 'leaderboard' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'leaderboard', track: safeTrack })}
+                  {...railTipProps('Leaderboard')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                  </svg>
+                  <span className="lu-quick-label">Peringkat</span>
+                </a>
+
+                <a
+                  href={buildPathForView('timeline')}
+                  className={`lu-quick-tile ${activeView === 'timeline' ? 'active' : ''}`}
+                  aria-current={activeView === 'timeline' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+                  {...railTipProps('Jadwal 2026')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  <span className="lu-quick-label">Jadwal</span>
+                </a>
+
+                <a
+                  href={buildPathForView('blog')}
+                  className={`lu-quick-tile ${activeView === 'blog' ? 'active' : ''}`}
+                  aria-current={activeView === 'blog' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+                  {...railTipProps('Blog & Playbook')}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  </svg>
+                  <span className="lu-quick-label">Blog</span>
+                </a>
+              </nav>
 
               {isSuperadmin && (
                 <div className="lu-sidebar-group">
@@ -1383,271 +1287,195 @@ export function TopBar({
                 </a>
               )}
 
-              {isVip ? (
-                <>
-                  <div className="lu-sidebar-group">
-                    <div className="lu-sidebar-label">Menu Utama</div>
-                    <nav className="lu-sidebar-nav" aria-label="Menu utama mobile">
-                      <a
-                        href={buildPathForView('progress')}
-                        className={`lu-sidebar-link ${activeView === 'progress' ? 'active' : ''}`}
-                        aria-current={activeView === 'progress' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                          <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                          <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                          <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                        </svg>
-                        <span>Dashboard</span>
-                      </a>
+              <div className="lu-sidebar-group">
+                <nav className="lu-sidebar-nav" aria-label="Menu utama mobile">
+                  <a
+                    href={buildPathForView('progress')}
+                    className={`lu-sidebar-link ${activeView === 'progress' ? 'active' : ''}`}
+                    aria-current={activeView === 'progress' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                    </svg>
+                    <span>Dashboard</span>
+                  </a>
 
-                      <a
-                        href={buildPathForView('tryout')}
-                        className={`lu-sidebar-link ${activeView === 'tryout' ? 'active' : ''}`}
-                        aria-current={activeView === 'tryout' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'tryout', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                          <polyline points="14 2 14 8 20 8" />
-                          <line x1="9" y1="13" x2="15" y2="13" />
-                          <line x1="9" y1="17" x2="13" y2="17" />
-                        </svg>
-                        <span>Try Out</span>
-                      </a>
+                  <a
+                    href={buildPathForView('tryout')}
+                    className={`lu-sidebar-link ${activeView === 'tryout' ? 'active' : ''}`}
+                    aria-current={activeView === 'tryout' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'tryout', track: safeTrack })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                      <line x1="9" y1="13" x2="15" y2="13" />
+                      <line x1="9" y1="17" x2="13" y2="17" />
+                    </svg>
+                    <span>Try Out</span>
+                  </a>
 
-                      <a
-                        href={buildPathForView('practice')}
-                        className={`lu-sidebar-link ${activeView === 'practice' ? 'active' : ''}`}
-                        aria-current={activeView === 'practice' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'practice', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                        </svg>
-                        <span>Latihan</span>
-                      </a>
+                  <a
+                    href={buildPathForView('practice')}
+                    className={`lu-sidebar-link ${activeView === 'practice' ? 'active' : ''}`}
+                    aria-current={activeView === 'practice' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'practice', track: safeTrack })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                    <span>Latihan</span>
+                  </a>
 
-                      <a
-                        href={buildPathForView('iqtest')}
-                        className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
-                        aria-current={activeView === 'iqtest' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
-                          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
-                        </svg>
-                        <span>Tes IQ</span>
-                      </a>
+                  <a
+                    href={buildPathForView('iqtest')}
+                    className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
+                    aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                      <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                    </svg>
+                    <span>Tes IQ</span>
+                  </a>
 
-                      <a
-                        href={buildPathForView('analytics')}
-                        className={`lu-sidebar-link ${activeView === 'analytics' ? 'active' : ''}`}
-                        aria-current={activeView === 'analytics' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'analytics', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <line x1="18" y1="20" x2="18" y2="10" />
-                          <line x1="12" y1="20" x2="12" y2="4" />
-                          <line x1="6" y1="20" x2="6" y2="14" />
-                        </svg>
-                        <span>Analisis</span>
-                      </a>
+                  <a
+                    href={buildPathForView('formations')}
+                    className={`lu-sidebar-link ${activeView === 'formations' ? 'active' : ''}`}
+                    aria-current={activeView === 'formations' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                    </svg>
+                    <span>Formasi</span>
+                  </a>
 
-                      <a
-                        href={buildPathForView('leaderboard')}
-                        className={`lu-sidebar-link ${activeView === 'leaderboard' ? 'active' : ''}`}
-                        aria-current={activeView === 'leaderboard' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'leaderboard', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                          <path d="M4 22h16" />
-                          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-                          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-                          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                        </svg>
-                        <span>Leaderboard</span>
-                      </a>
+                  <a
+                    href={buildPathForView('salary')}
+                    className={`lu-sidebar-link ${activeView === 'salary' ? 'active' : ''}`}
+                    aria-current={activeView === 'salary' ? 'page' : undefined}
+                    onClick={(e) => handleLinkClick(e, { view: 'salary', track: 'CPNS' })}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="4" y="2" width="16" height="20" rx="2" />
+                      <line x1="8" y1="6" x2="16" y2="6" />
+                      <line x1="8" y1="11" x2="10" y2="11" />
+                      <line x1="14" y1="11" x2="16" y2="11" />
+                      <line x1="8" y1="15" x2="10" y2="15" />
+                      <line x1="14" y1="15" x2="16" y2="15" />
+                      <line x1="8" y1="19" x2="16" y2="19" />
+                    </svg>
+                    <span>Kalkulator Gaji</span>
+                  </a>
+                </nav>
+              </div>
 
-                      <a
-                        href={buildPathForView('formations')}
-                        className={`lu-sidebar-link ${activeView === 'formations' ? 'active' : ''}`}
-                        aria-current={activeView === 'formations' ? 'page' : undefined}
-                        onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <circle cx="12" cy="12" r="10" />
-                          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-                        </svg>
-                        <span>Formasi</span>
-                      </a>
-                    </nav>
-                  </div>
+              <div className="lu-sidebar-divider" />
 
-                  <div className="lu-sidebar-divider" />
+              <nav
+                className="lu-sidebar-quickbox"
+                aria-label="Menu cepat mobile"
+                data-testid="mobile-sidebar-quickbox"
+              >
+                <a
+                  href={buildPathForView('materials')}
+                  className={`lu-quick-tile ${activeView === 'materials' ? 'active' : ''}`}
+                  aria-current={activeView === 'materials' ? 'page' : undefined}
+                  onClick={(e) =>
+                    handleLinkClick(e, {
+                      view: 'materials',
+                      track: safeTrack,
+                      materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
+                    })
+                  }
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                  <span className="lu-quick-label">Materi</span>
+                </a>
 
-                  <div className="lu-sidebar-group">
-                    <div className="lu-sidebar-label">Referensi &amp; Panduan</div>
-                    <nav className="lu-sidebar-nav" aria-label="Menu referensi mobile">
-                      <a
-                        href={buildPathForView('salary')}
-                        className={`lu-sidebar-link ${activeView === 'salary' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'salary', track: 'CPNS' })}
-                      >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="4" y="2" width="16" height="20" rx="2" />
-                          <line x1="8" y1="6" x2="16" y2="6" />
-                          <line x1="8" y1="11" x2="10" y2="11" />
-                          <line x1="14" y1="11" x2="16" y2="11" />
-                          <line x1="8" y1="15" x2="16" y2="15" />
-                        </svg>
-                        <span>Kalkulator Gaji</span>
-                      </a>
+                <a
+                  href={buildPathForView('mnemonics')}
+                  className={`lu-quick-tile ${activeView === 'mnemonics' ? 'active' : ''}`}
+                  aria-current={activeView === 'mnemonics' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 18h6" />
+                    <path d="M10 22h4" />
+                    <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+                  </svg>
+                  <span className="lu-quick-label">Rumus</span>
+                </a>
 
-                      <a
-                        href={buildPathForView('materials')}
-                        className={`lu-sidebar-link ${activeView === 'materials' ? 'active' : ''}`}
-                        onClick={(e) =>
-                          handleLinkClick(e, {
-                            view: 'materials',
-                            track: safeTrack,
-                            materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
-                          })
-                        }
-                      >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                        </svg>
-                        <span>Materi</span>
-                      </a>
+                <a
+                  href={buildPathForView('analytics')}
+                  className={`lu-quick-tile ${activeView === 'analytics' ? 'active' : ''}`}
+                  aria-current={activeView === 'analytics' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'analytics', track: safeTrack })}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg>
+                  <span className="lu-quick-label">Analisis</span>
+                </a>
 
-                      <a
-                        href={buildPathForView('mnemonics')}
-                        className={`lu-sidebar-link ${activeView === 'mnemonics' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'mnemonics', track: safeTrack })}
-                      >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M9 18h6" />
-                          <path d="M10 22h4" />
-                          <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
-                        </svg>
-                        <span>Rumus Cepat</span>
-                      </a>
+                <a
+                  href={buildPathForView('leaderboard')}
+                  className={`lu-quick-tile ${activeView === 'leaderboard' ? 'active' : ''}`}
+                  aria-current={activeView === 'leaderboard' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'leaderboard', track: safeTrack })}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                  </svg>
+                  <span className="lu-quick-label">Peringkat</span>
+                </a>
 
-                      <a
-                        href={buildPathForView('timeline')}
-                        className={`lu-sidebar-link ${activeView === 'timeline' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
-                      >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                          <line x1="16" y1="2" x2="16" y2="6" />
-                          <line x1="8" y1="2" x2="8" y2="6" />
-                          <line x1="3" y1="10" x2="21" y2="10" />
-                        </svg>
-                        <span>Jadwal 2026</span>
-                      </a>
+                <a
+                  href={buildPathForView('timeline')}
+                  className={`lu-quick-tile ${activeView === 'timeline' ? 'active' : ''}`}
+                  aria-current={activeView === 'timeline' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  <span className="lu-quick-label">Jadwal</span>
+                </a>
 
-                      <a
-                        href={buildPathForView('blog')}
-                        className={`lu-sidebar-link ${activeView === 'blog' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
-                      >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                        </svg>
-                        <span>Blog &amp; Playbook</span>
-                      </a>
-                    </nav>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="lu-sidebar-group">
-                    <div className="lu-sidebar-label">Menu</div>
-                    <nav className="lu-sidebar-nav" aria-label="Menu publik mobile">
-                      <a
-                        href={buildPathForView('dashboard')}
-                        className={`lu-sidebar-link ${activeView === 'dashboard' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                          <polyline points="9 22 9 12 15 12 15 22" />
-                        </svg>
-                        <span>Beranda</span>
-                      </a>
-                      <a
-                        href={buildPathForView('iqtest')}
-                        className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
-                          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
-                        </svg>
-                        <span>Tes IQ</span>
-                      </a>
-                      <a
-                        href={buildPathForView('formations')}
-                        className={`lu-sidebar-link ${activeView === 'formations' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <circle cx="12" cy="12" r="10" />
-                          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-                        </svg>
-                        <span>Formasi</span>
-                      </a>
-                      <a
-                        href={buildPathForView('salary')}
-                        className={`lu-sidebar-link ${activeView === 'salary' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'salary', track: 'CPNS' })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="4" y="2" width="16" height="20" rx="2" />
-                          <line x1="8" y1="6" x2="16" y2="6" />
-                          <line x1="8" y1="11" x2="10" y2="11" />
-                          <line x1="14" y1="11" x2="16" y2="11" />
-                          <line x1="8" y1="15" x2="16" y2="15" />
-                        </svg>
-                        <span>Kalkulator Gaji</span>
-                      </a>
-                      <a
-                        href={buildPathForView('timeline')}
-                        className={`lu-sidebar-link ${activeView === 'timeline' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                          <line x1="16" y1="2" x2="16" y2="6" />
-                          <line x1="8" y1="2" x2="8" y2="6" />
-                          <line x1="3" y1="10" x2="21" y2="10" />
-                        </svg>
-                        <span>Jadwal 2026</span>
-                      </a>
-                      <a
-                        href={buildPathForView('blog')}
-                        className={`lu-sidebar-link ${activeView === 'blog' ? 'active' : ''}`}
-                        onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                        </svg>
-                        <span>Blog &amp; Playbook</span>
-                      </a>
-                    </nav>
-                  </div>
-                </>
-              )}
+                <a
+                  href={buildPathForView('blog')}
+                  className={`lu-quick-tile ${activeView === 'blog' ? 'active' : ''}`}
+                  aria-current={activeView === 'blog' ? 'page' : undefined}
+                  onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  </svg>
+                  <span className="lu-quick-label">Blog</span>
+                </a>
+              </nav>
 
               {isSuperadmin && (
                 <>

@@ -3,6 +3,7 @@ import { AuthModal, type AuthGateContext } from './components/AuthModal';
 import { ExamLaunchConfirmModal } from './components/ExamLaunchConfirmModal';
 import { ThreeLoadingScreen } from './components/ThreeLoadingScreen';
 import { TopBar, type DropdownNavTarget, type MaterialGroupPreset } from './components/TopBar';
+import { VipPreviewGateView, type VipPreviewView } from './components/VipPreviewGateView';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { TOEFL_STARTER_QUESTIONS } from './data/toeflQuestions';
 import {
@@ -139,6 +140,16 @@ const VIEW_TO_FEATURE_GATE: Partial<Record<AppView, GatedFeatureKey>> = {
   bank: 'bank_manager',
   import: 'import_questions',
 };
+
+const VIP_PREVIEW_VIEWS: ReadonlySet<AppView> = new Set<AppView>([
+  'progress',
+  'tryout',
+  'practice',
+  'analytics',
+  'leaderboard',
+  'materials',
+  'mnemonics',
+]);
 
 function readStringArray(key: string): string[] {
   try {
@@ -373,6 +384,9 @@ export function App() {
       if (!decision.allowed) {
         if (decision.reason === 'PROFILE_INCOMPLETE') {
           navigateToView('onboarding', { replace: true });
+        } else if (decision.reason === 'LOGIN_REQUIRED' && VIP_PREVIEW_VIEWS.has(activeView)) {
+          // Guests stay on the VIP view to see the KartASN-style blurred preview + Google Login card
+          return;
         } else {
           navigateToView('dashboard', { replace: true });
           handleAccessDenied(decision);
@@ -732,6 +746,11 @@ export function App() {
     if (gate) {
       const decision = evaluateFeatureAccess(gate, user);
       if (!decision.allowed) {
+        if (decision.reason === 'LOGIN_REQUIRED' && VIP_PREVIEW_VIEWS.has(target.view)) {
+          // Let guests land on the page and view the blurred VIP preview + Google Login card
+          navigateToView(target.view, { blogSlug: null });
+          return;
+        }
         handleAccessDenied(decision);
         return;
       }
@@ -977,6 +996,17 @@ export function App() {
                   navigateToView(view);
                 }
               }}
+            />
+          )}
+
+          {!user && VIP_PREVIEW_VIEWS.has(activeView) && (
+            <VipPreviewGateView
+              view={activeView as VipPreviewView}
+              onLogin={(ctx) => {
+                setAuthGateContext(ctx);
+                setAuthModalOpen(true);
+              }}
+              onStartFreeTryout={launchDefaultFreeTryout}
             />
           )}
 
