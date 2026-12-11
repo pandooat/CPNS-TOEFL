@@ -788,26 +788,22 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
       IQ_AGE_GROUPS.find((a) => a.id === selectedAgeGroup) ?? IQ_AGE_GROUPS[1];
 
     return (
-      <section className="iq-shell" aria-label="Tes IQ Psikometri Real">
+      <section className="iq-shell" aria-label="Tes IQ Psikometri">
         {/* Hero */}
         <header className="iq-hero-card">
-          <div className="iq-hero-top">
-            <span className="iq-pill-badge iq-pill-blue">PSIKOMETRI REAL · SD = 15</span>
-            <span className="iq-pill-badge iq-pill-emerald">83 SOAL VISUAL &amp; NUMERIK TERVERIFIKASI</span>
+          <div className="iq-hero-meta mono">
+            Norma Mean 100 · SD 15 · 83 soal
           </div>
-          <h1 className="iq-hero-title">Tes IQ Psikometri Real (Raven / Mensa &amp; CFIT-IST)</h1>
+          <h1 className="iq-hero-title">Tes IQ Psikometri</h1>
           <p className="iq-hero-desc">
-            Dirancang mengikuti standar psikometri internasional (<strong>norma deviasi Mean 100 · SD 15</strong>,
-            pembobotan kesulitan progresif, koreksi tebakan acak, dan timer ketat tanpa jeda) — lengkap dengan{' '}
-            <strong>Kurva Bel populasi</strong>, <strong>Radar 4 Dimensi Kognitif</strong>,{' '}
-            <strong>Kartu Hasil PNG</strong>, serta <strong>pembahasan pola visual terstruktur</strong>.
+            Pilih mode Raven / Mensa atau Baterai CFIT + IST dengan batas waktu ketat. Hasil langsung disertai Kurva Bel dan pembahasan pola.
           </p>
 
           {/* Age Group Calibration Selector */}
           <div className="iq-age-panel">
             <div className="iq-age-head">
-              <strong>Kalibrasi Kelompok Usia (Opsional · Standar Mensa Norway / WAIS)</strong>
-              <span className="iq-age-note">{selectedAgeMeta.normNote}</span>
+              <strong>Usia peserta (tahun)</strong>
+              <span className="iq-age-note mono">{selectedAgeMeta.normNote}</span>
             </div>
             <div className="iq-age-pills" role="radiogroup" aria-label="Pilih kelompok usia norma IQ">
               {IQ_AGE_GROUPS.map((grp) => (
@@ -831,29 +827,29 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           {/* Mode 1: Raven / Mensa */}
           <article className="iq-mode-card iq-mode-card-primary">
             <div className="iq-mode-card-top">
-              <span className="iq-pill-badge iq-pill-emerald">GRATIS TANPA LOGIN</span>
-              <span className="iq-mode-tag mono">MODE 1 · FLUID IQ (Gf)</span>
+              <span className="iq-pill-badge iq-pill-emerald">Gratis tanpa login</span>
+              <span className="iq-mode-tag mono">Mode 1 · Fluid IQ</span>
             </div>
-            <h2 className="iq-mode-title">Raven / Mensa Norway Style</h2>
+            <h2 className="iq-mode-title">Raven / Mensa</h2>
             <p className="iq-mode-desc">
-              Tes penalaran fluida non-verbal murni bebas bias bahasa &amp; budaya. 35 matriks visual 3×3 berjenjang dari pola dasar hingga operasi XOR &amp; modular level <strong>Mensa Ceiling</strong>.
+              35 matriks visual 3×3 non-verbal dengan tingkat kesulitan bertahap sampai level Mensa.
             </p>
             <dl className="iq-mode-specs">
               <div>
-                <dt>Jumlah Soal</dt>
-                <dd className="mono">35 Matriks 3×3</dd>
+                <dt>Soal</dt>
+                <dd className="mono">35 matriks 3×3</dd>
               </div>
               <div>
-                <dt>Opsi Jawaban</dt>
-                <dd className="mono">6 Opsi (A–F)</dd>
+                <dt>Opsi</dt>
+                <dd className="mono">6 opsi (A–F)</dd>
               </div>
               <div>
-                <dt>Batas Waktu</dt>
-                <dd className="mono">25 Menit Ketat</dd>
+                <dt>Waktu</dt>
+                <dd className="mono">25 menit ketat</dd>
               </div>
               <div>
-                <dt>Rentang Norma</dt>
-                <dd className="mono">IQ 75–145 (SD 15)</dd>
+                <dt>Skala</dt>
+                <dd className="mono">IQ 75–145</dd>
               </div>
             </dl>
             <button
@@ -861,7 +857,7 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
               className="btn btn-primary iq-start-btn"
               onClick={() => handleLaunchMode('raven_mensa')}
             >
-              Mulai Tes Raven / Mensa (25 Menit)
+              Mulai Raven / Mensa
             </button>
           </article>
 
@@ -869,23 +865,23 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           <article className="iq-mode-card">
             <div className="iq-mode-card-top">
               {isVip ? (
-                <span className="iq-pill-badge iq-pill-blue">Terbuka · Akun VIP</span>
+                <span className="iq-pill-badge iq-pill-blue">Terbuka · VIP</span>
               ) : (
                 <span className="iq-pill-badge iq-pill-amber">
-                  <LockIcon size={12} /> Login Google Gratis
+                  <LockIcon size={12} /> Login Google gratis
                 </span>
               )}
-              <span className="iq-mode-tag mono">Mode 2 · 4 Subtes</span>
+              <span className="iq-mode-tag mono">Mode 2 · 4 subtes</span>
             </div>
-            <h2 className="iq-mode-title">Baterai Kognitif Lengkap (CFIT + IST)</h2>
+            <h2 className="iq-mode-title">Baterai CFIT + IST</h2>
             <p className="iq-mode-desc">
-              Asesmen multi-dimensi dengan 4 subtes berbatas waktu terpisah yang mengunci otomatis saat waktu habis, menghasilkan <strong>IQ Komposit</strong>, <strong>Radar 4 Dimensi</strong>, dan <strong>Kartu Profil PNG</strong>.
+              4 subtes berbatas waktu terpisah yang menghasilkan IQ komposit dan Radar 4 dimensi.
             </p>
             <ul className="iq-subtest-preview-list">
               {CFIT_IST_SUBTESTS.map((sub) => (
                 <li key={sub.id}>
                   <span>
-                    <strong>{sub.order}. {sub.shortTitle}</strong> · {sub.cognitiveDomain}
+                    <strong>{sub.order}. {sub.shortTitle}</strong>
                   </span>
                   <span className="mono iq-subtest-meta-pill">
                     {sub.questionCount} soal · {sub.durationSec / 60} mnt
@@ -899,57 +895,62 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
               onClick={() => handleLaunchMode('cfit_ist')}
             >
               {isVip
-                ? 'Mulai Baterai Lengkap (48 Soal · ~28 Menit)'
-                : 'Masuk Google untuk Buka Baterai Lengkap'}
+                ? 'Mulai Baterai Lengkap (28 mnt)'
+                : 'Masuk Google untuk Buka'}
             </button>
           </article>
         </div>
 
-        {/* Psychometric Scale Reference */}
-        <section className="iq-norm-card" aria-label="Tabel klasifikasi skor deviasi IQ">
-          <div className="iq-norm-head">
-            <h3>Skala Norma Deviasi Psikometri (Mean 100 · SD = 15)</h3>
-            <span className="iq-norm-sub">Mengacu konvensi Wechsler (WAIS) &amp; Mensa International</span>
+        {/* Collapsible Psychometric Scale Reference */}
+        <details className="iq-norm-card iq-norm-details">
+          <summary className="iq-norm-summary">
+            <div>
+              <strong>Skala norma IQ (Mean 100 · SD 15)</strong>
+              <span className="iq-norm-sub">Rentang skor 75–145 &amp; catatan kalibrasi</span>
+            </div>
+            <span className="iq-details-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div className="iq-norm-body">
+            <div className="iq-norm-bands">
+              <div className="iq-norm-band">
+                <strong className="mono">75 – 89</strong>
+                <span>Rata-rata bawah</span>
+                <small>Persentil 5–24%</small>
+              </div>
+              <div className="iq-norm-band iq-norm-band-mid">
+                <strong className="mono">90 – 109</strong>
+                <span>Rata-rata</span>
+                <small>~50% populasi</small>
+              </div>
+              <div className="iq-norm-band">
+                <strong className="mono">110 – 119</strong>
+                <span>Di atas rata-rata</span>
+                <small>Persentil 75–90%</small>
+              </div>
+              <div className="iq-norm-band">
+                <strong className="mono">120 – 129</strong>
+                <span>Superior</span>
+                <small>Top 9%–2%</small>
+              </div>
+              <div className="iq-norm-band iq-norm-band-mensa">
+                <strong className="mono">130 – 145</strong>
+                <span>Gifted · Mensa</span>
+                <small>Top 2% (≥98%)</small>
+              </div>
+            </div>
+            <p className="iq-disclaimer-inline">
+              Menebak acak jatuh di kisaran IQ 75–82. Hasil ini adalah estimasi latihan mandiri, bukan pengganti pemeriksaan klinis psikolog HIMPSI.
+            </p>
           </div>
-          <div className="iq-norm-bands">
-            <div className="iq-norm-band">
-              <strong className="mono">75 – 89</strong>
-              <span>Rata-Rata Bawah</span>
-              <small>Persentil 5 – 24%</small>
-            </div>
-            <div className="iq-norm-band iq-norm-band-mid">
-              <strong className="mono">90 – 109</strong>
-              <span>Rata-Rata Populasi</span>
-              <small>~50% populasi dewasa</small>
-            </div>
-            <div className="iq-norm-band">
-              <strong className="mono">110 – 119</strong>
-              <span>Di Atas Rata-Rata</span>
-              <small>Persentil 75 – 90%</small>
-            </div>
-            <div className="iq-norm-band">
-              <strong className="mono">120 – 129</strong>
-              <span>Superior</span>
-              <small>Top 9% – 2%</small>
-            </div>
-            <div className="iq-norm-band iq-norm-band-mensa">
-              <strong className="mono">130 – 145</strong>
-              <span>Gifted · Ambang Mensa</span>
-              <small>Top 2% (≥ Persentil 98)</small>
-            </div>
-          </div>
-          <p className="iq-disclaimer-inline">
-            <strong>Transparansi Psikometri:</strong> Skor di atas tidak digelembungkan secara artifisial (menebak acak akan jatuh di kisaran IQ 75–82). Instrumen ini adalah estimasi psikometrik terkalibrasi untuk evaluasi diri &amp; latihan penalaran, bukan pengganti pemeriksaan klinis psikolog berlisensi (HIMPSI).
-          </p>
-        </section>
+        </details>
 
         {/* Attempt History */}
         {history.length > 0 && (
           <section className="iq-history-card" aria-label="Riwayat hasil tes IQ">
             <div className="iq-norm-head">
-              <h3>Riwayat Tes IQ Anda ({history.length})</h3>
+              <h3>Riwayat Tes ({history.length})</h3>
               <span className="iq-norm-sub">
-                Percobaan #1 ditandai sebagai Baseline Murni untuk menjaga transparansi terhadap efek hafalan.
+                Percobaan #1 ditandai sebagai baseline.
               </span>
             </div>
             <div className="iq-history-list">
@@ -1010,7 +1011,7 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           <div className="iq-hero-top">
             <span className="iq-pill-badge iq-pill-blue">{activeSubtestMeta.code}</span>
             <span className="iq-pill-badge iq-pill-slate">
-              NORMA USIA {selectedAgeGroup} TH · SD = 15
+              Usia {selectedAgeGroup} th · SD 15
             </span>
           </div>
           <h1 className="iq-briefing-title">{activeSubtestMeta.title}</h1>
@@ -1018,34 +1019,34 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
 
           <div className="iq-briefing-metrics">
             <div className="iq-briefing-stat">
-              <span>Jumlah Soal</span>
-              <strong className="mono">{activeSubtestMeta.questionCount} Soal</strong>
+              <span>Soal</span>
+              <strong className="mono">{activeSubtestMeta.questionCount} soal</strong>
             </div>
             <div className="iq-briefing-stat">
-              <span>Batas Waktu Ketat</span>
-              <strong className="mono">{Math.round(activeSubtestMeta.durationSec / 60)} Menit</strong>
+              <span>Waktu</span>
+              <strong className="mono">{Math.round(activeSubtestMeta.durationSec / 60)} menit</strong>
             </div>
             <div className="iq-briefing-stat">
-              <span>Opsi Jawaban</span>
+              <span>Opsi</span>
               <strong className="mono">
-                {activeMode === 'raven_mensa' ? '6 Opsi (A–F)' : '5 Opsi (A–E)'}
+                {activeMode === 'raven_mensa' ? 'A–F (6)' : 'A–E (5)'}
               </strong>
             </div>
           </div>
 
           <div className="iq-briefing-box">
-            <h3>Cara Mengerjakan</h3>
+            <h3>Aturan singkat</h3>
             <p>{activeSubtestMeta.instruction}</p>
             <ul>
-              <li>Timer berjalan mundur secara <strong>ketat tanpa tombol jeda (pause)</strong> seperti tes psikometri sungguhan.</li>
-              <li>Tidak ada pengurangan poin untuk jawaban salah—jawablah seluruh soal yang mampu Anda analisis.</li>
+              <li>Timer berjalan mundur tanpa jeda.</li>
+              <li>Jawaban salah tidak mengurangi poin.</li>
               {isBattery && (
                 <li>
-                  Saat waktu subtes ini habis atau Anda menekan <strong>Selesaikan Subtes</strong>, sistem otomatis mengunci subtes ini dan melanjutkan ke subtes berikutnya.
+                  Subtes terkunci otomatis saat waktu habis atau setelah selesai, lalu lanjut ke subtes berikutnya.
                 </li>
               )}
               <li>
-                Anda dapat memakai tombol keyboard <code>A–{activeMode === 'raven_mensa' ? 'F' : 'E'}</code>, panah <code>← →</code>, <code>{activeMode === 'raven_mensa' ? 'R' : 'F'}</code> untuk tandai ragu, dan <code>M</code> untuk peta soal.
+                Pintasan keyboard: <code>A–{activeMode === 'raven_mensa' ? 'F' : 'E'}</code>, panah <code>← →</code>, <code>{activeMode === 'raven_mensa' ? 'R' : 'F'}</code> tandai ragu, <code>M</code> peta soal.
               </li>
             </ul>
           </div>
@@ -1693,15 +1694,16 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
           )}
         </div>
 
-        {/* Honest Methodology & Disclaimer */}
-        <div className="iq-methodology-box">
-          <strong>Metodologi &amp; Catatan Psikometri:</strong> Skor dihitung menggunakan pembobotan
-          tingkat kesulitan progresif (bobot 1,0 pada soal dasar hingga 2,45 pada level Mensa Ceiling),
-          koreksi peluang tebakan acak ({activeResult.mode === 'raven_mensa' ? '16,7%' : '20%'}), dan
-          penyesuaian norma kelompok usia <code>{summary.ageGroup}</code> (+{summary.ageAdjustmentApplied}{' '}
-          poin) ke skala deviasi <strong>Mean 100 · SD 15</strong>. Hasil ini adalah estimasi psikometrik
-          mandiri dan bukan pengganti sertifikat pemeriksaan klinis oleh psikolog HIMPSI.
-        </div>
+        {/* Collapsible Methodology & Disclaimer */}
+        <details className="iq-methodology-box iq-methodology-details">
+          <summary className="iq-methodology-summary">
+            <span>Metodologi perhitungan skor (Mean 100 · SD 15)</span>
+            <span className="iq-details-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <p className="iq-methodology-body">
+            Skor dihitung dengan bobot kesulitan progresif (1,0–2,45), koreksi tebakan acak ({activeResult.mode === 'raven_mensa' ? '16,7%' : '20%'}), dan penyesuaian norma usia <code>{summary.ageGroup}</code> (+{summary.ageAdjustmentApplied} poin). Hasil ini adalah estimasi latihan mandiri, bukan pengganti pemeriksaan klinis psikolog HIMPSI.
+          </p>
+        </details>
 
         {/* ================================================================
             WELL-FORMATTED VISUAL PEMBAHASAN SUITE
@@ -1709,9 +1711,9 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
         <section className="iq-review-section" aria-label="Pembahasan pola visual tiap soal">
           <div className="iq-review-head">
             <div>
-              <h2>Pembahasan Pola Visual Terstruktur ({allModeQuestions.length} Soal)</h2>
+              <h2>Pembahasan Soal ({allModeQuestions.length})</h2>
               <p>
-                Setiap soal menampilkan diagram solusi yang sudah dilengkapi, perbandingan jawaban Anda vs kunci benar, serta langkah analisis kaidah pola secara sistematis.
+                Bandingkan jawabanmu dengan kunci dan aturan pola tiap soal.
               </p>
             </div>
             <div className="iq-review-filters">
@@ -1914,7 +1916,7 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
                       {/* Right: Well-Formatted Rule Breakdown */}
                       <div className="iq-review-steps-col">
                         <div className="iq-rule-summary-box">
-                          <span className="iq-rule-tag">INTI KAIDAH POLA</span>
+                          <span className="iq-rule-tag">Aturan pola</span>
                           <p>{q.ruleSummary}</p>
                         </div>
 

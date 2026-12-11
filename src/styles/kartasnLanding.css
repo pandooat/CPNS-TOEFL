@@ -715,8 +715,8 @@
 
 /* 4-Column Editorial Stats Strip (KartASN style) */
 .klp-kpi-strip {
-  margin-top: 44px;
-  padding-top: 28px;
+  margin: 44px 0 0;
+  padding: 28px 0 0;
   border-top: 1px solid rgba(15, 23, 42, 0.1);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -726,11 +726,16 @@
 .klp-kpi-item {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
+  min-width: 0;
 }
 
 .klp-kpi-num {
+  margin: 0;
+  padding: 0;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: clamp(26px, 2.8vw, 34px);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -739,6 +744,7 @@
 }
 
 .klp-kpi-label {
+  margin: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink-secondary);
@@ -965,6 +971,8 @@
   display: grid;
   align-content: start;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .klp-bab-step + .klp-bab-step {
@@ -1041,6 +1049,9 @@
 .klp-bab-visual-inline {
   margin-top: 8px;
   padding: 16px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   border-radius: 22px;
   background:
     radial-gradient(circle at 90% 10%, rgba(230, 240, 0, 0.18), transparent 45%),
@@ -1055,6 +1066,9 @@
 }
 
 .klp-stage-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #ffffff;
   border-radius: 20px;
   border: 1px solid rgba(15, 23, 42, 0.09);
@@ -1852,6 +1866,26 @@
   .klp-footer-top {
     grid-template-columns: 1fr;
   }
+
+  .klp-hero-grid > *,
+  .klp-coba-grid > *,
+  .klp-dark-split > *,
+  .klp-split-row > *,
+  .klp-gradient-inner > *,
+  .klp-faq-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .klp-bab-visual-inline {
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .klp-stage-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
 }
 
 /* ==================== Interactive Widgets Polish (Upgrade v2) ==================== */
@@ -2027,6 +2061,9 @@
 /* 03 TKP Interactive Rows */
 .klp-tkp-row {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   text-align: left;
   display: flex;
   align-items: center;
@@ -2245,6 +2282,11 @@
   gap: 16px;
 }
 
+.klp-iq-side {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
 .klp-iq-matrix {
   display: grid;
   grid-template-columns: repeat(3, 46px);
@@ -2253,6 +2295,7 @@
   border-radius: 14px;
   background: var(--bg-page);
   border: 1px solid rgba(15, 23, 42, 0.1);
+  flex: none;
 }
 
 .klp-iq-cell {
@@ -2380,6 +2423,44 @@
 @media (max-width: 1024px) {
   .klp-unlock-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .klp-tkp-row {
+    align-items: flex-start;
+    padding: 8px 9px;
+  }
+
+  .klp-tkp-text {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+
+  .klp-tkp-meter {
+    display: none;
+  }
+
+  .klp-iq-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .klp-iq-matrix {
+    margin: 0 auto;
+  }
+
+  .klp-iq-side {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .klp-iq-opt {
+    padding: 8px 4px;
+    min-height: 60px;
   }
 }
 

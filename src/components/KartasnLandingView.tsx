@@ -88,7 +88,7 @@ const LANDING_FAQS = [
   },
   {
     q: 'Berapa nilai ambang batas (passing grade) SKD CPNS 2026?',
-    a: 'Untuk jalur kebutuhan umum (KepmenPANRB 674/2026): TWK minimal 65, TIU minimal 80, dan TKP minimal 166. Ketiganya wajib terpenuhi sekaligus—nilai total tinggi tetap gugur jika salah satu subtes di bawah ambang batas.',
+    a: 'Untuk jalur kebutuhan umum (KepmenPANRB 674/2026): TWK minimal 65, TIU minimal 80, dan TKP minimal 166. Ketiganya wajib terpenuhi sekaligus karena nilai total tinggi tetap gugur jika salah satu subtes di bawah ambang batas.',
   },
   {
     q: 'Bagaimana cara kerja simulasi TOEFL ITP di LokaUji?',
@@ -105,6 +105,15 @@ const LANDING_FAQS = [
 ] as const;
 
 const TIMELINE_STEPS = [1, 2, 3, 7, 10, 12];
+
+const TIMELINE_SHORT_LABELS: Record<number, string> = {
+  1: 'Pengumuman Lowongan',
+  2: 'Pendaftaran SSCASN',
+  3: 'Hasil Administrasi',
+  7: 'Pelaksanaan SKD',
+  10: 'Pelaksanaan SKB CAT',
+  12: 'Hasil Integrasi Akhir',
+};
 
 const HERO_DEMO = {
   SKD: {
@@ -1016,7 +1025,7 @@ export function KartasnLandingView({
           </div>
           <h2 className="klp-h2">Tryout 110 soal yang dinilai seperti SKD sungguhan.</h2>
           <p className="klp-lead">
-            Latih ritme pengerjaan 100 menit dengan navigasi soal, tanda ragu-ragu, dan auto-save real-time—lalu bedah skor per subtes.
+            Latih ritme pengerjaan 100 menit dengan navigasi soal, tanda ragu-ragu, dan auto-save otomatis, lalu bedah skor per subtes.
           </p>
 
           {/* Part A: CAT vs Hasil Switcher */}
@@ -1307,7 +1316,7 @@ export function KartasnLandingView({
                   <div className={`klp-verdict ${allSkdPass ? 'pass' : 'fail'}`}>
                     <span>
                       {allSkdPass
-                        ? `✓ Total ${simSkdTotal} — Semua subtes lolos ambang batas!`
+                        ? `✓ Total ${simSkdTotal} · Semua subtes lolos ambang batas`
                         : `✕ Total ${simSkdTotal}, tapi ${failingSubtests.join(', ')}. Gugur.`}
                     </span>
                     <span className="mono" style={{ fontSize: 18 }}>{simSkdTotal}</span>
@@ -1589,7 +1598,9 @@ export function KartasnLandingView({
                 className={`klp-tl-step ${status === 'ACTIVE' ? 'active' : status === 'DONE' ? 'done' : ''}`}
               >
                 <span className="klp-tl-dot" aria-hidden="true" />
-                <div className="klp-tl-title">{stage.title}</div>
+                <div className="klp-tl-title">
+                  {TIMELINE_SHORT_LABELS[stage.step] ?? stage.title}
+                </div>
                 <time className="klp-tl-date">{stage.dateLabel}</time>
               </article>
             ))}
@@ -1629,7 +1640,7 @@ export function KartasnLandingView({
                 <li><span className="klp-check">✓</span> Coba soal contoh interaktif TIU, TWK, TKP &amp; TOEFL</li>
                 <li><span className="klp-check">✓</span> 1× Tryout Akbar Sesi 1 lengkap dengan skor &amp; pembahasan</li>
                 <li><span className="klp-check">✓</span> Katalog keketatan formasi CPNS 2026 &amp; jadwal BKN</li>
-                <li><span className="klp-check">✓</span> Tes IQ Psikometri Real (Raven/Mensa &amp; CFIT-IST)</li>
+                <li><span className="klp-check">✓</span> Tes IQ Psikometri (Raven/Mensa &amp; CFIT-IST)</li>
               </ul>
               <button
                 type="button"

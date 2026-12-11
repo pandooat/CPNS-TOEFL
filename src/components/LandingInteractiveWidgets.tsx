@@ -130,7 +130,7 @@ function LeitnerFlashcardVisual() {
       >
         <div className="klp-flipcard-face">
           <div className="klp-flipcard-eyebrow">
-            {flipped ? 'JAWABAN & JEMBATAN KELEDAI' : 'PERTANYAAN · KETUK UNTUK MEMBALIK'}
+            {flipped ? 'Jawaban & jembatan keledai' : 'Pertanyaan · ketuk untuk membalik'}
           </div>
           <p className="klp-flipcard-text">{flipped ? card.back : card.front}</p>
           <span className="klp-flipcard-hint">
@@ -493,7 +493,7 @@ function TargetAndHeatmapVisual() {
         >
           {CPNS_2026_FORMATIONS.slice(0, 8).map((f) => (
             <option key={f.id} value={f.id}>
-              {f.agencyShort} — {f.roleTitle}
+              {f.agencyShort} · {f.roleTitle}
             </option>
           ))}
         </select>
@@ -735,7 +735,7 @@ export function IqAndToeflInteractiveLab() {
             ))}
           </div>
 
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="klp-iq-side">
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-muted)', marginBottom: 8 }}>
               Pilih pengisi kotak “?”:
             </div>
@@ -769,8 +769,8 @@ export function IqAndToeflInteractiveLab() {
             {iqPick && (
               <p style={{ marginTop: 8, fontSize: 12, lineHeight: 1.45, color: iqPick === 'C' ? 'var(--status-pass)' : 'var(--status-err)', fontWeight: 700 }}>
                 {iqPick === 'C'
-                  ? '✓ Tepat! Tiap baris wajib memuat 3 bentuk & 3 isi warna lengkap → Segitiga Kuning (C).'
-                  : '✕ Kunci C: Tiap baris berisi 1 lingkaran, 1 persegi, 1 segitiga dengan 3 warna berbeda.'}
+                  ? '✓ Tepat. Tiap baris memuat 3 bentuk dan 3 isi warna lengkap: Segitiga Kuning (C).'
+                  : '✕ Kunci C: Tiap baris berisi 1 lingkaran, 1 persegi, dan 1 segitiga dengan 3 warna berbeda.'}
               </p>
             )}
           </div>

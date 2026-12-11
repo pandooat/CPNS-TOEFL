@@ -165,7 +165,7 @@ export const SSCASN_2026_STAGES: SscasnTimelineStage[] = [
   {
     step: 10,
     id: 'pelaksanaan-skb-cat',
-    title: 'Pelaksanaan SKB CAT/SKT CAT/SKTT CAT Metode CAT',
+    title: 'Pelaksanaan SKB Metode CAT',
     dateLabel: '30 Mar – 6 Apr 2027',
     startDate: '2027-03-30',
     endDate: '2027-04-06',
@@ -176,7 +176,7 @@ export const SSCASN_2026_STAGES: SscasnTimelineStage[] = [
   {
     step: 11,
     id: 'pelaksanaan-skb-tambahan',
-    title: 'Pelaksanaan SKB Tambahan/SKT non CAT/SKTT non CAT',
+    title: 'Pelaksanaan SKB Tambahan Non-CAT',
     dateLabel: '3 – 12 Apr 2027',
     startDate: '2027-04-03',
     endDate: '2027-04-12',
@@ -186,7 +186,7 @@ export const SSCASN_2026_STAGES: SscasnTimelineStage[] = [
   {
     step: 12,
     id: 'pengumuman-pra-sanggah-akhir',
-    title: 'Pengumuman Pra Sanggah Hasil Integrasi Akhir',
+    title: 'Pengumuman Hasil Integrasi Akhir (Pra-Sanggah)',
     dateLabel: '15 – 20 Apr 2027',
     startDate: '2027-04-15',
     endDate: '2027-04-20',
