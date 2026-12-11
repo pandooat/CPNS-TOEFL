@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { SSCASN_2026_STAGES, getStageStatus } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
 import type { AppView, ExamLaunchConfig, UniversalQuestion } from '../types/question';
@@ -9,6 +9,7 @@ import {
   type ActiveExamDraft,
 } from '../utils/examDraft';
 import { resolveExplanationVisual } from '../utils/explanationVisualInfer';
+import { buildPathForView } from '../utils/router';
 import { convertToeflSectionScore, formatDuration } from '../utils/scoring';
 import { ExplanationVisualCard } from './ExplanationVisualCard';
 import {
@@ -392,6 +393,13 @@ export function KartasnLandingView({
     }
   };
 
+  const handlePublicLink = (e: ReactMouseEvent<HTMLAnchorElement>, view: AppView) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setMobileNavOpen(false);
+    onNavigateView(view);
+  };
+
   const sampleCorrectLabel = useMemo(() => {
     if (!currentQuestion) return undefined;
     if (currentQuestion.type === 'tkp_weighted') {
@@ -439,13 +447,23 @@ export function KartasnLandingView({
             </span>
           </a>
 
-          <nav className="klp-nav" aria-label="Navigasi landing page">
+          <nav className="klp-nav" aria-label="Navigasi utama">
             <a href="#coba">Coba Soal</a>
-            <a href="#fitur">Fitur</a>
-            <a href="#tryout">Tryout CAT</a>
-            <a href="#formasi">Formasi</a>
-            <a href="#toefl-iq">TOEFL &amp; IQ</a>
-            <a href="#akses">Akses VIP</a>
+            <a href={buildPathForView('formations')} onClick={(e) => handlePublicLink(e, 'formations')}>
+              Formasi
+            </a>
+            <a href={buildPathForView('salary')} onClick={(e) => handlePublicLink(e, 'salary')}>
+              Gaji ASN
+            </a>
+            <a href={buildPathForView('iqtest')} onClick={(e) => handlePublicLink(e, 'iqtest')}>
+              Tes IQ
+            </a>
+            <a href={buildPathForView('timeline')} onClick={(e) => handlePublicLink(e, 'timeline')}>
+              Jadwal
+            </a>
+            <a href={buildPathForView('blog')} onClick={(e) => handlePublicLink(e, 'blog')}>
+              Blog
+            </a>
           </nav>
 
           <div className="klp-header-actions">
@@ -504,11 +522,21 @@ export function KartasnLandingView({
 
         <div className={`klp-mobile-drawer ${mobileNavOpen ? 'open' : ''}`}>
           <a href="#coba" onClick={() => setMobileNavOpen(false)}>Coba 1 Soal</a>
-          <a href="#fitur" onClick={() => setMobileNavOpen(false)}>Fitur Belajar</a>
-          <a href="#tryout" onClick={() => setMobileNavOpen(false)}>Tryout CAT &amp; Passing Grade</a>
-          <a href="#formasi" onClick={() => setMobileNavOpen(false)}>Formasi 2026</a>
-          <a href="#toefl-iq" onClick={() => setMobileNavOpen(false)}>TOEFL ITP &amp; Tes IQ</a>
-          <a href="#akses" onClick={() => setMobileNavOpen(false)}>Akses Gratis vs VIP</a>
+          <a href={buildPathForView('formations')} onClick={(e) => handlePublicLink(e, 'formations')}>
+            Formasi CPNS 2026
+          </a>
+          <a href={buildPathForView('salary')} onClick={(e) => handlePublicLink(e, 'salary')}>
+            Kalkulator Gaji ASN
+          </a>
+          <a href={buildPathForView('iqtest')} onClick={(e) => handlePublicLink(e, 'iqtest')}>
+            Tes IQ Psikometri
+          </a>
+          <a href={buildPathForView('timeline')} onClick={(e) => handlePublicLink(e, 'timeline')}>
+            Jadwal Resmi CPNS 2026
+          </a>
+          <a href={buildPathForView('blog')} onClick={(e) => handlePublicLink(e, 'blog')}>
+            Blog &amp; Playbook
+          </a>
           <div style={{ display: 'flex', gap: 10, paddingTop: 6 }}>
             {isVip ? (
               <button
@@ -1416,10 +1444,10 @@ export function KartasnLandingView({
               </p>
 
               <div className="klp-link-stack">
-                <button
-                  type="button"
+                <a
+                  href={buildPathForView('formations')}
                   className="klp-link-row"
-                  onClick={() => onNavigateView('formations')}
+                  onClick={(e) => handlePublicLink(e, 'formations')}
                 >
                   <span className="klp-row-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1432,11 +1460,11 @@ export function KartasnLandingView({
                     <span>Filter per instansi, jenjang pendidikan, dan syarat TOEFL</span>
                   </span>
                   <span className="klp-row-chevron">→</span>
-                </button>
-                <button
-                  type="button"
+                </a>
+                <a
+                  href={buildPathForView('formations')}
                   className="klp-link-row"
-                  onClick={() => onNavigateView('formations')}
+                  onClick={(e) => handlePublicLink(e, 'formations')}
                 >
                   <span className="klp-row-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1450,11 +1478,11 @@ export function KartasnLandingView({
                     <span>Lihat zona Peluang Besar, Sedang, Ketat, hingga Sangat Ketat</span>
                   </span>
                   <span className="klp-row-chevron">→</span>
-                </button>
-                <button
-                  type="button"
+                </a>
+                <a
+                  href={buildPathForView('salary')}
                   className="klp-link-row"
-                  onClick={() => onNavigateView('salary')}
+                  onClick={(e) => handlePublicLink(e, 'salary')}
                 >
                   <span className="klp-row-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1470,11 +1498,11 @@ export function KartasnLandingView({
                     <span>Hitung take-home pay, tukin 30 instansi, THR &amp; bandingkan 2 instansi</span>
                   </span>
                   <span className="klp-row-chevron">→</span>
-                </button>
-                <button
-                  type="button"
+                </a>
+                <a
+                  href={buildPathForView('blog')}
                   className="klp-link-row"
-                  onClick={() => onNavigateView('blog')}
+                  onClick={(e) => handlePublicLink(e, 'blog')}
                 >
                   <span className="klp-row-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1487,7 +1515,7 @@ export function KartasnLandingView({
                     <span>Panduan anti-TMS &amp; strategi lulus CPNS 1× tes</span>
                   </span>
                   <span className="klp-row-chevron">→</span>
-                </button>
+                </a>
               </div>
             </div>
 
@@ -1531,7 +1559,11 @@ export function KartasnLandingView({
                     </span>
                     <span className="klp-row-chevron">→</span>
                   </button>
-                  <button type="button" className="klp-link-row" onClick={() => onNavigateView('iqtest')}>
+                  <a
+                    href={buildPathForView('iqtest')}
+                    className="klp-link-row"
+                    onClick={(e) => handlePublicLink(e, 'iqtest')}
+                  >
                     <span className="klp-row-icon" aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -1541,11 +1573,11 @@ export function KartasnLandingView({
                       </svg>
                     </span>
                     <span className="klp-row-text">
-                      <strong>Tes IQ Psikometri Real (SD = 15)</strong>
+                      <strong>Tes IQ Psikometri (SD = 15)</strong>
                       <span>Matriks 3×3 Raven/Mensa &amp; Baterai CFIT-IST + Kurva Bel</span>
                     </span>
                     <span className="klp-row-chevron">→</span>
-                  </button>
+                  </a>
                   <button type="button" className="klp-link-row" onClick={() => onNavigateView('leaderboard')}>
                     <span className="klp-row-icon" aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1582,13 +1614,13 @@ export function KartasnLandingView({
               <h2 className="klp-h2">Linimasa CPNS 2026.</h2>
               <p className="klp-lead">Mengacu Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026.</p>
             </div>
-            <button
-              type="button"
+            <a
+              href={buildPathForView('timeline')}
               className="klp-btn klp-btn-subtle klp-btn-sm"
-              onClick={() => onNavigateView('timeline')}
+              onClick={(e) => handlePublicLink(e, 'timeline')}
             >
               Lihat 15 tahapan lengkap &amp; .ics →
-            </button>
+            </a>
           </div>
 
           <div className="klp-timeline-grid">
@@ -1707,13 +1739,13 @@ export function KartasnLandingView({
               <h2 className="klp-h2">Pertanyaan seputar CPNS 2026 &amp; TOEFL ITP.</h2>
               <p className="klp-lead">
                 Masih ingin baca panduan lebih dalam?{' '}
-                <button
-                  type="button"
-                  style={{ background: 'none', border: 0, padding: 0, color: 'var(--brand-blue-ink)', fontWeight: 700, textDecoration: 'underline' }}
-                  onClick={() => onNavigateView('blog')}
+                <a
+                  href={buildPathForView('blog')}
+                  style={{ color: 'var(--brand-blue-ink)', fontWeight: 700, textDecoration: 'underline' }}
+                  onClick={(e) => handlePublicLink(e, 'blog')}
                 >
                   Buka Blog &amp; Playbook LokaUji
-                </button>
+                </a>
                 .
               </p>
             </div>
@@ -1802,18 +1834,18 @@ export function KartasnLandingView({
             <div className="klp-footer-col">
               <h3>Formasi &amp; Data</h3>
               <ul>
-                <li><button type="button" onClick={() => onNavigateView('formations')}>Katalog Formasi 2026</button></li>
-                <li><button type="button" onClick={() => onNavigateView('salary')}>Kalkulator Gaji ASN</button></li>
-                <li><button type="button" onClick={() => onNavigateView('timeline')}>Jadwal Resmi BKN</button></li>
+                <li><a href={buildPathForView('formations')} onClick={(e) => handlePublicLink(e, 'formations')}>Katalog Formasi 2026</a></li>
+                <li><a href={buildPathForView('salary')} onClick={(e) => handlePublicLink(e, 'salary')}>Kalkulator Gaji ASN</a></li>
+                <li><a href={buildPathForView('timeline')} onClick={(e) => handlePublicLink(e, 'timeline')}>Jadwal Resmi BKN</a></li>
                 <li><a href="/api/jadwal/kalender.ics">Unduh Kalender .ics</a></li>
-                <li><button type="button" onClick={() => onNavigateView('blog')}>Blog &amp; Playbook</button></li>
+                <li><a href={buildPathForView('blog')} onClick={(e) => handlePublicLink(e, 'blog')}>Blog &amp; Playbook</a></li>
               </ul>
             </div>
 
             <div className="klp-footer-col">
               <h3>Psikometri &amp; Peringkat</h3>
               <ul>
-                <li><button type="button" onClick={() => onNavigateView('iqtest')}>Tes IQ Psikometri Real</button></li>
+                <li><a href={buildPathForView('iqtest')} onClick={(e) => handlePublicLink(e, 'iqtest')}>Tes IQ Psikometri</a></li>
                 <li><button type="button" onClick={() => onNavigateView('leaderboard')}>Leaderboard Nasional</button></li>
                 <li><button type="button" onClick={() => onNavigateView('analytics')}>Analisis Skor &amp; Heatmap</button></li>
               </ul>
@@ -1838,8 +1870,8 @@ export function KartasnLandingView({
                     {isVip ? 'Dashboard VIP' : needsOnboarding ? 'Lengkapi Profil VIP' : 'Masuk / Daftar VIP'}
                   </button>
                 </li>
-                <li><button type="button" onClick={() => onNavigateView('privacy')}>Kebijakan Privasi</button></li>
-                <li><button type="button" onClick={() => onNavigateView('terms')}>Syarat &amp; Ketentuan</button></li>
+                <li><a href={buildPathForView('privacy')} onClick={(e) => handlePublicLink(e, 'privacy')}>Kebijakan Privasi</a></li>
+                <li><a href={buildPathForView('terms')} onClick={(e) => handlePublicLink(e, 'terms')}>Syarat &amp; Ketentuan</a></li>
               </ul>
             </div>
           </div>

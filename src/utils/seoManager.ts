@@ -318,10 +318,23 @@ export function buildRouteSeoPayload(view: AppView, blogSlug: string | null): Ro
         {
           '@type': 'WebSite',
           '@id': `${SITE_URL}/#website`,
-          name: SITE_NAME,
-          url: SITE_URL,
+          name: 'LokaUji',
+          alternateName: [SITE_NAME, 'cpnstoefl.pages.dev'],
+          url: `${SITE_URL}/`,
           inLanguage: 'id-ID',
           publisher: { '@id': `${SITE_URL}/#organization` },
+        },
+        {
+          '@type': 'ItemList',
+          '@id': `${SITE_URL}/#navigation`,
+          name: 'Navigasi Utama LokaUji',
+          itemListElement: [
+            { '@type': 'SiteNavigationElement', position: 1, name: 'Formasi CPNS 2026', url: `${SITE_URL}/formasi` },
+            { '@type': 'SiteNavigationElement', position: 2, name: 'Kalkulator Gaji ASN', url: `${SITE_URL}/kalkulator-gaji` },
+            { '@type': 'SiteNavigationElement', position: 3, name: 'Tes IQ Psikometri', url: `${SITE_URL}/tes-iq` },
+            { '@type': 'SiteNavigationElement', position: 4, name: 'Jadwal Resmi CPNS 2026', url: `${SITE_URL}/jadwal-cpns` },
+            { '@type': 'SiteNavigationElement', position: 5, name: 'Blog & Playbook CPNS', url: `${SITE_URL}/blog` },
+          ],
         },
         {
           '@type': 'WebApplication',

@@ -633,13 +633,17 @@ export function FormationsVisualHub({ onGoFormations }: { onGoFormations: () => 
           })}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: 12, color: 'var(--ink-muted)' }}>
             <span>Semakin pendek batang = persaingan makin longgar</span>
-            <button
-              type="button"
-              style={{ background: 'none', border: 0, padding: 0, color: 'var(--brand-blue-ink)', fontWeight: 700, cursor: 'pointer' }}
-              onClick={onGoFormations}
+            <a
+              href="/formasi"
+              style={{ color: 'var(--brand-blue-ink)', fontWeight: 700, textDecoration: 'none' }}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onGoFormations();
+              }}
             >
               Buka semua →
-            </button>
+            </a>
           </div>
         </div>
       ) : (
