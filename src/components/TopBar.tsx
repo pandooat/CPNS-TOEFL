@@ -111,11 +111,11 @@ export function TopBar({
   const isVip = isVipMember(user);
   const needsProfile = Boolean(user && !isVip);
   const homeView: AppView = isVip ? 'progress' : 'dashboard';
-  const isVipSidebarShell = Boolean(useDesktopSidebar && isVip && user);
+  const isSidebarShell = Boolean(useDesktopSidebar);
 
   const measureActiveHighlight = useCallback(() => {
     const scrollEl = sidebarScrollRef.current;
-    if (!scrollEl || !isVipSidebarShell) {
+    if (!scrollEl || !isSidebarShell) {
       setHlStyle((prev) => (prev.ready ? { ...prev, ready: false } : prev));
       return;
     }
@@ -133,7 +133,7 @@ export function TopBar({
         ? prev
         : { top, height, ready: true }
     );
-  }, [isVipSidebarShell]);
+  }, [isSidebarShell]);
 
   useLayoutEffect(() => {
     measureActiveHighlight();
@@ -142,7 +142,7 @@ export function TopBar({
     const ro = new ResizeObserver(() => measureActiveHighlight());
     ro.observe(scrollEl);
     return () => ro.disconnect();
-  }, [measureActiveHighlight, activeView, sidebarCollapsed, hasActiveExam, isSuperadmin]);
+  }, [measureActiveHighlight, activeView, sidebarCollapsed, hasActiveExam, isSuperadmin, isVip]);
 
   useEffect(() => {
     if (!sidebarCollapsed) {
@@ -257,7 +257,7 @@ export function TopBar({
 
   return (
     <>
-      {isVipSidebarShell && user && (
+      {isSidebarShell && (
         <>
           <aside
             className={`lu-sidebar ${sidebarCollapsed ? 'is-rail' : ''}`}
@@ -267,12 +267,12 @@ export function TopBar({
           >
             <div className="lu-sidebar-head">
               <a
-                href={buildPathForView('progress')}
+                href={buildPathForView(homeView)}
                 className="brand-wordmark-btn lu-sidebar-brand"
                 style={{ textDecoration: 'none' }}
-                onClick={(e) => handleLinkClick(e, { view: 'progress', track: safeTrack })}
-                title="Dashboard Latihan LokaUji"
-                {...railTipProps('LokaUji — Dashboard')}
+                onClick={(e) => handleLinkClick(e, { view: homeView, track: safeTrack })}
+                title={isVip ? 'Dashboard Latihan LokaUji' : 'Beranda LokaUji'}
+                {...railTipProps(isVip ? 'LokaUji · Dashboard' : 'LokaUji · Beranda')}
               >
                 <span className="brand-mark-square" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -341,6 +341,8 @@ export function TopBar({
                 </a>
               )}
 
+              {isVip ? (
+                <>
               <div className="lu-sidebar-group">
                 <div className="lu-sidebar-label">Menu Utama</div>
                 <nav className="lu-sidebar-nav" aria-label="Navigasi utama desktop">
@@ -540,6 +542,102 @@ export function TopBar({
                   </a>
                 </nav>
               </div>
+                </>
+              ) : (
+                <div className="lu-sidebar-group">
+                  <div className="lu-sidebar-label">Menu</div>
+                  <nav className="lu-sidebar-nav" aria-label="Navigasi publik desktop">
+                    <a
+                      href={buildPathForView('dashboard')}
+                      className={`lu-sidebar-link ${activeView === 'dashboard' ? 'active' : ''}`}
+                      aria-current={activeView === 'dashboard' ? 'page' : undefined}
+                      onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
+                      {...railTipProps('Beranda')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                      </svg>
+                      <span className="lu-sidebar-link-label">Beranda</span>
+                    </a>
+
+                    <a
+                      href={buildPathForView('iqtest')}
+                      className={`lu-sidebar-link ${activeView === 'iqtest' ? 'active' : ''}`}
+                      aria-current={activeView === 'iqtest' ? 'page' : undefined}
+                      onClick={(e) => handleLinkClick(e, { view: 'iqtest', track: safeTrack })}
+                      {...railTipProps('Tes IQ')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                      </svg>
+                      <span className="lu-sidebar-link-label">Tes IQ</span>
+                    </a>
+
+                    <a
+                      href={buildPathForView('formations')}
+                      className={`lu-sidebar-link ${activeView === 'formations' ? 'active' : ''}`}
+                      aria-current={activeView === 'formations' ? 'page' : undefined}
+                      onClick={(e) => handleLinkClick(e, { view: 'formations', track: 'CPNS' })}
+                      {...railTipProps('Formasi 2026')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                      </svg>
+                      <span className="lu-sidebar-link-label">Formasi</span>
+                    </a>
+
+                    <a
+                      href={buildPathForView('salary')}
+                      className={`lu-sidebar-link ${activeView === 'salary' ? 'active' : ''}`}
+                      aria-current={activeView === 'salary' ? 'page' : undefined}
+                      onClick={(e) => handleLinkClick(e, { view: 'salary', track: 'CPNS' })}
+                      {...railTipProps('Kalkulator Gaji')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="4" y="2" width="16" height="20" rx="2" />
+                        <line x1="8" y1="6" x2="16" y2="6" />
+                        <line x1="8" y1="11" x2="10" y2="11" />
+                        <line x1="14" y1="11" x2="16" y2="11" />
+                        <line x1="8" y1="15" x2="16" y2="15" />
+                      </svg>
+                      <span className="lu-sidebar-link-label">Kalkulator Gaji</span>
+                    </a>
+
+                    <a
+                      href={buildPathForView('timeline')}
+                      className={`lu-sidebar-link ${activeView === 'timeline' ? 'active' : ''}`}
+                      aria-current={activeView === 'timeline' ? 'page' : undefined}
+                      onClick={(e) => handleLinkClick(e, { view: 'timeline', track: 'CPNS' })}
+                      {...railTipProps('Jadwal 2026')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                      <span className="lu-sidebar-link-label">Jadwal 2026</span>
+                    </a>
+
+                    <a
+                      href={buildPathForView('blog')}
+                      className={`lu-sidebar-link ${activeView === 'blog' ? 'active' : ''}`}
+                      aria-current={activeView === 'blog' ? 'page' : undefined}
+                      onClick={(e) => handleLinkClick(e, { view: 'blog', track: safeTrack })}
+                      {...railTipProps('Blog & Playbook')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                      </svg>
+                      <span className="lu-sidebar-link-label">Blog &amp; Playbook</span>
+                    </a>
+                  </nav>
+                </div>
+              )}
 
               {isSuperadmin && (
                 <div className="lu-sidebar-group">
@@ -578,6 +676,8 @@ export function TopBar({
             </div>
 
             <div className="lu-sidebar-footer">
+              {isVip && user ? (
+                <>
               {openMenu === 'ACCOUNT' && (
                 <div className="lu-sidebar-account-menu" role="menu" aria-label="Menu akun sidebar">
                   <div className="nav-dropdown-header">
@@ -655,6 +755,31 @@ export function TopBar({
                   {openMenu === 'ACCOUNT' ? '▾' : '▴'}
                 </span>
               </button>
+                </>
+              ) : needsProfile && user ? (
+                <button
+                  type="button"
+                  className="lu-sidebar-guest-login is-primary"
+                  onClick={onGoOnboarding}
+                  {...railTipProps('Lengkapi Profil VIP')}
+                >
+                  <span className="lu-sidebar-avatar" aria-hidden="true">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="lu-sidebar-link-label">Lengkapi Profil VIP</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="lu-sidebar-guest-login"
+                  data-testid="sidebar-guest-login"
+                  onClick={onOpenLogin}
+                  {...railTipProps('Masuk dengan Google')}
+                >
+                  <GoogleLogoIcon size={18} />
+                  <span className="lu-sidebar-link-label">Masuk dengan Google</span>
+                </button>
+              )}
             </div>
           </aside>
 
@@ -708,7 +833,7 @@ export function TopBar({
         </>
       )}
 
-      {!isVipSidebarShell && (
+      {!isSidebarShell && (
       <header className="topbar">
         <div className="topbar-inner" ref={navRef}>
           {/* Left: Clean Flat App Wordmark */}
@@ -1446,7 +1571,7 @@ export function TopBar({
               ) : (
                 <>
                   <div className="lu-sidebar-group">
-                    <div className="lu-sidebar-label">Jelajahi</div>
+                    <div className="lu-sidebar-label">Menu</div>
                     <nav className="lu-sidebar-nav" aria-label="Menu publik mobile">
                       <a
                         href={buildPathForView('dashboard')}
@@ -1454,10 +1579,8 @@ export function TopBar({
                         onClick={(e) => handleLinkClick(e, { view: 'dashboard', track: safeTrack })}
                       >
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                          <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                          <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                          <polyline points="9 22 9 12 15 12 15 22" />
                         </svg>
                         <span>Beranda</span>
                       </a>
@@ -1470,7 +1593,7 @@ export function TopBar({
                           <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
                           <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
                         </svg>
-                        <span>Tes IQ Real</span>
+                        <span>Tes IQ</span>
                       </a>
                       <a
                         href={buildPathForView('formations')}
@@ -1481,7 +1604,7 @@ export function TopBar({
                           <circle cx="12" cy="12" r="10" />
                           <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
                         </svg>
-                        <span>Formasi 2026</span>
+                        <span>Formasi</span>
                       </a>
                       <a
                         href={buildPathForView('salary')}
@@ -1495,7 +1618,7 @@ export function TopBar({
                           <line x1="14" y1="11" x2="16" y2="11" />
                           <line x1="8" y1="15" x2="16" y2="15" />
                         </svg>
-                        <span>Kalkulator Gaji ASN</span>
+                        <span>Kalkulator Gaji</span>
                       </a>
                       <a
                         href={buildPathForView('timeline')}
@@ -1521,56 +1644,6 @@ export function TopBar({
                         </svg>
                         <span>Blog &amp; Playbook</span>
                       </a>
-                    </nav>
-                  </div>
-
-                  <div className="lu-sidebar-divider" />
-
-                  <div className="lu-sidebar-group">
-                    <div className="lu-sidebar-label">Fitur Peserta VIP</div>
-                    <nav className="lu-sidebar-nav" aria-label="Menu terkunci">
-                      <button
-                        type="button"
-                        className="lu-sidebar-link lu-sidebar-link-btn"
-                        aria-label="Dashboard Latihan, terkunci, klik untuk masuk"
-                        onClick={() => handleSelect({ view: 'progress', track: safeTrack })}
-                      >
-                        <span>Dashboard Latihan</span>
-                        <span className="lu-sidebar-lock"><LockIcon size={14} /></span>
-                      </button>
-                      <button
-                        type="button"
-                        className="lu-sidebar-link lu-sidebar-link-btn"
-                        aria-label="Leaderboard Tryout Akbar, terkunci, klik untuk masuk"
-                        onClick={() => handleSelect({ view: 'leaderboard', track: safeTrack })}
-                      >
-                        <span>Leaderboard</span>
-                        <span className="lu-sidebar-lock"><LockIcon size={14} /></span>
-                      </button>
-                      <button
-                        type="button"
-                        className="lu-sidebar-link lu-sidebar-link-btn"
-                        aria-label="Materi Sering Keluar, terkunci, klik untuk masuk"
-                        onClick={() =>
-                          handleSelect({
-                            view: 'materials',
-                            track: safeTrack,
-                            materialGroup: safeTrack === 'TOEFL' ? 'TOEFL' : 'ALL',
-                          })
-                        }
-                      >
-                        <span>Materi Sering Keluar</span>
-                        <span className="lu-sidebar-lock"><LockIcon size={14} /></span>
-                      </button>
-                      <button
-                        type="button"
-                        className="lu-sidebar-link lu-sidebar-link-btn"
-                        aria-label="Rumus Cepat, terkunci, klik untuk masuk"
-                        onClick={() => handleSelect({ view: 'mnemonics', track: safeTrack })}
-                      >
-                        <span>Rumus Cepat</span>
-                        <span className="lu-sidebar-lock"><LockIcon size={14} /></span>
-                      </button>
                     </nav>
                   </div>
                 </>

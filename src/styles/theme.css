@@ -11610,6 +11610,43 @@ p {
   gap: 2px;
 }
 
+.lu-sidebar-guest-login {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+
+.lu-sidebar-guest-login:hover {
+  border-color: var(--brand-blue);
+  background: rgba(0, 145, 255, 0.05);
+  box-shadow: 0 2px 8px rgba(0, 145, 255, 0.1);
+}
+
+.lu-sidebar-guest-login.is-primary {
+  background: var(--brand-blue-btn);
+  border-color: var(--brand-blue-btn);
+  color: #ffffff;
+}
+
+.lu-sidebar-guest-login.is-primary:hover {
+  background: var(--brand-blue-hover);
+  border-color: var(--brand-blue-hover);
+}
+
 /* ---- Collapsed Mini Icon Rail State (66px, KartASN exact behavior) ---- */
 @media (min-width: 821px) {
   .lu-sidebar.is-rail .lu-sidebar-head {
@@ -11703,6 +11740,20 @@ p {
 
   .lu-sidebar.is-rail .lu-sidebar-account-meta,
   .lu-sidebar.is-rail .lu-sidebar-account-caret {
+    display: none;
+  }
+
+  .lu-sidebar.is-rail .lu-sidebar-guest-login {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    margin: 0 auto;
+    gap: 0;
+    border-radius: 12px;
+  }
+
+  .lu-sidebar.is-rail .lu-sidebar-guest-login .lu-sidebar-link-label {
     display: none;
   }
 

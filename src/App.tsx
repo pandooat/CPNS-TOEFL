@@ -784,7 +784,7 @@ export function App() {
   const guestUsedFree = hasGuestUsedFreeTryout(sessions, readPersistedGuestTryoutUsed());
   const isDedicatedLanding = activeView === 'dashboard';
   const useDesktopSidebar =
-    isVipMember(user) && activeView !== 'exam' && activeView !== 'onboarding' && !isDedicatedLanding;
+    activeView !== 'exam' && activeView !== 'onboarding' && !isDedicatedLanding;
 
   useEffect(() => {
     if (!sidebarRailInstant) return;
@@ -1292,9 +1292,9 @@ export function App() {
       </main>
 
       {!isDedicatedLanding &&
+        !useDesktopSidebar &&
         !isVipMember(user) &&
-        !(activeView === 'exam' && isExamRunning) &&
-        !(activeView === 'iqtest' && isIqRunning) && (
+        !(activeView === 'exam' && isExamRunning) && (
         <footer className="footer-bar">
           <div className="footer-inner">
             <div className="footer-brand">
