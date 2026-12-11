@@ -452,6 +452,18 @@ export function KartasnLandingView({
     onNavigateView(view);
   };
 
+  const handleSectionAnchor = (e: ReactMouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    e.preventDefault();
+    setMobileNavOpen(false);
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.location.hash !== `#${sectionId}`) {
+      window.history.replaceState(window.history.state, '', `/#${sectionId}`);
+    }
+  };
+
   const sampleCorrectLabel = useMemo(() => {
     if (!currentQuestion) return undefined;
     if (currentQuestion.type === 'tkp_weighted') {
@@ -499,23 +511,13 @@ export function KartasnLandingView({
             </span>
           </a>
 
-          <nav className="klp-nav" aria-label="Navigasi utama">
-            <a href="#coba">Coba Soal</a>
-            <a href={buildPathForView('formations')} onClick={(e) => handlePublicLink(e, 'formations')}>
-              Formasi
-            </a>
-            <a href={buildPathForView('salary')} onClick={(e) => handlePublicLink(e, 'salary')}>
-              Gaji ASN
-            </a>
-            <a href={buildPathForView('iqtest')} onClick={(e) => handlePublicLink(e, 'iqtest')}>
-              Tes IQ
-            </a>
-            <a href={buildPathForView('timeline')} onClick={(e) => handlePublicLink(e, 'timeline')}>
-              Jadwal
-            </a>
-            <a href={buildPathForView('blog')} onClick={(e) => handlePublicLink(e, 'blog')}>
-              Blog
-            </a>
+          <nav className="klp-nav" aria-label="Navigasi beranda">
+            <a href="#coba" onClick={(e) => handleSectionAnchor(e, 'coba')}>Coba Soal</a>
+            <a href="#fitur" onClick={(e) => handleSectionAnchor(e, 'fitur')}>Fitur</a>
+            <a href="#tryout" onClick={(e) => handleSectionAnchor(e, 'tryout')}>Tryout CAT</a>
+            <a href="#formasi" onClick={(e) => handleSectionAnchor(e, 'formasi')}>Formasi</a>
+            <a href="#toefl-iq" onClick={(e) => handleSectionAnchor(e, 'toefl-iq')}>TOEFL &amp; IQ</a>
+            <a href="#jadwal" onClick={(e) => handleSectionAnchor(e, 'jadwal')}>Jadwal</a>
           </nav>
 
           <div className="klp-header-actions">
@@ -573,22 +575,12 @@ export function KartasnLandingView({
         </div>
 
         <div className={`klp-mobile-drawer ${mobileNavOpen ? 'open' : ''}`}>
-          <a href="#coba" onClick={() => setMobileNavOpen(false)}>Coba 1 Soal</a>
-          <a href={buildPathForView('formations')} onClick={(e) => handlePublicLink(e, 'formations')}>
-            Formasi CPNS 2026
-          </a>
-          <a href={buildPathForView('salary')} onClick={(e) => handlePublicLink(e, 'salary')}>
-            Kalkulator Gaji ASN
-          </a>
-          <a href={buildPathForView('iqtest')} onClick={(e) => handlePublicLink(e, 'iqtest')}>
-            Tes IQ Psikometri
-          </a>
-          <a href={buildPathForView('timeline')} onClick={(e) => handlePublicLink(e, 'timeline')}>
-            Jadwal Resmi CPNS 2026
-          </a>
-          <a href={buildPathForView('blog')} onClick={(e) => handlePublicLink(e, 'blog')}>
-            Blog &amp; Playbook
-          </a>
+          <a href="#coba" onClick={(e) => handleSectionAnchor(e, 'coba')}>Coba 1 Soal</a>
+          <a href="#fitur" onClick={(e) => handleSectionAnchor(e, 'fitur')}>Fitur Belajar</a>
+          <a href="#tryout" onClick={(e) => handleSectionAnchor(e, 'tryout')}>Tryout CAT &amp; Passing Grade</a>
+          <a href="#formasi" onClick={(e) => handleSectionAnchor(e, 'formasi')}>Formasi &amp; Gaji ASN</a>
+          <a href="#toefl-iq" onClick={(e) => handleSectionAnchor(e, 'toefl-iq')}>TOEFL ITP &amp; Tes IQ</a>
+          <a href="#jadwal" onClick={(e) => handleSectionAnchor(e, 'jadwal')}>Jadwal CPNS 2026</a>
           <div style={{ display: 'flex', gap: 10, paddingTop: 6 }}>
             {isVip ? (
               <button
