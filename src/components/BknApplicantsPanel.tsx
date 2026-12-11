@@ -567,8 +567,10 @@ export function BknApplicantsPanel({
               <div className="bkn-table-toolbar">
                 <input
                   type="search"
+                  name="bknAgencySearch"
+                  autoComplete="off"
                   className="form-input bkn-table-search"
-                  placeholder="Cari nama instansi (mis. BPKP, Kemenkeu, Kemenhut)..."
+                  placeholder="Cari nama instansi (mis. BPKP, Kemenkeu, Kemenhut)…"
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
                   aria-label="Cari instansi di tabel persaingan BKN"

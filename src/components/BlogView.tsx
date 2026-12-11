@@ -866,7 +866,9 @@ export function BlogView({
             type="search"
             className="input blog-search-input"
             aria-label="Cari artikel blog"
-            placeholder="Cari playbook, CPNS, BUMN, TOEFL, IELTS..."
+            name="blogSearch"
+            autoComplete="off"
+            placeholder="Cari playbook, CPNS, BUMN, TOEFL, IELTS…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

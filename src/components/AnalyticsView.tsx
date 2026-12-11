@@ -44,6 +44,7 @@ export function AnalyticsView({
   const [historyFilter, setHistoryFilter] = useState<'ALL' | 'CPNS' | 'TOEFL'>('ALL');
   const [profile, setProfile] = useState<ParticipantProfile>(() => loadParticipantProfile());
   const [editingTarget, setEditingTarget] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const progress = useMemo(() => computeParticipantProgress(profile, sessions), [profile, sessions]);
   const streak = useMemo(() => computeStudyStreakAndHeatmap(sessions), [sessions]);
@@ -438,13 +439,35 @@ export function AnalyticsView({
                         <strong className="an-history-score fi-num">
                           {s.toeflScore ? `${s.toeflScore.totalScaled} ETS` : `${s.totalScore}/${s.maxScore}`}
                         </strong>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm an-inline-btn"
-                          onClick={() => onDeleteSession(s.id)}
-                        >
-                          Hapus
-                        </button>
+                        {confirmDeleteId === s.id ? (
+                          <div className="an-delete-confirm-group" role="group" aria-label={`Konfirmasi hapus sesi ${s.title}`}>
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm an-inline-btn"
+                              onClick={() => {
+                                onDeleteSession(s.id);
+                                setConfirmDeleteId(null);
+                              }}
+                            >
+                              Yakin Hapus
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm an-inline-btn"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm an-inline-btn"
+                            onClick={() => setConfirmDeleteId(s.id)}
+                          >
+                            Hapus
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

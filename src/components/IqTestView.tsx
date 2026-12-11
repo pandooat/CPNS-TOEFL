@@ -439,6 +439,17 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
     return () => onRunningChange?.(false);
   }, [stage, onRunningChange]);
 
+  // Warn user before closing or reloading tab while timed IQ test is running
+  useEffect(() => {
+    if (stage !== 'running') return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [stage]);
+
   // Lock background scroll while popup navigator overlay is open (not when pinned inline)
   useEffect(() => {
     if (!navOpen || navPinned) return;
@@ -1562,7 +1573,11 @@ export function IqTestView({ user, onRequireLogin, onRunningChange }: IqTestView
                 Kembali ke Menu Tes IQ
               </button>
             </div>
-            {pngFeedback && <p className="iq-png-toast">{pngFeedback}</p>}
+            {pngFeedback && (
+              <p className="iq-png-toast" role="status" aria-live="polite">
+                {pngFeedback}
+              </p>
+            )}
           </div>
 
           <div className="iq-result-hero-right">

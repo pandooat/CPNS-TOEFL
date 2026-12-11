@@ -76,6 +76,8 @@ export function BankView({
   const [selectedLevel, setSelectedLevel] = useState<'ALL' | CognitiveLevel>('ALL');
   const [editing, setEditing] = useState<UniversalQuestion | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteQId, setConfirmDeleteQId] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedCategory('ALL');
@@ -240,9 +242,11 @@ export function BankView({
             </label>
             <input
               id="bank-search"
+              name="bankSearch"
               type="search"
+              autoComplete="off"
               className="input"
-              placeholder="Contoh: HOTS, C5, SPIP, Benford, silogisme..."
+              placeholder="Contoh: HOTS, C5, SPIP, Benford, silogisme…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -309,9 +313,31 @@ export function BankView({
             </select>
           </div>
 
-          <button type="button" className="btn btn-ghost" onClick={onResetStarter}>
-            Reset Bank Awal
-          </button>
+          {confirmReset ? (
+            <div className="an-delete-confirm-group" role="group" aria-label="Konfirmasi reset bank soal">
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => {
+                  onResetStarter();
+                  setConfirmReset(false);
+                }}
+              >
+                Yakin Reset?
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setConfirmReset(false)}
+              >
+                Batal
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmReset(true)}>
+              Reset Bank Awal
+            </button>
+          )}
         </div>
       </div>
 
@@ -417,20 +443,42 @@ export function BankView({
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                           </svg>
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-icon-only"
-                          aria-label="Hapus soal"
-                          title="Hapus soal"
-                          onClick={() => onDeleteQuestion(q.id)}
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                            <path d="M10 11v6M14 11v6" />
-                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                          </svg>
-                        </button>
+                        {confirmDeleteQId === q.id ? (
+                          <div className="an-delete-confirm-group" role="group" aria-label="Konfirmasi hapus soal">
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={() => {
+                                onDeleteQuestion(q.id);
+                                setConfirmDeleteQId(null);
+                              }}
+                            >
+                              Hapus
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => setConfirmDeleteQId(null)}
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-icon-only"
+                            aria-label="Hapus soal"
+                            title="Hapus soal"
+                            onClick={() => setConfirmDeleteQId(q.id)}
+                          >
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6M14 11v6" />
+                              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

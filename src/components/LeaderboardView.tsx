@@ -281,6 +281,8 @@ export function LeaderboardView({
                     alt={entry.displayName}
                     width={36}
                     height={36}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="lu-lb-avatar"
                   />
@@ -317,14 +319,14 @@ export function LeaderboardView({
         <div className="pd-panel-head">
           <div>
             <div className="section-kicker">
-              {data ? `${data.totalParticipants} peserta memenuhi filter` : 'Memuat peringkat...'}
+              {data ? `${data.totalParticipants} peserta memenuhi filter` : 'Memuat peringkat…'}
             </div>
             <h2 className="section-title">Daftar Peringkat Tryout Akbar</h2>
           </div>
         </div>
 
         {loading ? (
-          <div className="state-box">Memuat peringkat Tryout Akbar...</div>
+          <div className="state-box">Memuat peringkat Tryout Akbar…</div>
         ) : !data || data.entries.length === 0 ? (
           <div className="state-box">
             <p style={{ fontWeight: 600, marginBottom: '6px' }}>Belum ada peserta pada filter ini</p>
@@ -354,6 +356,8 @@ export function LeaderboardView({
                       alt={entry.displayName}
                       width={34}
                       height={34}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="lu-lb-avatar"
                     />

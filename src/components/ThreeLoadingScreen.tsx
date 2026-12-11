@@ -138,7 +138,7 @@ function normalizeShapeGeometryUvs(geometry: ShapeGeometry, size: number): void 
 export function ThreeLoadingScreen({
   variant = 'fullscreen',
   exiting = false,
-  label = 'Memuat halaman...',
+  label = 'Memuat halaman…',
 }: ThreeLoadingScreenProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);

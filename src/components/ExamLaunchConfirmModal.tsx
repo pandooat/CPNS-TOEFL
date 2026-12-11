@@ -415,7 +415,6 @@ export function ExamLaunchConfirmModal({
           <button
             type="button"
             className="btn btn-primary"
-            autoFocus
             onClick={() =>
               onConfirm({
                 ...config,

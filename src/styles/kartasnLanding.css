@@ -2319,6 +2319,15 @@
 .klp-wave.is-live i:nth-child(4) { animation-delay: 0.36s; }
 .klp-wave.is-live i:nth-child(5) { animation-delay: 0.48s; }
 
+@media (prefers-reduced-motion: reduce) {
+  .klp-wave.is-live i {
+    animation: none;
+  }
+  .klp-audio-progress span {
+    transition: none;
+  }
+}
+
 /* 05 Target Select & Interactive Heatmap */
 .klp-mini-select {
   width: 100%;

@@ -396,6 +396,17 @@ export function ExamView({
     return () => onRunningChange?.(false);
   }, [isLiveExam, onRunningChange]);
 
+  // Warn user before accidentally closing or refreshing tab during a live exam
+  useEffect(() => {
+    if (!isLiveExam) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isLiveExam]);
+
   // Lock background scroll while popup navigator overlay is open (not when pinned inline)
   useEffect(() => {
     if (!navOpen || navPinned) return;
@@ -2091,7 +2102,7 @@ export function ExamView({
 
                     <div className="toefl-audio-status">
                       {isLoadingAudio ? (
-                        <span className="toefl-speaker-live">Memuat audio studio ETS...</span>
+                        <span className="toefl-speaker-live">Memuat audio studio ETS…</span>
                       ) : isPlayingAudio ? (
                         <span className="toefl-speaker-live">
                           <span className="toefl-audio-eq" aria-hidden="true">
@@ -2215,12 +2226,14 @@ export function ExamView({
               </label>
               <input
                 id="cloze-answer-input"
+                name="clozeAnswer"
                 type="text"
+                autoComplete="off"
                 className="input"
                 placeholder={
                   currentQuestion.clozeHint
                     ? `Petunjuk: ${currentQuestion.clozeHint}`
-                    : 'Ketik kata kunci jawaban...'
+                    : 'Ketik kata kunci jawaban…'
                 }
                 value={currentRecord.clozeInput ?? ''}
                 onChange={(e) => updateAnswer({ clozeInput: e.target.value })}
@@ -2326,9 +2339,11 @@ export function ExamView({
                   </label>
                   <input
                     id="rationale-input"
+                    name="answerRationale"
                     type="text"
+                    autoComplete="off"
                     className="input"
-                    placeholder="Tulis alasan singkatmu di sini..."
+                    placeholder="Tulis alasan singkatmu di sini…"
                     value={currentRecord.rationale ?? ''}
                     onChange={(e) => updateAnswer({ rationale: e.target.value })}
                   />

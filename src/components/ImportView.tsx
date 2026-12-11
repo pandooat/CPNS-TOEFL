@@ -188,7 +188,7 @@ export function ImportView({ onImportQuestions }: ImportViewProps) {
               }}
             >
               <p style={{ fontWeight: 700, fontSize: '1rem' }}>
-                {isParsing ? 'Sedang mengekstrak teks dan memetakan soal...' : 'Tarik file soal ke sini'}
+                {isParsing ? 'Sedang mengekstrak teks dan memetakan soal…' : 'Tarik file soal ke sini'}
               </p>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginTop: '0.25rem' }}>
                 Diproses langsung di browser tanpa mengirim file ke server luar.
@@ -219,7 +219,7 @@ export function ImportView({ onImportQuestions }: ImportViewProps) {
                 disabled={isParsing}
                 onClick={() => fileInputRef.current?.click()}
               >
-                {isParsing ? 'Memproses File...' : 'Pilih File dari Komputer'}
+                {isParsing ? 'Memproses File…' : 'Pilih File dari Komputer'}
               </button>
             </div>
           </section>
@@ -242,7 +242,7 @@ export function ImportView({ onImportQuestions }: ImportViewProps) {
                 id="smart-paste-area"
                 className="textarea mono"
                 style={{ minHeight: '185px', fontSize: '0.82rem' }}
-                placeholder="Tempel soal di sini atau klik salah satu contoh format di bawah..."
+                placeholder="Tempel soal di sini atau klik salah satu contoh format di bawah…"
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
               />
@@ -294,7 +294,7 @@ export function ImportView({ onImportQuestions }: ImportViewProps) {
 
           {isParsing ? (
             <div className="state-box">
-              <p style={{ fontWeight: 600 }}>Sedang membaca dokumen...</p>
+              <p style={{ fontWeight: 600 }}>Sedang membaca dokumen…</p>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
                 Untuk PDF berukuran besar, ekstraksi halaman dapat memakan waktu beberapa detik.
               </p>

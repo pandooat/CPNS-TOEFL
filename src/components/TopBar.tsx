@@ -280,7 +280,7 @@ export function TopBar({
                     <path d="M6 12v5c3 3 9 3 12 0v-5" />
                   </svg>
                 </span>
-                <span className="brand-title lu-sidebar-brand-text">LokaUji</span>
+                <span className="brand-title lu-sidebar-brand-text" translate="no">LokaUji</span>
               </a>
 
               {onToggleSidebar && (
@@ -754,7 +754,7 @@ export function TopBar({
                 <path d="M6 12v5c3 3 9 3 12 0v-5" />
               </svg>
             </span>
-            <span className="brand-title">LokaUji</span>
+            <span className="brand-title" translate="no">LokaUji</span>
           </a>
 
           {/* Center: Adaptive Nav — Open & Quietly Locked Items for Guest, Full Access After Login */}
@@ -1255,7 +1255,7 @@ export function TopBar({
                       <path d="M6 12v5c3 3 9 3 12 0v-5" />
                     </svg>
                   </span>
-                  <span className="brand-title">LokaUji</span>
+                  <span className="brand-title" translate="no">LokaUji</span>
                 </a>
                 <span className="lu-sidebar-badge">2026</span>
               </div>

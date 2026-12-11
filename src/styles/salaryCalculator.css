@@ -437,8 +437,8 @@
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.sal-input:focus,
-.sal-select:focus {
+.sal-input:focus-visible,
+.sal-select:focus-visible {
   outline: none;
   border-color: var(--brand-blue);
   box-shadow: 0 0 0 3px rgba(0, 145, 255, 0.14);
@@ -506,7 +506,7 @@
   background: transparent;
 }
 
-.sal-input-prefix-wrap input:focus {
+.sal-input-prefix-wrap input:focus-visible {
   outline: none;
 }
 

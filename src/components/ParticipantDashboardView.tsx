@@ -579,7 +579,9 @@ export function ParticipantDashboardView({
           <input
             type="search"
             className="form-input"
-            placeholder="Cari jabatan, instansi, atau jurusan (mis. Auditor, Kemenkeu, S-1 Akuntansi)..."
+            name="quickFormationQuery"
+            autoComplete="off"
+            placeholder="Cari jabatan, instansi, atau jurusan (mis. Auditor, Kemenkeu, S-1 Akuntansi)…"
             value={quickFormationQuery}
             onChange={(e) => setQuickFormationQuery(e.target.value)}
             aria-label="Cari formasi cepat"

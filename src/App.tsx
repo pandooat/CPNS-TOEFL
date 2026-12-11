@@ -857,11 +857,14 @@ export function App() {
         useDesktopSidebar && sidebarRailInstant ? 'is-rail-instant' : ''
       } ${isDedicatedLanding ? 'app-shell-landing' : ''}`}
     >
+      <a href="#main-content" className="skip-to-main-link">
+        Lewati ke konten utama
+      </a>
       {bootSplashPhase !== 'hidden' && (
         <ThreeLoadingScreen
           variant="fullscreen"
           exiting={bootSplashPhase === 'exiting'}
-          label="Memuat halaman..."
+          label="Memuat halaman…"
         />
       )}
 
@@ -895,13 +898,14 @@ export function App() {
       />
       )}
 
-      <main className="main-container">
+      <main id="main-content" tabIndex={-1} className="main-container">
         {authNotice && (
           <div
             className={`auth-notice-bar ${
               authNotice.type === 'success' ? 'alert-success' : 'alert-warn'
             }`}
             role="status"
+            aria-live="polite"
           >
             <span>{authNotice.text}</span>
             <button
@@ -915,7 +919,7 @@ export function App() {
         )}
 
         <Suspense
-          fallback={<ThreeLoadingScreen variant="inline" label="Memuat halaman..." />}
+          fallback={<ThreeLoadingScreen variant="inline" label="Memuat halaman…" />}
         >
           {activeView === 'dashboard' && (
             <KartasnLandingView

@@ -52,6 +52,27 @@ export function ProfileView({
 
   const age = useMemo(() => (birthDate ? calculateAgeFromIso(birthDate) : null), [birthDate]);
 
+  const isDirty = useMemo(() => {
+    if (!user) return false;
+    return (
+      name.trim() !== (user.name ?? '').trim() ||
+      whatsapp.trim() !== (user.whatsapp ?? '').trim() ||
+      domicileProvince.trim() !== (user.domicileProvince ?? '').trim() ||
+      domicileCity.trim() !== (user.domicileCity ?? '').trim() ||
+      birthDate.trim() !== (user.birthDate ?? '').trim()
+    );
+  }, [user, name, whatsapp, domicileProvince, domicileCity, birthDate]);
+
+  useEffect(() => {
+    if (!isDirty || saving) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty, saving]);
+
   if (!user) {
     return (
       <section className="ledger-panel" style={{ maxWidth: '560px', margin: '0 auto' }}>
@@ -169,7 +190,7 @@ export function ProfileView({
                 <div style={{ fontSize: '13px', color: 'var(--ink-muted)', marginTop: '2px' }}>
                   {user.email} · {sessionsCount} riwayat tersimpan ·{' '}
                   {syncState === 'syncing'
-                    ? 'Menyinkronkan...'
+                    ? 'Menyinkronkan…'
                     : syncState === 'error'
                       ? 'Sinkronisasi tertunda'
                       : 'Tersinkron'}
@@ -232,6 +253,7 @@ export function ProfileView({
           <div
             className={`alert-box ${feedback.type === 'success' ? 'alert-success' : 'alert-err'}`}
             role="status"
+            aria-live="polite"
             style={{ marginBottom: '16px' }}
           >
             {feedback.text}
@@ -243,6 +265,8 @@ export function ProfileView({
             <span className="form-label">Nama Lengkap *</span>
             <input
               type="text"
+              name="fullName"
+              autoComplete="name"
               className="form-input"
               required
               minLength={2}
@@ -257,6 +281,10 @@ export function ProfileView({
             <span className="form-label">Nomor WhatsApp *</span>
             <input
               type="tel"
+              name="whatsapp"
+              autoComplete="tel"
+              inputMode="tel"
+              spellCheck={false}
               className="form-input"
               required
               placeholder="081234567890"
@@ -264,7 +292,7 @@ export function ProfileView({
               onChange={(e) => setWhatsapp(e.target.value)}
             />
             <span className="form-hint">
-              Format nomor Indonesia (08... atau 628...). Digunakan untuk pengingat jadwal seleksi.
+              Format nomor Indonesia (08… atau 628…). Digunakan untuk pengingat jadwal seleksi.
             </span>
           </label>
 
@@ -272,6 +300,8 @@ export function ProfileView({
             <label className="form-field">
               <span className="form-label">Provinsi Domisili *</span>
               <select
+                name="domicileProvince"
+                autoComplete="address-level1"
                 className="form-input"
                 required
                 value={domicileProvince}
@@ -290,6 +320,8 @@ export function ProfileView({
               <span className="form-label">Kota / Kabupaten *</span>
               <input
                 type="text"
+                name="domicileCity"
+                autoComplete="address-level2"
                 className="form-input"
                 required
                 minLength={2}
@@ -305,6 +337,8 @@ export function ProfileView({
             <span className="form-label">Tanggal Lahir *</span>
             <input
               type="date"
+              name="birthDate"
+              autoComplete="bday"
               className="form-input"
               required
               min="1960-01-01"
@@ -361,7 +395,7 @@ export function ProfileView({
           <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
             <button type="submit" className="btn btn-primary" disabled={saving}>
               {saving
-                ? 'Menyimpan data...'
+                ? 'Menyimpan data…'
                 : onboardingMode
                   ? 'Simpan & Buka Dashboard'
                   : 'Simpan Perubahan'}

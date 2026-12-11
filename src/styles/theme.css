@@ -99,8 +99,47 @@ body {
   font-size: 15px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: rgba(0, 145, 255, 0.14);
   overflow-x: clip;
   scroll-behavior: smooth;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+[data-theme='dark'] select,
+[data-theme='dark'] option {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.skip-to-main-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  background-color: var(--brand-blue-btn);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-popover);
+  transition: top 140ms var(--ease-out);
+}
+
+.skip-to-main-link:focus-visible {
+  top: 14px;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 button,
@@ -109,6 +148,11 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
+}
+
+a[href] {
+  touch-action: manipulation;
 }
 
 button,
@@ -142,6 +186,12 @@ h3,
 h4,
 p {
   margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 :focus-visible {
@@ -4359,6 +4409,7 @@ p {
   padding: 20px;
   display: flex;
   flex-direction: column;
+  overscroll-behavior: contain;
   animation: drawerSlideIn 180ms var(--ease-out);
 }
 
@@ -5604,6 +5655,7 @@ p {
   max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-panel);
@@ -8083,7 +8135,7 @@ p {
   transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
 }
 
-.form-input:focus {
+.form-input:focus-visible {
   outline: none;
   border-color: var(--brand-blue);
   box-shadow: 0 0 0 3px rgba(0, 145, 255, 0.14);
@@ -10150,7 +10202,7 @@ p {
   flex-direction: column;
   gap: 4px;
   text-align: left;
-  transition: all 0.16s var(--ease-out);
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out), transform 0.16s var(--ease-out);
 }
 
 .lu-quick-practice-card:hover {
@@ -12378,6 +12430,7 @@ p {
   width: min(86vw, 304px);
   height: 100dvh;
   max-height: 100dvh;
+  overscroll-behavior: contain;
   background: var(--bg-surface);
   border-right: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow: 12px 0 36px rgba(15, 23, 42, 0.18);
@@ -17659,6 +17712,7 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   width: 100%;
   max-width: 680px;
   max-height: 88vh;
+  overscroll-behavior: contain;
   background: #ffffff;
   border-radius: 18px;
   border: 1px solid rgba(15, 23, 42, 0.14);
@@ -18364,7 +18418,7 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ff-edu-pill:hover {
@@ -18641,7 +18695,7 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ff-manual-trigger:hover {
@@ -18758,7 +18812,7 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ff-toggle-chip:hover {
@@ -19099,7 +19153,7 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ff-card-save-btn:hover {
@@ -19394,6 +19448,7 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
   .ff-mobile-sheet {
     width: 100%;
     max-height: 85dvh;
+    overscroll-behavior: contain;
     background: var(--bg-surface);
     border-radius: 20px 20px 0 0;
     display: flex;
@@ -22163,4 +22218,16 @@ button.fi-kpi-cell.fi-kpi-saved.has-items .fi-kpi-sub {
 .iq-dl-btn-landscape {
   border-color: color-mix(in srgb, var(--brand-blue) 42%, var(--border-strong));
   color: var(--brand-blue-ink);
+}
+
+/* Virtualize large ledger rows cleanly via CSS content-visibility */
+.ledger-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 110px;
+}
+
+.an-delete-confirm-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

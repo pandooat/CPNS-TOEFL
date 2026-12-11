@@ -913,7 +913,7 @@ export function FormasiView({
           <input
             type="text"
             className="form-input"
-            placeholder="Mis. Jakarta, Bandung, RSUP"
+            placeholder="Mis. Jakarta, Bandung, RSUP…"
             value={locationQuery}
             onChange={(e) => setLocationQuery(e.target.value)}
           />
@@ -942,7 +942,7 @@ export function FormasiView({
           <input
             type="text"
             className="form-input"
-            placeholder="Mis. Auditor, Pranata, Dokter"
+            placeholder="Mis. Auditor, Pranata, Dokter…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -1102,7 +1102,7 @@ export function FormasiView({
 
           {insightsLoading && !activeInsights ? (
             <div className="ledger-panel fi-loading-box">
-              <p>Memuat statistik dan rekap formasi SSCASN 2026...</p>
+              <p>Memuat statistik dan rekap formasi SSCASN 2026…</p>
             </div>
           ) : insightsError || !activeInsights ? (
             <div className="ledger-panel fi-loading-box">
@@ -1234,7 +1234,7 @@ export function FormasiView({
                         : undefined
                     }
                     className="form-input ff-major-input"
-                    placeholder="Ketik jurusan (mis. Akuntansi, Hukum, Informatika, SMA)"
+                    placeholder="Ketik jurusan (mis. Akuntansi, Hukum, Informatika, SMA)…"
                     value={majorSearchInput}
                     onFocus={() => setMajorDropdownOpen(true)}
                     onChange={(e) => {
@@ -1377,7 +1377,7 @@ export function FormasiView({
             <div className="ff-results-bar">
               <div className="ff-results-summary">
                 {datasetLoading ? (
-                  <span>Memuat data formasi SSCASN 2026...</span>
+                  <span>Memuat data formasi SSCASN 2026…</span>
                 ) : (
                   <>
                     <strong className="fi-num">{formatCompactId(filteredItems.length)} formasi</strong>
@@ -1875,6 +1875,8 @@ export function FormasiView({
                       alt=""
                       width={32}
                       height={32}
+                      loading="lazy"
+                      decoding="async"
                       className="fi-sheet-emblem"
                     />
                   ) : (

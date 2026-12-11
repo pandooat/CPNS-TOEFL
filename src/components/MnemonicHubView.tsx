@@ -383,8 +383,10 @@ export function MnemonicHubView({ activeTrack, questions, onStartExam }: Mnemoni
                 <input
                   id="tiu-formula-search"
                   type="search"
+                  name="tiuFormulaSearch"
+                  autoComplete="off"
                   className="input"
-                  placeholder="Contoh: diskon, 3 variabel, jungkat, venn, matriks..."
+                  placeholder="Contoh: diskon, 3 variabel, jungkat, venn, matriks…"
                   value={formulaSearch}
                   onChange={(e) => setFormulaSearch(e.target.value)}
                 />
@@ -508,8 +510,10 @@ export function MnemonicHubView({ activeTrack, questions, onStartExam }: Mnemoni
                 <input
                   id="toefl-formula-search"
                   type="search"
+                  name="toeflFormulaSearch"
+                  autoComplete="off"
                   className="input"
-                  placeholder="Contoh: inversion, appositive, idiom, except, pronoun..."
+                  placeholder="Contoh: inversion, appositive, idiom, except, pronoun…"
                   value={toeflSearch}
                   onChange={(e) => setToeflSearch(e.target.value)}
                 />
@@ -679,7 +683,9 @@ export function MnemonicHubView({ activeTrack, questions, onStartExam }: Mnemoni
                   id="mnemonic-search"
                   type="search"
                   className="input"
-                  placeholder="Contoh: SPIP, PAPASAN, K-4, Wa-Wa-Ti-Ti, 27-34..."
+                  name="mnemonicSearch"
+                  autoComplete="off"
+                  placeholder="Contoh: SPIP, PAPASAN, K-4, Wa-Wa-Ti-Ti, 27-34…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -776,7 +782,7 @@ export function MnemonicHubView({ activeTrack, questions, onStartExam }: Mnemoni
                               </span>
                             </div>
                             <p style={{ fontSize: '0.81rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
-                              {q.prompt.length > 118 ? `${q.prompt.slice(0, 118)}...` : q.prompt}
+                              {q.prompt.length > 118 ? `${q.prompt.slice(0, 118)}…` : q.prompt}
                             </p>
                           </div>
                           <button
