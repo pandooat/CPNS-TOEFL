@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { SSCASN_2026_STAGES, getStageStatus } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
 import type { AppView, ExamLaunchConfig, UniversalQuestion } from '../types/question';
@@ -105,16 +105,53 @@ const LANDING_FAQS = [
   },
 ] as const;
 
-const TIMELINE_STEPS = [1, 2, 3, 7, 10, 12];
+const HOME_TIMELINE_MILESTONES = [
+  {
+    step: 2,
+    id: 'pendaftaran',
+    title: 'Pendaftaran di SSCASN',
+    dateText: '27 Nov sampai 21 Des 2026',
+  },
+  {
+    step: 3,
+    id: 'pengumuman-administrasi',
+    title: 'Hasil seleksi administrasi',
+    dateText: '5 sampai 8 Januari 2027',
+  },
+  {
+    step: 7,
+    id: 'pelaksanaan-skd',
+    title: 'SKD',
+    dateText: '2 sampai 21 Februari 2027',
+  },
+  {
+    step: 8,
+    id: 'pengumuman-hasil-skd',
+    title: 'Hasil SKD',
+    dateText: '1 sampai 7 Maret 2027',
+  },
+  {
+    step: 10,
+    id: 'pelaksanaan-skb-cat',
+    title: 'SKB',
+    dateText: '30 Mar sampai 12 Apr 2027',
+    overrideEndDate: '2027-04-12',
+  },
+  {
+    step: 12,
+    id: 'pengumuman-pra-sanggah-akhir',
+    title: 'Integrasi nilai dan hasil akhir',
+    dateText: '15 sampai 20 April 2027',
+  },
+] as const;
 
-const TIMELINE_SHORT_LABELS: Record<number, string> = {
-  1: 'Pengumuman Lowongan',
-  2: 'Pendaftaran SSCASN',
-  3: 'Hasil Administrasi',
-  7: 'Pelaksanaan SKD',
-  10: 'Pelaksanaan SKB CAT',
-  12: 'Hasil Integrasi Akhir',
-};
+function computeStageProgressPct(startDate: string, endDate: string, now: Date): number {
+  const startMs = new Date(`${startDate}T00:00:00+07:00`).getTime();
+  const endMs = new Date(`${endDate}T23:59:59+07:00`).getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 50;
+  const raw = ((now.getTime() - startMs) / (endMs - startMs)) * 100;
+  return Math.round(Math.max(24, Math.min(82, raw)));
+}
 
 const HERO_DEMO = {
   SKD: {
@@ -375,14 +412,29 @@ export function KartasnLandingView({
 
   const timelineMilestones = useMemo(() => {
     const now = new Date();
-    return TIMELINE_STEPS.map((stepNum) =>
-      SSCASN_2026_STAGES.find((s) => s.step === stepNum)
-    )
-      .filter((s): s is NonNullable<typeof s> => Boolean(s))
-      .map((stage) => ({
-        stage,
-        status: getStageStatus(stage, now),
-      }));
+    return HOME_TIMELINE_MILESTONES.map((item) => {
+      const stage = SSCASN_2026_STAGES.find((s) => s.step === item.step);
+      const effectiveStage = stage
+        ? {
+            ...stage,
+            endDate: 'overrideEndDate' in item ? item.overrideEndDate : stage.endDate,
+          }
+        : null;
+      const status = effectiveStage ? getStageStatus(effectiveStage, now) : 'UPCOMING';
+      const progressPct =
+        status === 'DONE'
+          ? 100
+          : status === 'ACTIVE' && effectiveStage
+            ? computeStageProgressPct(effectiveStage.startDate, effectiveStage.endDate, now)
+            : 0;
+      return {
+        id: item.id,
+        title: item.title,
+        dateText: item.dateText,
+        status,
+        progressPct,
+      };
+    });
   }, []);
 
   const primaryAction = () => {
@@ -1605,38 +1657,74 @@ export function KartasnLandingView({
       {/* ==================== 8. Official CPNS 2026 Timeline (#jadwal) ==================== */}
       <section id="jadwal" className="klp-section klp-section-rule">
         <div className="klp-container">
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
+          <div className="klp-jadwal-head">
             <div>
-              <div className="klp-eyebrow">
-                <span className="klp-eyebrow-dot" />
+              <div className="klp-jadwal-kicker">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
                 <span>Jadwal resmi</span>
               </div>
-              <h2 className="klp-h2">Linimasa CPNS 2026.</h2>
-              <p className="klp-lead">Mengacu Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026.</p>
+              <h2 className="klp-h2">Jadwal CPNS 2026.</h2>
+              <p className="klp-lead">Sesuai surat resmi BKN.</p>
             </div>
             <a
               href={buildPathForView('timeline')}
-              className="klp-btn klp-btn-subtle klp-btn-sm"
+              className="klp-jadwal-more"
               onClick={(e) => handlePublicLink(e, 'timeline')}
             >
-              Lihat 15 tahapan lengkap &amp; .ics →
+              Lihat jadwal lengkap
             </a>
           </div>
 
-          <div className="klp-timeline-grid">
-            {timelineMilestones.map(({ stage, status }) => (
-              <article
-                key={stage.id}
-                className={`klp-tl-step ${status === 'ACTIVE' ? 'active' : status === 'DONE' ? 'done' : ''}`}
-              >
-                <span className="klp-tl-dot" aria-hidden="true" />
-                <div className="klp-tl-title">
-                  {TIMELINE_SHORT_LABELS[stage.step] ?? stage.title}
-                </div>
-                <time className="klp-tl-date">{stage.dateLabel}</time>
-              </article>
-            ))}
-          </div>
+          <ol className="klp-tl-track" aria-label="Tahapan jadwal resmi CPNS 2026">
+            {timelineMilestones.map((item, idx) => {
+              const isLast = idx === timelineMilestones.length - 1;
+              return (
+                <li
+                  key={item.id}
+                  className={`klp-tl-node ${
+                    item.status === 'ACTIVE'
+                      ? 'is-active'
+                      : item.status === 'DONE'
+                        ? 'is-done'
+                        : 'is-upcoming'
+                  }`}
+                >
+                  <div className="klp-tl-rail" aria-hidden="true">
+                    <span className="klp-tl-circle">
+                      {item.status === 'DONE' && (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </span>
+                    {!isLast && (
+                      <span className="klp-tl-line">
+                        {item.progressPct > 0 && (
+                          <span
+                            className="klp-tl-line-fill"
+                            style={{ '--tl-progress': `${item.progressPct}%` } as CSSProperties}
+                          />
+                        )}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="klp-tl-body">
+                    <div className="klp-tl-title">{item.title}</div>
+                    {item.status === 'ACTIVE' && (
+                      <span className="klp-tl-badge">Sedang berjalan</span>
+                    )}
+                    <time className="klp-tl-date">{item.dateText}</time>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </section>
 
