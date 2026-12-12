@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
-import { SSCASN_2026_STAGES, getStageStatus } from '../data/sscasnTimeline';
+import { SSCASN_2026_STAGES, getDaysUntil, getStageStatus } from '../data/sscasnTimeline';
 import type { CloudUser } from '../services/cloudAuth';
 import type { AppView, ExamLaunchConfig, UniversalQuestion } from '../types/question';
 import { isVipMember } from '../utils/accessControl';
@@ -228,6 +228,16 @@ const CAT_MINI_QUESTIONS = [
     ],
   },
 ] as const;
+
+function computeHeroCountdown(now: Date = new Date()): string {
+  const closeDays = getDaysUntil('2026-12-21', now);
+  if (closeDays > 0) return `Pendaftaran SSCASN ditutup H-${closeDays}`;
+  if (closeDays === 0) return 'Pendaftaran SSCASN ditutup hari ini';
+  const skdDays = getDaysUntil('2027-02-02', now);
+  if (skdDays > 0) return `Seleksi SKD dimulai H-${skdDays}`;
+  if (skdDays === 0) return 'Seleksi SKD dimulai hari ini';
+  return 'Pantau jadwal resmi seleksi CASN 2026';
+}
 
 function formatClockHms(totalSec: number): string {
   const safe = Math.max(0, totalSec);
@@ -680,7 +690,7 @@ export function KartasnLandingView({
             <div>
               <a href="#jadwal" className="klp-schedule-pill">
                 <span className="klp-schedule-badge">CPNS 2026</span>
-                <span>Pendaftaran SSCASN: 27 Nov – 21 Des 2026</span>
+                <span>{computeHeroCountdown()}</span>
                 <span className="klp-schedule-go">Jadwal ↓</span>
               </a>
 
